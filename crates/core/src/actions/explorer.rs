@@ -28,6 +28,14 @@ pub fn show_in_folder(path: &Path) -> Result<(), Message> {
     start(Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", path.display())))
 }
 
+/// Opens a page from the disk in the default browser.
+pub fn open_file(file: &Path) -> Result<(), Message> {
+    if !file.is_file() {
+        return Err(Message::NoLongerThere);
+    }
+    start(Command::new("explorer.exe").arg(file))
+}
+
 /// Opens a web page in the default browser, or a page of Windows Settings.
 pub fn open_page(address: &'static str) -> Result<(), Message> {
     start(Command::new("explorer.exe").arg(address))

@@ -79,6 +79,8 @@ export interface BackupSummary {
   folder: string;
   saved: string[];
   failed: FailedCopy[];
+  /** Where the files of every item are inside the folder. */
+  places: Record<string, string>;
   links: SkippedLink[];
   cancelled: boolean;
 }

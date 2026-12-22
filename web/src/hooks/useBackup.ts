@@ -1,6 +1,8 @@
-import { useCallback, useState } from 'react';
-import { runBackup, stopBackup, toMessage } from '../lib/backend.ts';
-import { addSummary, NO_COPY, withoutIncomplete, type Copy } from '../lib/copy.ts';
+import { useState } from 'react';
+import { useTranslation } from '../i18n/TranslationProvider.tsx';
+import { runBackup, saveGuide, stopBackup, toMessage } from '../lib/backend.ts';
+import { addSummary, hasFiles, NO_COPY, withoutIncomplete, type Copy } from '../lib/copy.ts';
+import { composeGuide, type CopyOrder } from '../lib/guide.ts';
 import { pause } from '../lib/pause.ts';
 import type { BackupProgress, BackupSummary, Message } from '../types.ts';
 
@@ -18,8 +20,10 @@ export interface Backup {
   isBusy: boolean;
   copy: Copy;
   /** Items of programs that are still open are copied too, but they do not count as saved. */
-  start: (ids: string[], destination: string, inUse: ReadonlySet<string>) => Promise<void>;
+  start: (order: CopyOrder, destination: string, inUse: ReadonlySet<string>) => Promise<void>;
   stop: () => void;
+  /** The next report starts without a copy. */
+  forget: () => void;
 }
 
 /** Long enough to notice that something was copied. */
@@ -29,24 +33,44 @@ export function useBackup(): Backup {
   const [state, setState] = useState<BackupState>({ status: 'idle' });
   const [copy, setCopy] = useState(NO_COPY);
 
-  const start = useCallback(async (ids: string[], destination: string, inUse: ReadonlySet<string>) => {
+  const translator = useTranslation();
+
+  /** The files are safe without the page too, so a failure here is not a failure of the copy. */
+  async function addGuide(order: CopyOrder, summary: BackupSummary): Promise<boolean> {
+    if (!hasFiles(summary)) return false;
+    try {
+      await saveGuide(summary.folder, translator.t('guide.open'), composeGuide(order, summary, translator));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function start(order: CopyOrder, destination: string, inUse: ReadonlySet<string>): Promise<void> {
+    const ids = order.items.map(({ id }) => id);
     setState({ status: 'copying', label: null, done: 0, total: ids.length, copiedBytes: 0, totalBytes: 0 });
     const showProgress = (progress: BackupProgress) =>
       setState((current) => ({ status: current.status === 'stopping' ? 'stopping' : 'copying', ...progress }));
     try {
       const [result] = await Promise.all([runBackup(ids, destination, showProgress), pause(SHORTEST_COPY_MS)]);
       const summary = withoutIncomplete(result, inUse);
-      setCopy((known) => addSummary(known, summary, destination));
+      const hasGuide = await addGuide(order, summary);
+      setCopy((known) => addSummary(known, summary, destination, hasGuide));
       setState({ status: 'finished', summary });
     } catch (error) {
       setState({ status: 'failed', message: toMessage(error) });
     }
-  }, []);
+  }
 
-  const stop = useCallback(() => {
+  function stop(): void {
     setState((current) => (current.status === 'copying' ? { ...current, status: 'stopping' } : current));
     void stopBackup();
-  }, []);
+  }
 
-  return { state, isBusy: state.status === 'copying' || state.status === 'stopping', copy, start, stop };
+  function forget(): void {
+    setState({ status: 'idle' });
+    setCopy(NO_COPY);
+  }
+
+  return { state, isBusy: state.status === 'copying' || state.status === 'stopping', copy, start, stop, forget };
 }

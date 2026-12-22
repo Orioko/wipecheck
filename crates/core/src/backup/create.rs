@@ -1,10 +1,10 @@
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use chrono::Local;
-
 use super::destination::check_destination;
+use super::folder::create_folder;
 use super::manifest::Manifest;
 use crate::files::copy::{CopyOutcome, copy_paths};
 use crate::files::monitor::CopyMonitor;
@@ -46,8 +46,7 @@ pub fn create_backup(
     notify: &(dyn Fn(BackupProgress) + Sync),
 ) -> Result<BackupSummary, Message> {
     let destination = check_destination(destination, findings)?;
-    let folder = destination.join(format!("wipecheck-{}", Local::now().format("%Y-%m-%d-%H-%M-%S")));
-    fs::create_dir_all(&folder)?;
+    let folder = create_folder(&destination)?;
 
     let planned: Vec<_> = findings.iter().filter_map(|found| Some((&found.item, found.copy.as_ref()?))).collect();
     let mut manifest = Manifest::start(&folder, planned.iter().map(|(item, _)| *item))?;
@@ -55,6 +54,7 @@ pub fn create_backup(
     let mut copied_bytes = 0;
     let mut failed = Vec::new();
     let mut links = Vec::new();
+    let mut places = BTreeMap::new();
     let mut saved = Vec::new();
     for (done, (item, plan)) in planned.iter().enumerate() {
         let report = |copied_bytes| {
@@ -70,6 +70,7 @@ pub fn create_backup(
         copied_bytes = monitor.copied();
         let failure = describe_failure(&item.title, &outcome.failed);
         links.extend(outcome.links.iter().cloned());
+        places.insert(item.id.clone(), manifest.place(done).to_owned());
         manifest.finish(done, outcome)?;
         match failure {
             Some(failure) => failed.push(failure),
@@ -80,6 +81,7 @@ pub fn create_backup(
         folder: folder.to_string_lossy().into_owned(),
         saved,
         failed,
+        places,
         links,
         cancelled: is_cancelled.load(Ordering::Relaxed),
     })

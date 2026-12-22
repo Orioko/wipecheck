@@ -1,3 +1,6 @@
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
 use serde::Serialize;
 
 use crate::message::Message;
@@ -121,6 +124,8 @@ pub struct BackupSummary {
     /// Items that were copied completely.
     pub saved: Vec<String>,
     pub failed: Vec<FailedCopy>,
+    /// Where the files of every item are inside the folder, also if some of them are missing.
+    pub places: BTreeMap<String, PathBuf>,
     pub links: Vec<SkippedLink>,
     pub cancelled: bool,
 }
