@@ -1,7 +1,10 @@
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
 
+use tauri::ipc::Channel;
 use wipecheck_core::model::{BackupSummary, SkippedLink};
 use wipecheck_core::{Finding, Message, ScanResult};
 
@@ -11,10 +14,24 @@ fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Something is being written to a copy until this is dropped.
+pub struct Saving<'a> {
+    _long_work: MutexGuard<'a, ()>,
+    is_saving: &'a AtomicBool,
+}
+
+impl Drop for Saving<'_> {
+    fn drop(&mut self) {
+        self.is_saving.store(false, Ordering::Relaxed);
+    }
+}
+
 #[derive(Default)]
 pub struct AppState {
     /// Held while a scan or a copy runs, because only one of them can run at a time.
     long_work: Mutex<()>,
+    is_saving: AtomicBool,
+    close_question: Mutex<Option<Channel<()>>>,
     findings: Mutex<Arc<Vec<Finding>>>,
     system_drive: Mutex<String>,
     pub is_backup_cancelled: AtomicBool,
@@ -30,6 +47,29 @@ impl AppState {
             Err(TryLockError::Poisoned(poisoned)) => Ok(poisoned.into_inner()),
             Err(TryLockError::WouldBlock) => Err(Message::StillRunning),
         }
+    }
+
+    pub fn start_saving(&self) -> Result<Saving<'_>, Message> {
+        let long_work = self.start_long_work()?;
+        self.is_saving.store(true, Ordering::Relaxed);
+        Ok(Saving { _long_work: long_work, is_saving: &self.is_saving })
+    }
+
+    pub fn wait_for_long_work(&self, longest: Duration) {
+        let started = Instant::now();
+        while self.start_long_work().is_err() && started.elapsed() < longest {
+            sleep(Duration::from_millis(50));
+        }
+    }
+
+    pub fn set_close_question(&self, channel: Channel<()>) {
+        *lock(&self.close_question) = Some(channel);
+    }
+
+    /// Returns `false` if nothing can be cut short or nobody can answer.
+    pub fn ask_before_closing(&self) -> bool {
+        let question = lock(&self.close_question);
+        self.is_saving.load(Ordering::Relaxed) && question.as_ref().is_some_and(|channel| channel.send(()).is_ok())
     }
 
     pub fn findings(&self) -> Arc<Vec<Finding>> {

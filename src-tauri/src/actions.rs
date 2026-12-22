@@ -58,7 +58,7 @@ pub fn trust_repos(state: State<AppState>, ids: Vec<String>) -> Result<(), Messa
 pub async fn export_wsl(app: AppHandle, id: String, destination: String) -> Result<String, Message> {
     run(move || {
         let state = app.state::<AppState>();
-        let _guard = state.start_long_work()?;
+        let _guard = state.start_saving()?;
         check_drive(Path::new(&destination), &state.system_drive())?;
         let finding = state.find(&id)?;
         let archive = actions::export_wsl(&finding, Path::new(&place_copy(destination)))?;

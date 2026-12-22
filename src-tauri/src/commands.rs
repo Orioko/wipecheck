@@ -35,7 +35,7 @@ pub async fn backup(
 ) -> Result<BackupSummary, Message> {
     run(move || {
         let state = app.state::<AppState>();
-        let _guard = state.start_long_work()?;
+        let _guard = state.start_saving()?;
         check_drive(Path::new(&destination), &state.system_drive())?;
         let findings = state.findings();
         let is_selected = |finding: &&Finding| finding.copy.is_some() && ids.contains(&finding.item.id);

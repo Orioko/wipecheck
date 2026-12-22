@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod actions;
+mod closing;
 mod commands;
 mod drives;
 mod folders;
@@ -24,10 +25,13 @@ fn main() {
     tauri::Builder::default()
         .manage(state::AppState::default())
         .setup(|app| Ok(apply_settings(app)?))
+        .on_window_event(closing::guard_closing)
         .invoke_handler(tauri::generate_handler![
             commands::scan,
             commands::backup,
             commands::stop_backup,
+            closing::watch_closing,
+            closing::stop_and_close,
             drives::list_drives,
             folders::pick_folder,
             folders::open_backup,
