@@ -1,7 +1,7 @@
 //! Steam keeps saves, screenshots and recordings of every account in `userdata\<account>\<number of the game>`.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use rayon::prelude::*;
 
@@ -24,10 +24,17 @@ fn is_game(name: &str) -> bool {
     name != STEAM_ITSELF && name.chars().all(|character| character.is_ascii_digit())
 }
 
-fn pictures_finding(title: Message, folder: &Path, parts: Vec<PathBuf>, context: &ScanContext) -> Option<Finding> {
-    let size = context.measure_paths(&parts, &[]);
+fn pictures_finding(title: Message, folder: &Path, context: &ScanContext) -> Option<Finding> {
+    let size = context.measure_or_report(folder, &[]).filter(|size| size.files > 0)?;
     let finding = Finding::new(Category::Games, title, folder, Fate::Lost, Message::OnlyHereUnlessUploaded);
-    (size.files > 0).then(|| finding.size(Some(size.bytes)).copy_paths(folder, parts, Vec::new()))
+    Some(finding.size(Some(size.bytes)).copy_folder(folder, Vec::new()))
+}
+
+/// Next to the folders is the list of the recordings. Steam makes it also when there are none, but does not find them
+/// without it.
+fn recordings_finding(folder: &Path, context: &ScanContext) -> Option<Finding> {
+    let recordings = context.measure_paths(&list_folders(folder), &[]);
+    (recordings.files > 0).then(|| pictures_finding(Message::SteamRecordings, folder, context))?
 }
 
 fn game_finding(folder: &Path, names: &HashMap<String, String>, context: &ScanContext) -> Option<Finding> {
@@ -40,8 +47,8 @@ fn game_finding(folder: &Path, names: &HashMap<String, String>, context: &ScanCo
 
 fn to_finding(folder: &Path, names: &HashMap<String, String>, context: &ScanContext) -> Option<Finding> {
     match base_name(folder).as_str() {
-        SCREENSHOTS => pictures_finding(Message::SteamScreenshots, folder, vec![folder.to_owned()], context),
-        RECORDINGS => pictures_finding(Message::SteamRecordings, folder, list_folders(folder), context),
+        SCREENSHOTS => pictures_finding(Message::SteamScreenshots, folder, context),
+        RECORDINGS => recordings_finding(folder, context),
         name if is_game(name) => game_finding(folder, names, context),
         _ => None,
     }

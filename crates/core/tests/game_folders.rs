@@ -8,7 +8,7 @@ mod two_pcs;
 use std::fs;
 
 use scan_all::scan_all;
-use two_pcs::{TwoPcs, put, read};
+use two_pcs::{TwoPcs, list, put, read};
 use wipecheck_core::model::{Category, Fate};
 use wipecheck_core::system::Steam;
 use wipecheck_core::{Finding, Message};
@@ -44,7 +44,11 @@ fn what_steam_keeps_only_here_would_be_lost() {
     let of_steam = list_games(&pcs).into_iter().filter(|finding| finding.item.path.contains("userdata"));
     assert_eq!(of_steam.count(), 3);
     put(&account.join(r"gamerecordings\clips\one\video.mp4"), "demo");
-    assert_eq!(find(&pcs, "gamerecordings").item.title, Message::SteamRecordings);
+    let recordings = find(&pcs, "gamerecordings");
+    assert_eq!(recordings.item.title, Message::SteamRecordings);
+    /* The list of the recordings goes with them. */
+    let copy = pcs.save(&[&recordings]).folder;
+    assert!(list(copy.as_ref()).iter().any(|file| file.ends_with("gamerecording.pb")));
 }
 
 #[test]
