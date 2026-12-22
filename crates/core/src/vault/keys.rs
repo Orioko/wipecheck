@@ -9,8 +9,36 @@ use age::secrecy::SecretString;
 use super::key::Key;
 use super::locked_key::{read_key_files, unlock};
 use super::name::{plain_name, sealed_path};
+use crate::files::probe::{list_files, list_folders};
 use crate::message::Message;
 use crate::wide::to_verbatim;
+
+/// How many files to try a key on. One of them alone could be damaged.
+const SAMPLES: usize = 100;
+
+fn find_encrypted(copy: &Path) -> Vec<PathBuf> {
+    let mut folders = list_folders(copy);
+    let mut files = Vec::new();
+    while files.len() < SAMPLES
+        && let Some(folder) = folders.pop()
+    {
+        files.extend(list_files(&folder).into_iter().filter(|file| file.file_name().and_then(plain_name).is_some()));
+        folders.extend(list_folders(&folder));
+    }
+    files.truncate(SAMPLES);
+    files
+}
+
+/// Two different keys mean that one of the files is from another copy with the same password.
+fn choose_key(mut keys: Vec<Key>, copy: &Path) -> Option<Key> {
+    if keys.len() > 1 {
+        let files = find_encrypted(copy);
+        let fits = |key: &Key| files.iter().any(|file| key.open_file(file).is_ok());
+        let right = keys.iter().position(fits).unwrap_or(0);
+        return Some(keys.swap_remove(right));
+    }
+    keys.pop()
+}
 
 /// The keys of the copies that the user has opened with a password, each with the folder of its copy. For all other
 /// copies the answers are about the files as they are.
@@ -25,12 +53,13 @@ impl Keys {
         let mut tried = HashMap::new();
         let before = self.0.len();
         for copy in copies {
-            let mut files = read_key_files(copy).into_iter();
-            let key = files.find_map(|file| {
+            let copy = to_verbatim(copy);
+            let mut open = |file: Vec<u8>| {
                 let attempt = tried.entry(file).or_insert_with_key(|file| unlock(file, &password));
                 attempt.as_ref().ok().cloned()
-            });
-            self.0.extend(key.map(|key| (to_verbatim(copy), key)));
+            };
+            let keys = read_key_files(&copy).into_iter().filter_map(&mut open).collect();
+            self.0.extend(choose_key(keys, &copy).map(|key| (copy, key)));
         }
         if self.0.len() > before {
             return Ok(());
@@ -76,6 +105,7 @@ impl Keys {
 
 #[cfg(test)]
 mod tests {
+    use std::slice;
     use std::sync::atomic::AtomicBool;
 
     use super::super::locked_key::{LockedKey, has_key};
@@ -117,5 +147,29 @@ mod tests {
         assert_eq!(open(copy, "other password"), Err(Message::KeyDamaged));
         fs::remove_file(&first).unwrap();
         assert_eq!(open(copy, "other password"), Err(Message::KeyDamaged));
+    }
+
+    #[test]
+    fn a_key_file_from_another_copy_does_not_hide_the_right_one() {
+        let root = tempfile::tempdir().unwrap();
+        let is_cancelled = AtomicBool::new(false);
+        let monitor = CopyMonitor::new(0, &is_cancelled, &|_| {});
+        let [mine, other] = [(), ()].map(|()| LockedKey::new("same password".into()).unwrap());
+        let [copy, foreign] = ["mine", "other"].map(|name| root.path().join(name));
+        let folder = copy.join(r"files\deep");
+        for path in [&folder, &foreign] {
+            fs::create_dir_all(path).unwrap();
+        }
+        other.save(&foreign, &monitor).unwrap();
+        fs::write(folder.join("0.age"), "damaged").unwrap();
+        let file = folder.join("a.txt.age");
+        mine.key.seal(fs::File::create(&file).unwrap()).unwrap().finish().unwrap();
+        for name in ["wipecheck-key.age", "wipecheck-key-2.age"] {
+            mine.save(&copy, &monitor).unwrap();
+            fs::copy(foreign.join(name), copy.join(name)).unwrap();
+            let mut keys = Keys::default();
+            keys.unlock(slice::from_ref(&copy), "same password".into()).unwrap();
+            assert!(keys.open(&file).is_ok(), "{name}");
+        }
     }
 }
