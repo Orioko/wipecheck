@@ -1,7 +1,6 @@
-use std::env;
 use std::path::{Path, PathBuf};
 
-use super::drives::list_fixed_drives;
+use super::drives::{list_fixed_drives, system_drive};
 use super::registry::{installed_apps, one_drive_roots, wsl_distros};
 use super::{NamedPath, SystemInfo};
 use crate::files::probe::read_json;
@@ -43,7 +42,7 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
         home,
         roaming,
         local,
-        system_drive: env::var("SystemDrive").unwrap_or_else(|_| "C:".to_owned()),
+        system_drive: system_drive(),
         drives,
         cloud_roots,
         apps: installed_apps(),

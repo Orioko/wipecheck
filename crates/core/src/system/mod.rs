@@ -1,6 +1,7 @@
 pub mod drives;
 mod read;
 mod registry;
+mod usb;
 
 use std::path::PathBuf;
 
