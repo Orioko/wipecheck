@@ -41,14 +41,27 @@ export interface ScanReport {
   problems: ScanProblem[];
 }
 
-export interface Progress {
+export interface ScanProgress {
   label: string;
   done: number;
   total: number;
 }
 
+export interface BackupProgress extends ScanProgress {
+  copiedBytes: number;
+  totalBytes: number;
+}
+
+export interface FailedCopy {
+  title: string;
+  message: string;
+  files: string[];
+  fileCount: number;
+}
+
 export interface BackupSummary {
   folder: string;
   copied: number;
-  failed: { title: string; message: string }[];
+  failed: FailedCopy[];
+  cancelled: boolean;
 }

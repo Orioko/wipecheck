@@ -54,6 +54,31 @@
   font-weight: 600;
 }
 
+.backup__progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.backup__progress progress {
+  flex: 1 1 12rem;
+  max-width: 24rem;
+  accent-color: var(--accent);
+}
+
+.backup__failures {
+  max-height: 11rem;
+  margin-top: 0.4rem;
+  overflow-y: auto;
+}
+
+.backup__files {
+  padding-left: 1rem;
+  list-style: none;
+}
+
 .backup__status .message {
-  margin-top: 0.2rem;
+  margin-top: 0.3rem;
 }

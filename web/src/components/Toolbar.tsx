@@ -4,6 +4,7 @@ interface ToolbarProps {
   scenario: Scenario;
   systemDrive: string;
   areNamesHidden: boolean;
+  isBusy: boolean;
   onScenarioChange: (scenario: Scenario) => void;
   onHideNamesChange: (areHidden: boolean) => void;
   onRescan: () => void;
@@ -17,7 +18,7 @@ export function Toolbar(props: ToolbarProps) {
   return (
     <header className="toolbar">
       <span className="toolbar__name">Wipecheck</span>
-      <fieldset className="switch">
+      <fieldset className="switch" disabled={props.isBusy}>
         <legend className="visually-hidden">What are you planning?</legend>
         {scenarios.map(({ id, label }) => (
           <label key={id} className="switch__option">
@@ -30,7 +31,7 @@ export function Toolbar(props: ToolbarProps) {
         <input type="checkbox" checked={props.areNamesHidden} onChange={(event) => props.onHideNamesChange(event.target.checked)} />
         Hide names for a screenshot
       </label>
-      <button className="button button--quiet" type="button" onClick={props.onRescan}>
+      <button className="button button--quiet" type="button" disabled={props.isBusy} onClick={props.onRescan}>
         Scan again
       </button>
     </header>

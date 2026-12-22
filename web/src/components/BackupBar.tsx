@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { ReportItem } from '../types.ts';
-import { useBackup } from '../hooks/useBackup.ts';
+import type { Backup } from '../hooks/useBackup.ts';
+import { pickFolder } from '../lib/backend.ts';
 import { getAdvice } from '../lib/backupAdvice.ts';
 import { countLabel, formatBytes, totalBytes } from '../lib/format.ts';
 import type { Scenario } from '../lib/places.ts';
@@ -12,23 +13,27 @@ interface BackupBarProps {
   systemDrive: string;
   suggestedDestination: string;
   areNamesHidden: boolean;
+  backup: Backup;
 }
 
 export function BackupBar(props: BackupBarProps) {
-  const { selected, suggestedDestination, areNamesHidden } = props;
+  const { selected, suggestedDestination, areNamesHidden, backup } = props;
   const [destination, setDestination] = useState(suggestedDestination);
-  const { state, start, reset } = useBackup();
-  const isCopying = state.status === 'copying';
   const advice = getAdvice({ ...props, destination });
 
-  function handleDestinationChange(value: string): void {
+  function changeDestination(value: string): void {
     setDestination(value);
-    reset();
+    backup.reset();
+  }
+
+  async function handleBrowse(): Promise<void> {
+    const folder = await pickFolder();
+    if (folder) changeDestination(folder);
   }
 
   function handleSubmit(event: FormEvent): void {
     event.preventDefault();
-    void start(selected.map((item) => item.id), destination);
+    void backup.start(selected.map((item) => item.id), destination);
   }
 
   return (
@@ -43,15 +48,24 @@ export function BackupBar(props: BackupBarProps) {
             value={destination}
             placeholder="E:\backup"
             spellCheck={false}
-            disabled={isCopying}
-            onChange={(event) => handleDestinationChange(event.target.value)}
+            disabled={backup.isBusy}
+            onChange={(event) => changeDestination(event.target.value)}
           />
         </label>
-        <button className="button" type="submit" disabled={isCopying || selected.length === 0 || destination.trim() === ''}>
-          {isCopying ? 'Copying' : 'Save a copy'}
+        <button className="button button--quiet" type="button" disabled={backup.isBusy} onClick={handleBrowse}>
+          Browse
         </button>
+        {backup.isBusy ? (
+          <button className="button" type="button" disabled={backup.state.status === 'stopping'} onClick={backup.stop}>
+            {backup.state.status === 'stopping' ? 'Stopping' : 'Stop'}
+          </button>
+        ) : (
+          <button className="button" type="submit" disabled={selected.length === 0 || destination.trim() === ''}>
+            Save a copy
+          </button>
+        )}
       </div>
-      <BackupStatus state={state} advice={advice} areNamesHidden={areNamesHidden} />
+      <BackupStatus state={backup.state} advice={advice} areNamesHidden={areNamesHidden} />
     </form>
   );
 }

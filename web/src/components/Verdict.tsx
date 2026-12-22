@@ -1,7 +1,6 @@
 import type { ReportItem } from '../types.ts';
-import { groupByCategory } from '../lib/categories.ts';
-import { countLabel, formatBytes, totalBytes } from '../lib/format.ts';
 import type { Scenario } from '../lib/places.ts';
+import { describeLosses } from '../lib/verdict.ts';
 
 interface VerdictProps {
   lost: ReportItem[];
@@ -14,13 +13,11 @@ export function Verdict({ lost, scenario }: VerdictProps) {
   return (
     <div className="verdict">
       <h1>
-        {action} and you lose <strong className="verdict__count">{countLabel(lost.length, 'thing')}</strong>.
+        {action} and you lose <strong className="verdict__losses">{describeLosses(lost)}</strong>.
       </h1>
       <p className="muted">
-        {groupByCategory(lost)
-          .map((group) => `${group.label} ${group.items.length}`)
-          .join(' · ')}
-        . {formatBytes(totalBytes(lost))} in total, without folders you can rebuild, such as node_modules.
+        No cloud folder or Git host covers what is listed below. Folders that tools rebuild, such as node_modules, are
+        left out.
       </p>
     </div>
   );

@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
 import { runScan } from '../lib/backend.ts';
-import type { Progress, ScanReport } from '../types.ts';
+import type { ScanProgress, ScanReport } from '../types.ts';
 
 export type ScanState =
   | { status: 'idle' }
-  | ({ status: 'scanning' } & Progress)
+  | ({ status: 'scanning' } & ScanProgress)
   | { status: 'ready'; report: ScanReport }
   | { status: 'failed'; message: string };
 

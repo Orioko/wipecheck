@@ -1,8 +1,8 @@
 import type { ScanReport } from '../types.ts';
+import type { Backup } from '../hooks/useBackup.ts';
 import { useSelection } from '../hooks/useSelection.ts';
 import type { ItemsByPlace, Scenario } from '../lib/places.ts';
 import { BackupBar } from './BackupBar.tsx';
-import { FateMap } from './FateMap.tsx';
 import { LostItems } from './LostItems.tsx';
 import { OtherItems } from './OtherItems.tsx';
 import { Problems } from './Problems.tsx';
@@ -13,27 +13,27 @@ interface ReportBodyProps {
   places: ItemsByPlace;
   scenario: Scenario;
   areNamesHidden: boolean;
+  backup: Backup;
 }
 
-export function ReportBody({ report, places, scenario, areNamesHidden }: ReportBodyProps) {
-  const { selectedIds, toggle } = useSelection(places.lost);
-  const selected = places.lost.filter((item) => selectedIds.has(item.id));
+export function ReportBody({ report, places, scenario, areNamesHidden, backup }: ReportBodyProps) {
+  const selection = useSelection(places.lost);
 
   return (
     <>
       <main className="report">
         <Verdict lost={places.lost} scenario={scenario} />
-        <FateMap places={places} areNamesHidden={areNamesHidden} />
-        <LostItems items={places.lost} selectedIds={selectedIds} areNamesHidden={areNamesHidden} onToggle={toggle} />
-        <OtherItems places={places} areNamesHidden={areNamesHidden} />
+        <LostItems items={places.lost} selection={selection} areNamesHidden={areNamesHidden} />
+        <OtherItems places={places} selection={selection} areNamesHidden={areNamesHidden} />
         <Problems problems={report.problems} areNamesHidden={areNamesHidden} />
       </main>
       <BackupBar
-        selected={selected}
+        selected={report.items.filter((item) => selection.ids.has(item.id))}
         scenario={scenario}
         systemDrive={report.systemDrive}
         suggestedDestination={report.suggestedDestination}
         areNamesHidden={areNamesHidden}
+        backup={backup}
       />
     </>
   );
