@@ -1,0 +1,64 @@
+import type { ReportState } from '../../hooks/useReport.ts';
+import type { Session } from '../../hooks/useSession.ts';
+import { totalBytes } from '../../lib/totalBytes.ts';
+import { CopyProgress } from './CopyProgress.tsx';
+import { CopyReady } from './CopyReady.tsx';
+import { CopyResult } from './CopyResult.tsx';
+import { DestinationDialog } from './DestinationDialog.tsx';
+
+/** Stays at the bottom of the window: what to copy, how it goes, and what came out of it. */
+export function CopyDock({ state, session }: { state: ReportState; session: Session }) {
+  const { pending, inUse, openApps, destination, backup, progress, isBusy } = state;
+  const { scenario, areNamesHidden, setFolder } = session;
+  const { status } = backup.state;
+  const isOver = status === 'finished' || status === 'failed';
+  const nextParts = progress.parts.filter((part) => part.id !== 'copy' && !part.isDone);
+  const isReady = status === 'idle' || (isOver && (pending.length > 0 || status === 'failed'));
+
+  function handleStart(): void {
+    /* The next part of the copy goes to the same drive, even if another one has more space by then. */
+    setFolder(destination.folder);
+    void backup.start(pending.map((item) => item.id), destination.folder, inUse);
+  }
+
+  function handleChoose(folder: string): void {
+    setFolder(folder);
+    destination.setIsChoosing(false);
+  }
+
+  return (
+    <aside className="dock" id="copy" tabIndex={-1}>
+      <div className="dock__panel" key={status === 'stopping' ? 'copying' : status}>
+        {(backup.state.status === 'copying' || backup.state.status === 'stopping') && (
+          <CopyProgress state={backup.state} areNamesHidden={areNamesHidden} onStop={backup.stop} />
+        )}
+        {(backup.state.status === 'finished' || backup.state.status === 'failed') && (
+          <CopyResult
+            state={backup.state}
+            folders={backup.copy.folders}
+            nextParts={isReady ? [] : nextParts}
+            areNamesHidden={areNamesHidden}
+          />
+        )}
+        {isReady && (
+          <CopyReady
+            pending={pending}
+            openApps={openApps}
+            scenario={scenario}
+            destination={destination}
+            areNamesHidden={areNamesHidden}
+            isRepeated={status === 'finished'}
+            isBusy={isBusy}
+            onStart={handleStart}
+          />
+        )}
+      </div>
+      <DestinationDialog
+        destination={destination}
+        scenario={scenario}
+        neededBytes={totalBytes(pending)}
+        onChoose={handleChoose}
+      />
+    </aside>
+  );
+}
