@@ -4143,6 +4143,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tempfile",
+ "windows-sys 0.61.2",
  "wipecheck-core",
 ]
 
@@ -4165,6 +4166,7 @@ dependencies = [
  "serde_json",
  "strum",
  "tempfile",
+ "windows",
  "windows-sys 0.61.2",
  "winreg",
  "wipecheck-core",

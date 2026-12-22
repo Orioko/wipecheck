@@ -42,10 +42,15 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
     put(vault.join("Ideas.md"), "demo\n")?;
     put(roaming.join(r"obsidian\obsidian.json"), json!({ "vaults": { "one": { "path": &vault } } }).to_string())?;
     put(roaming.join(r"Code\User\settings.json"), "{}\n")?;
-    put(chrome.join("Preferences"), json!({ "account_info": [] }).to_string())?;
-    put(chrome.join("Bookmarks"), "{}")?;
-    put(edge.join("Preferences"), json!({ "account_info": [{}] }).to_string())?;
-    put(edge.join("Bookmarks"), "{}")?;
+    let bookmarks = json!({ "roots": { "other": { "children": [{ "type": "url" }] } } }).to_string();
+    put(chrome.join("Preferences"), "{}")?;
+    put(chrome.join("Bookmarks"), &bookmarks)?;
+    put(chrome.join("Login Data"), "demo")?;
+    let account = json!({ "user_name": "demo@example.com", "is_consented_primary_account": true });
+    let state = json!({ "profile": { "info_cache": { "Default": account } } });
+    put(edge.with_file_name("Local State"), state.to_string())?;
+    put(edge.join("Preferences"), "{}")?;
+    put(edge.join("Bookmarks"), &bookmarks)?;
 
     Ok(SystemInfo {
         folders: vec![
@@ -60,6 +65,8 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
             .to_vec(),
         system_drive: root.to_string_lossy().chars().take(2).collect(),
         drives: Vec::new(),
+        closed_drives: Vec::new(),
+        encrypted_drives: Vec::new(),
         wsl_distros: Vec::new(),
         home,
         roaming,
