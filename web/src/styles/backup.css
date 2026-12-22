@@ -1,0 +1,59 @@
+.backup {
+  position: sticky;
+  bottom: 0;
+  padding: 0.8rem 1.5rem;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.backup__row,
+.backup__status {
+  max-width: 59rem;
+  margin: 0 auto;
+}
+
+.backup__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+}
+
+.backup__field {
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+}
+
+.backup__field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--page);
+  font-family: var(--mono);
+  font-size: 0.87rem;
+}
+
+.backup__status {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.backup .message {
+  max-width: 59rem;
+  margin: 0.5rem auto 0;
+  font-size: 0.9rem;
+}
+
+.backup__status--warning {
+  color: var(--lost-text);
+  font-weight: 600;
+}
+
+.backup__status .message {
+  margin-top: 0.2rem;
+}
