@@ -233,3 +233,20 @@ fn progress_counts_bytes_up_to_the_announced_total() {
     assert_eq!(Some(second_item.copied_bytes), find("Desktop").item.size_bytes);
     assert!(steps.iter().all(|step| step.copied_bytes <= step.total_bytes));
 }
+
+#[test]
+fn every_file_of_a_copy_is_in_the_list_of_checksums() {
+    fn list(folder: &Path) -> Vec<PathBuf> {
+        let paths = fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path());
+        paths.flat_map(|path| if path.is_dir() { list(&path) } else { vec![path] }).collect()
+    }
+    let folder = Path::new(&SAVED.summary.folder);
+    let own = ["manifest.json", "pc.json", "checksums.sha256"];
+    let relative = |file: &PathBuf| file.strip_prefix(folder).unwrap().to_string_lossy().replace('\\', "/");
+    let mut files: Vec<_> = list(folder).iter().map(relative).filter(|file| !own.contains(&file.as_str())).collect();
+    files.sort();
+    let checksums = fs::read_to_string(folder.join("checksums.sha256")).unwrap();
+    let mut listed: Vec<_> = checksums.lines().map(|line| line.split_once("  ").unwrap().1).collect();
+    listed.sort();
+    assert_eq!(listed, files);
+}

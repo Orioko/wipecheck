@@ -489,6 +489,10 @@
       "one": "Não foi possível copiar {count} arquivo. {error}",
       "other": "Não foi possível copiar {count} arquivos. {error}"
     },
+    "filesNotReturned": {
+      "one": "{count} arquivo não foi restaurado. {error}",
+      "other": "{count} arquivos não foram restaurados. {error}"
+    },
     "nothingSelected": "Nada está selecionado. Faça a verificação de novo.",
     "noCopyYet": "Ainda não há nenhuma cópia",
     "programNotFound": "{app} não foi encontrado neste PC",
@@ -511,6 +515,9 @@
     "driveReadOnly": "A unidade é somente leitura",
     "driveDisconnected": "A unidade foi desconectada",
     "driveDamaged": "Não foi possível ler a unidade, ela pode estar danificada",
+    "copyDiffers": "A cópia não é igual ao original: o arquivo continua mudando ou a unidade não grava os dados corretamente",
+    "damagedInCopy": "O arquivo na cópia está danificado",
+    "missingInCopy": "O arquivo não está mais na cópia",
     "blockedByAntivirus": "Um antivírus bloqueou",
     "cloudFileNotDownloaded": "Está só na nuvem e não foi possível baixar",
     "stillRunning": "Outra verificação ou cópia ainda está em andamento",

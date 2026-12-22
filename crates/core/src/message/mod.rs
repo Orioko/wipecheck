@@ -267,6 +267,10 @@ pub enum Message {
         path: String,
         error: Box<Message>,
     },
+    FilesNotReturned {
+        count: u64,
+        error: Box<Message>,
+    },
     FilesNotCopied {
         count: u64,
         error: Box<Message>,
@@ -308,6 +312,9 @@ pub enum Message {
     DriveReadOnly,
     DriveDisconnected,
     DriveDamaged,
+    CopyDiffers,
+    DamagedInCopy,
+    MissingInCopy,
     BlockedByAntivirus,
     CloudFileNotDownloaded,
 

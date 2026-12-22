@@ -6,17 +6,21 @@ use std::sync::{Mutex, PoisonError};
 
 use rayon::prelude::*;
 
-use super::copy_file::copy_file;
+use super::checked_copy::copy_checked;
+use super::checksum::Checksum;
 use super::excluded::ExcludedFolders;
 use super::links::target_outside;
 use super::monitor::CopyMonitor;
 use crate::model::{FailedFile, SkippedLink};
+use crate::wide::to_verbatim;
 
 #[derive(Default)]
 pub struct CopyOutcome {
     pub failed: Vec<FailedFile>,
     /// Links to folders outside of what was copied. Their content is not in the copy.
     pub links: Vec<SkippedLink>,
+    /// The files in the copy, all of them checked.
+    pub checksums: Vec<(PathBuf, Checksum)>,
 }
 
 struct CopyTask<'a> {
@@ -34,35 +38,41 @@ impl CopyTask<'_> {
         }
     }
 
-    fn note_link(&self, link: &DirEntry) {
+    fn note_link(&self, link: &DirEntry, path: &Path) {
         let Some(target) = target_outside(link, &self.sources) else { return };
         let target = target.to_string_lossy().into_owned();
-        let link = SkippedLink { path: link.path().to_string_lossy().into_owned(), target };
+        let link = SkippedLink { path: path.to_string_lossy().into_owned(), target };
         self.outcome.lock().unwrap_or_else(PoisonError::into_inner).links.push(link);
     }
 
     fn copy_file(&self, source: &Path, target: &Path) {
-        if let Err(error) = copy_file(source, target, self.monitor) {
-            self.fail(source, &error);
+        match copy_checked(source, target, self.monitor) {
+            Ok(checksum) => {
+                let mut outcome = self.outcome.lock().unwrap_or_else(PoisonError::into_inner);
+                outcome.checksums.push((target.to_owned(), checksum));
+            }
+            Err(error) => self.fail(source, &error),
         }
     }
 
     fn copy_folder(&self, source: &Path, target: &Path) {
-        let entries = fs::read_dir(source).and_then(|entries| fs::create_dir_all(target).map(|()| entries));
+        /* Windows drops a dot at the end of a name and would read another folder. */
+        let entries = fs::read_dir(to_verbatim(source));
+        let entries = entries.and_then(|entries| fs::create_dir_all(to_verbatim(target)).map(|()| entries));
         match entries {
             Ok(entries) => entries.collect::<Vec<_>>().into_par_iter().for_each(|entry| match entry {
-                Ok(entry) => self.copy_entry(&entry, target),
+                Ok(entry) => self.copy_entry(&entry, source, target),
                 Err(error) => self.fail(source, &error),
             }),
             Err(error) => self.fail(source, &error),
         }
     }
 
-    fn copy_entry(&self, entry: &DirEntry, target: &Path) {
+    fn copy_entry(&self, entry: &DirEntry, folder: &Path, target: &Path) {
         if self.monitor.is_cancelled() {
             return;
         }
-        let source = entry.path();
+        let source = folder.join(entry.file_name());
         let target = target.join(entry.file_name());
         let kind = match entry.file_type() {
             Ok(kind) => kind,
@@ -81,7 +91,7 @@ impl CopyTask<'_> {
         if kind.is_dir() {
             self.copy_folder(&source, &target);
         } else if kind.is_symlink_dir() {
-            self.note_link(entry);
+            self.note_link(entry, &source);
         }
     }
 
@@ -116,5 +126,6 @@ pub fn copy_paths(
     let mut outcome = task.outcome.into_inner().unwrap_or_else(PoisonError::into_inner);
     outcome.failed.sort_by(|left, right| left.path.cmp(&right.path));
     outcome.links.sort_by(|left, right| left.path.cmp(&right.path));
+    outcome.checksums.sort();
     outcome
 }

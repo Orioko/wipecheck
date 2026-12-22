@@ -7,6 +7,7 @@ use super::destination::check_destination;
 use super::folder::COPY;
 use super::folder::create_folder;
 use super::manifest::Manifest;
+use crate::files::checked_copy::write_checked;
 use crate::files::copy::{CopyOutcome, copy_paths};
 use crate::files::monitor::CopyMonitor;
 use crate::finding::{CopyPlan, Finding};
@@ -16,26 +17,34 @@ use crate::system::Pc;
 
 const SHOWN_FILES: usize = 5;
 
-fn save_text(content: &str, target: &Path, file_name: &str) -> CopyOutcome {
+fn save_text(content: &str, target: &Path, file_name: &str, monitor: &CopyMonitor) -> CopyOutcome {
     let file = target.join(file_name);
-    let written = fs::create_dir_all(target).and_then(|()| fs::write(&file, content));
-    let failed =
-        written.err().map(|error| FailedFile { path: file.to_string_lossy().into_owned(), error: error.into() });
-    CopyOutcome { failed: failed.into_iter().collect(), ..CopyOutcome::default() }
+    let mut outcome = CopyOutcome::default();
+    match fs::create_dir_all(target).and_then(|()| write_checked(content.as_bytes(), &file, monitor)) {
+        Ok(checksum) => outcome.checksums.push((file, checksum)),
+        Err(error) => {
+            outcome.failed.push(FailedFile { path: file.to_string_lossy().into_owned(), error: (&error).into() });
+        }
+    }
+    outcome
 }
 
 fn run_plan(plan: &CopyPlan, target: &Path, monitor: &CopyMonitor) -> CopyOutcome {
     match plan {
         CopyPlan::Paths { root, paths, exclude } => copy_paths(root, paths, exclude, target, monitor),
-        CopyPlan::Text { file_name, content } => save_text(content, target, file_name),
+        CopyPlan::Text { file_name, content } => save_text(content, target, file_name, monitor),
     }
 }
 
-pub fn describe_failure(title: &Message, not_copied: &[FailedFile]) -> Option<FailedCopy> {
+pub fn describe_failure(
+    title: &Message,
+    not_copied: &[FailedFile],
+    describe: impl Fn(u64, Box<Message>) -> Message,
+) -> Option<FailedCopy> {
     let first = not_copied.first()?;
     Some(FailedCopy {
         title: title.clone(),
-        message: Message::FilesNotCopied { count: not_copied.len() as u64, error: Box::new(first.error.clone()) },
+        message: describe(not_copied.len() as u64, Box::new(first.error.clone())),
         files: not_copied.iter().take(SHOWN_FILES).map(|file| file.path.clone()).collect(),
         file_count: not_copied.len(),
     })
@@ -73,7 +82,8 @@ pub fn create_backup(
         }
         let bytes = monitor.copied() - copied_bytes;
         copied_bytes += bytes;
-        let failure = describe_failure(&item.title, &outcome.failed);
+        let failure =
+            describe_failure(&item.title, &outcome.failed, |count, error| Message::FilesNotCopied { count, error });
         links.extend(outcome.links.iter().cloned());
         places.insert(item.id.clone(), manifest.place(done).to_owned());
         manifest.finish(done, outcome, bytes)?;

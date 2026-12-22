@@ -492,6 +492,10 @@
       "one": "{count} file could not be copied. {error}",
       "other": "{count} files could not be copied. {error}"
     },
+    "filesNotReturned": {
+      "one": "{count} file was not put back. {error}",
+      "other": "{count} files were not put back. {error}"
+    },
     "nothingSelected": "Nothing is selected. Run the scan again.",
     "noCopyYet": "There is no copy yet",
     "programNotFound": "{app} was not found on this PC",
@@ -514,6 +518,9 @@
     "driveReadOnly": "The drive is read-only",
     "driveDisconnected": "The drive was disconnected",
     "driveDamaged": "The drive could not be read, it may be damaged",
+    "copyDiffers": "The copy is not the same as the original: the file keeps changing, or the drive does not store data correctly",
+    "damagedInCopy": "The file in the copy is damaged",
+    "missingInCopy": "The file is no longer in the copy",
     "blockedByAntivirus": "An antivirus blocked it",
     "cloudFileNotDownloaded": "It is only in the cloud and could not be downloaded",
     "stillRunning": "Another scan or copy is still running",

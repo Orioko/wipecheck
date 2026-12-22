@@ -1,3 +1,4 @@
+mod checksums;
 mod create;
 mod destination;
 mod entry;
@@ -6,6 +7,7 @@ mod folder;
 mod guide;
 mod manifest;
 
+pub(crate) use checksums::{ChecksumList, name_in_list, read_checksums};
 pub use create::create_backup;
 pub(crate) use create::describe_failure;
 pub use destination::check_drive;

@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
+use super::checksums::Checksums;
 use super::fill::Filler;
 use super::model::{MovedDrive, RestoreItem, RestoreReport};
 use super::place::{MovedDrives, Relocation, root_of, stays_in_pc};
@@ -40,6 +41,8 @@ pub struct RestorePlan {
     pub(super) home: PathBuf,
     /// Real paths, see `Source`.
     pub(super) copies: Vec<PathBuf>,
+    /// The same folders as the sources of the items name them.
+    pub(super) folders: Vec<PathBuf>,
     program_list: Option<PathBuf>,
 }
 
@@ -66,6 +69,13 @@ fn find_target(root: &Path, category: Category, relocation: &Relocation) -> Resu
         return Err(Message::DriveNotOpen);
     }
     if category == Category::Browsers { find_profile(target) } else { Ok(target) }
+}
+
+/// Whether the copy can tell of every file that it is still intact.
+fn can_be_checked(saved: &SavedItem, checksums: &Checksums) -> bool {
+    let is_whole = |count| checksums.count_in(&saved.files) >= count;
+    let is_listed = |filler: &Filler| checksums.of(&filler.source).is_some();
+    saved.entry.checked_files.is_some_and(is_whole) && saved.fillers.iter().all(is_listed)
 }
 
 fn plan_item(mut saved: SavedItem, relocation: &Relocation) -> PlannedItem {
@@ -124,6 +134,9 @@ impl RestorePlan {
         let saved = choose_newest(&source.copies);
         let (lists, items): (Vec<_>, Vec<_>) = saved.items.into_iter().partition(|item| is_program_list(&item.entry));
         let program_list = lists.into_iter().map(|item| item.files.join(PROGRAM_LIST)).find(|list| list.is_file());
+        let folders: Vec<_> = source.copies.iter().map(|copy| copy.folder.clone()).collect();
+        let checksums = Checksums::read(&folders);
+        let has_checksums = items.iter().all(|item| can_be_checked(item, &checksums));
         let items: Vec<_> = items.into_iter().map(|item| plan_item(item, &relocation)).collect();
         let report = RestoreReport {
             copy: source.describe(system.installed_at),
@@ -132,8 +145,9 @@ impl RestorePlan {
             absent: saved.absent,
             replaced: Vec::new(),
             has_program_list: program_list.is_some(),
+            has_checksums,
         };
-        Self { report, items, home: system.home.clone(), copies: source.copy_folders(), program_list }
+        Self { report, items, home: system.home.clone(), copies: source.copy_folders(), folders, program_list }
     }
 
     /// Where the files of an item go. This is the only way from the interface to a path on the PC.

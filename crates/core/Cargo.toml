@@ -14,6 +14,7 @@ dirs = "7"
 rayon = "1"
 serde.workspace = true
 serde_json.workspace = true
+sha2 = "0.11"
 strum = { version = "0.28", features = ["derive"] }
 windows = { version = "0.62", features = [
   "Win32_Foundation",

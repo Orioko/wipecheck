@@ -1,3 +1,4 @@
+use std::error::Error;
 use std::io;
 
 use windows_sys::Win32::Foundation::{
@@ -36,10 +37,16 @@ fn known_reason(code: u32) -> Option<Message> {
 /// Rare errors keep the explanation of Windows, which comes in the language of Windows.
 impl From<&io::Error> for Message {
     fn from(error: &io::Error) -> Self {
+        if let Some(message) = error.get_ref().and_then(|inner| inner.downcast_ref::<Self>()) {
+            return message.clone();
+        }
         let code = error.raw_os_error().and_then(|code| u32::try_from(code).ok());
         code.and_then(known_reason).unwrap_or_else(|| error.to_string().into())
     }
 }
+
+/// Lets a message travel as an error of a file and come out again.
+impl Error for Message {}
 
 impl From<io::Error> for Message {
     fn from(error: io::Error) -> Self {

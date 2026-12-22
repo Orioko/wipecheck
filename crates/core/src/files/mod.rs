@@ -1,3 +1,5 @@
+pub mod checked_copy;
+pub mod checksum;
 pub mod copy;
 pub mod copy_file;
 pub mod excluded;

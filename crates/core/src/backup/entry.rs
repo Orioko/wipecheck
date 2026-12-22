@@ -44,6 +44,9 @@ pub struct Entry {
     /// The folder that the saved files belong to. A list that was written for the copy has none.
     #[serde(default)]
     pub root: Option<String>,
+    /// How many files have a line in the list of checksums. A shorter list has lost something.
+    #[serde(default)]
+    pub checked_files: Option<usize>,
 }
 
 fn yes() -> bool {
@@ -76,6 +79,7 @@ impl Entry {
             sensitive: item.sensitive,
             size_bytes: None,
             root,
+            checked_files: None,
         }
     }
 

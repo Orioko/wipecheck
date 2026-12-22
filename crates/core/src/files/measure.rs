@@ -10,6 +10,7 @@ use rayon::prelude::*;
 use super::excluded::ExcludedFolders;
 use super::links::target_outside;
 use super::skipped::is_made_by_windows;
+use crate::wide::to_verbatim;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct FolderSize {
@@ -41,9 +42,9 @@ const UNREADABLE: FolderSize = FolderSize { files: 0, bytes: 0, linked_bytes: 0,
 /// Links to files count with the size of their target, because a copy stores the content.
 /// A cancelled measuring returns a part of the size, which nobody should use.
 pub fn measure_folder(folder: &Path, exclude: &[PathBuf], is_cancelled: &AtomicBool) -> io::Result<FolderSize> {
-    let entries = fs::read_dir(folder)?;
+    let entries = fs::read_dir(to_verbatim(folder))?;
     let root = fs::canonicalize(folder).unwrap_or_else(|_| folder.to_owned());
-    Ok(Measuring { roots: &[root], excluded: &ExcludedFolders::new(exclude), is_cancelled }.measure(entries))
+    Ok(Measuring { roots: &[root], excluded: &ExcludedFolders::new(exclude), is_cancelled }.measure(folder, entries))
 }
 
 /// Files that disappeared since they were listed count as unreadable.
@@ -63,7 +64,7 @@ struct Measuring<'a> {
 }
 
 impl Measuring<'_> {
-    fn measure(&self, entries: ReadDir) -> FolderSize {
+    fn measure(&self, folder: &Path, entries: ReadDir) -> FolderSize {
         let mut size = FolderSize::default();
         let mut folders = Vec::new();
         if self.is_cancelled.load(Ordering::Relaxed) {
@@ -74,6 +75,7 @@ impl Measuring<'_> {
                 size = size + UNREADABLE;
                 continue;
             };
+            let path = folder.join(entry.file_name());
             if kind.is_file() {
                 if is_made_by_windows(&entry.file_name().to_string_lossy()) {
                     continue;
@@ -81,22 +83,22 @@ impl Measuring<'_> {
                 size.files += 1;
                 size.bytes += entry.metadata().map_or(0, |info| info.len());
             } else if kind.is_symlink_file() {
-                if let Ok(target) = fs::metadata(entry.path()) {
+                if let Ok(target) = fs::metadata(&path) {
                     size.files += 1;
                     size.bytes += target.len();
                     size.linked_bytes += target.len();
                 }
-            } else if self.excluded.contains(&entry.file_name().to_string_lossy(), &entry.path()) {
+            } else if self.excluded.contains(&entry.file_name().to_string_lossy(), &path) {
                 continue;
             } else if kind.is_dir() {
-                folders.push(entry.path());
+                folders.push(path);
             } else if kind.is_symlink_dir() && target_outside(&entry, self.roots).is_some() {
                 size.links += 1;
             }
         }
         let nested = folders
             .par_iter()
-            .map(|folder| fs::read_dir(folder).map_or(UNREADABLE, |entries| self.measure(entries)))
+            .map(|folder| fs::read_dir(to_verbatim(folder)).map_or(UNREADABLE, |entries| self.measure(folder, entries)))
             .reduce(FolderSize::default, Add::add);
         size + nested
     }

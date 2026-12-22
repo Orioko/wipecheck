@@ -489,6 +489,10 @@
       "one": "{count} fichier n’a pas pu être copié. {error}",
       "other": "{count} fichiers n’ont pas pu être copiés. {error}"
     },
+    "filesNotReturned": {
+      "one": "{count} fichier n’a pas été restauré. {error}",
+      "other": "{count} fichiers n’ont pas été restaurés. {error}"
+    },
     "nothingSelected": "Rien n’est sélectionné. Relancez l’analyse.",
     "noCopyYet": "Il n’y a pas encore de copie",
     "programNotFound": "{app} est introuvable sur ce PC",
@@ -511,6 +515,9 @@
     "driveReadOnly": "Le disque est en lecture seule",
     "driveDisconnected": "Le disque a été déconnecté",
     "driveDamaged": "Impossible de lire le disque, il est peut-être endommagé",
+    "copyDiffers": "La copie n’est pas identique à l’original : le fichier change sans cesse ou le lecteur n’enregistre pas correctement les données",
+    "damagedInCopy": "Le fichier de la copie est endommagé",
+    "missingInCopy": "Le fichier n’est plus dans la copie",
     "blockedByAntivirus": "Bloqué par un antivirus",
     "cloudFileNotDownloaded": "L’élément est uniquement dans le cloud et n’a pas pu être téléchargé",
     "stillRunning": "Une autre analyse ou copie est encore en cours",

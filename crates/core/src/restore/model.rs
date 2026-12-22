@@ -60,6 +60,8 @@ pub struct RestoreReport {
     /// Folders with files that were replaced before the copy was opened again.
     pub replaced: Vec<String>,
     pub has_program_list: bool,
+    /// The copy can tell of every file whether it is still intact.
+    pub has_checksums: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -71,8 +73,11 @@ pub struct DifferentFiles {
 }
 
 #[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FailedItem {
     pub id: String,
+    /// The copy itself has lost these files, so another attempt cannot help.
+    pub is_final: bool,
     #[serde(flatten)]
     pub failure: FailedCopy,
 }

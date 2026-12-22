@@ -2,10 +2,12 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::aside::Aside;
+use super::bring::Bringing;
+use super::checksums::Checksums;
 use super::model::{DifferentFiles, FailedItem, RestoreSummary};
 use super::plan::{PlannedItem, RestorePlan};
 use super::profiles::{find_open_app, is_whole_profile};
-use super::put::{PutOutcome, put_back, put_files};
+use super::put::{PutOutcome, find_missing, put_back, put_files};
 use super::source::is_in_copy;
 use super::space::check_space;
 use crate::backup::describe_failure;
@@ -22,7 +24,7 @@ pub struct Selected<'a> {
 
 fn refuse(id: &str, title: &Message, message: Message) -> FailedItem {
     let failure = FailedCopy { title: title.clone(), message, files: Vec::new(), file_count: 0 };
-    FailedItem { id: id.to_owned(), failure }
+    FailedItem { id: id.to_owned(), is_final: false, failure }
 }
 
 fn sort_outcome(id: &str, title: &Message, outcome: PutOutcome, summary: &mut RestoreSummary) {
@@ -31,8 +33,10 @@ fn sort_outcome(id: &str, title: &Message, outcome: PutOutcome, summary: &mut Re
         summary.returned.push(id.to_owned());
         return;
     }
-    if let Some(failure) = describe_failure(title, &failed) {
-        summary.failed.push(FailedItem { id: id.to_owned(), failure });
+    let is_final = failed.iter().all(|file| matches!(file.error, Message::DamagedInCopy | Message::MissingInCopy));
+    let describe = |count, error| Message::FilesNotReturned { count, error };
+    if let Some(failure) = describe_failure(title, &failed, describe) {
+        summary.failed.push(FailedItem { id: id.to_owned(), is_final, failure });
     }
     if !different.is_empty() {
         let file_count = different.len();
@@ -58,6 +62,7 @@ pub fn restore(
     }
     check_space(&selected, is_cancelled)?;
 
+    let checksums = Checksums::read(&plan.folders);
     let aside = replaces.then(|| Aside::new(&plan.home));
     let total_bytes = selected.iter().map(|item| item.planned.item.size_bytes).sum();
     let mut copied_bytes = 0;
@@ -81,8 +86,10 @@ pub fn restore(
             continue;
         }
         let monitor = CopyMonitor::new(copied_bytes, is_cancelled, &report);
-        let mut outcome = put_back(source, target, is_profile && is_whole_profile(target), aside.as_ref(), &monitor);
-        outcome.join(put_files(fillers, aside.as_ref(), &monitor));
+        let bringing = Bringing { checksums: &checksums, monitor: &monitor };
+        let mut outcome = put_back(source, target, is_profile && is_whole_profile(target), aside.as_ref(), &bringing);
+        outcome.join(put_files(fillers, aside.as_ref(), &bringing));
+        outcome.join(find_missing(source, target, &checksums));
         if monitor.is_cancelled() {
             break;
         }

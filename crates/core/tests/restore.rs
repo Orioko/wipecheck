@@ -288,3 +288,23 @@ fn names_that_windows_changes_come_back_unchanged() {
         fs::remove_file(format!(r"\\?\{}", copy.display())).unwrap();
     }
 }
+
+/// Other systems and tools can make such names, and Windows itself takes both for the same folder.
+#[test]
+fn folders_whose_names_differ_only_in_a_dot_at_the_end_are_not_mixed_up() {
+    let pcs = TwoPcs::new();
+    let place = |home: &Path| PathBuf::from(format!(r"\\?\{}\Documents\dots", home.display()));
+    let old = place(&pcs.old.home);
+    for (folder, content) in [("name", "one"), ("name.", "two")] {
+        fs::create_dir_all(old.join(folder)).unwrap();
+        fs::write(old.join(folder).join("a.txt"), content).unwrap();
+    }
+    let summary = pcs.save(&[&folder(Category::Files, &pcs.old.home.join(r"Documents\dots"))]);
+    assert_eq!((summary.saved.len(), pcs.put_back(false).returned.len()), (1, 1));
+    let new = place(&pcs.new.home);
+    let texts = ["name", "name."].map(|folder| fs::read_to_string(new.join(folder).join("a.txt")).unwrap());
+    assert_eq!(texts, ["one", "two"]);
+    for home in [old, new] {
+        fs::remove_dir_all(home.join("name.")).unwrap();
+    }
+}

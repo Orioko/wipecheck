@@ -9,9 +9,10 @@ use std::sync::{Mutex, PoisonError};
 use rayon::prelude::*;
 
 use super::aside::Aside;
+use super::bring::Bringing;
+use super::checksums::Checksums;
 use super::startup::is_startup;
 use super::unit::{Names, Unit};
-use crate::files::copy_file::copy_file;
 use crate::files::excluded::is_git_history;
 use crate::files::monitor::CopyMonitor;
 use crate::files::move_file::move_file;
@@ -30,7 +31,7 @@ pub struct PutOutcome {
 struct Putting<'a> {
     /// Takes the files that differ. Without it they stay.
     aside: Option<&'a Aside>,
-    monitor: &'a CopyMonitor<'a>,
+    bringing: &'a Bringing<'a>,
     outcome: Mutex<PutOutcome>,
 }
 
@@ -53,35 +54,16 @@ fn delete(path: &Path) -> io::Result<()> {
     }
 }
 
-/// Stops at the first error, because only the whole folder is of use.
-fn copy_whole(source: &Path, target: &Path, monitor: &CopyMonitor) -> io::Result<()> {
-    let info = fs::symlink_metadata(source)?;
-    if info.is_file() {
-        return copy_file(source, target, monitor);
-    }
-    if !info.is_dir() {
-        return Ok(());
-    }
-    fs::create_dir(target)?;
-    let entries = fs::read_dir(source)?.collect::<io::Result<Vec<_>>>()?;
-    entries.into_par_iter().try_for_each(|entry| {
-        if monitor.is_cancelled() {
-            return Err(io::ErrorKind::Interrupted.into());
-        }
-        copy_whole(&entry.path(), &target.join(entry.file_name()), monitor)
-    })
-}
-
 /// Everything is copied under other names first, so a crash or a full drive never leaves half a file in the place of a
 /// whole one. After that only renames are left, and they are undone if one of them fails.
-fn place(unit: &Unit, aside: Option<&Aside>, monitor: &CopyMonitor) -> io::Result<()> {
+fn place(unit: &Unit, aside: Option<&Aside>, bringing: &Bringing) -> io::Result<()> {
     let drafts: Vec<_> = unit.parts.iter().map(|(_, target)| (draft_of(target), target)).collect();
     let mut moved: Vec<(PathBuf, &Path)> = Vec::new();
     let mut placed: Vec<&Path> = Vec::new();
     let mut finish = || {
         for ((source, _), (draft, _)) in unit.parts.iter().zip(&drafts) {
             delete(draft)?;
-            copy_whole(source, draft, monitor)?;
+            bringing.bring(source, draft)?;
         }
         if let Some(aside) = aside {
             for existing in &unit.existing {
@@ -136,7 +118,7 @@ impl Putting<'_> {
     }
 
     fn note(&self, change: impl FnOnce(&mut PutOutcome)) {
-        if !self.monitor.is_cancelled() {
+        if !self.bringing.monitor.is_cancelled() {
             change(&mut self.outcome.lock().unwrap_or_else(PoisonError::into_inner));
         }
     }
@@ -146,18 +128,19 @@ impl Putting<'_> {
     }
 
     fn put_unit(&self, unit: &Unit) {
-        if self.monitor.is_cancelled() {
+        if self.bringing.monitor.is_cancelled() {
             return;
         }
-        let there = if unit.existing.is_empty() { Ok(None) } else { size_if_there(unit, self.monitor) };
+        let there = if unit.existing.is_empty() { Ok(None) } else { size_if_there(unit, self.bringing.monitor) };
         let result = match there {
             Ok(Some(size)) => {
-                self.monitor.add(size);
+                self.bringing.monitor.add(size);
+                self.bringing.monitor.add_checked(size);
                 Ok(())
             }
-            Ok(None) if unit.existing.is_empty() => place(unit, None, self.monitor),
+            Ok(None) if unit.existing.is_empty() => place(unit, None, self.bringing),
             Ok(None) if unit.is_made_by_windows() => Ok(()),
-            Ok(None) if self.aside.is_some() => place(unit, self.aside, self.monitor),
+            Ok(None) if self.aside.is_some() => place(unit, self.aside, self.bringing),
             Ok(None) => {
                 self.note(|outcome| outcome.different.push(show(unit.found())));
                 Ok(())
@@ -189,7 +172,7 @@ impl Putting<'_> {
     }
 
     fn put_folder(&self, source: &Path, target: &Path) {
-        if self.monitor.is_cancelled() {
+        if self.bringing.monitor.is_cancelled() {
             return;
         }
         if is_git_history(source) {
@@ -233,9 +216,9 @@ pub fn put_back(
     target: &Path,
     is_whole: bool,
     aside: Option<&Aside>,
-    monitor: &CopyMonitor,
+    bringing: &Bringing,
 ) -> PutOutcome {
-    let task = Putting { aside, monitor, outcome: Mutex::default() };
+    let task = Putting { aside, bringing, outcome: Mutex::default() };
     let (source, target) = (to_verbatim(source), to_verbatim(target));
     match fs::create_dir_all(target.parent().unwrap_or(&target)) {
         Ok(()) if is_whole => task.put_unit(&Unit::single(&source, &target)),
@@ -246,8 +229,8 @@ pub fn put_back(
 }
 
 /// Puts single files next to those that are already back.
-pub fn put_files(files: &[(PathBuf, PathBuf)], aside: Option<&Aside>, monitor: &CopyMonitor) -> PutOutcome {
-    let task = Putting { aside, monitor, outcome: Mutex::default() };
+pub fn put_files(files: &[(PathBuf, PathBuf)], aside: Option<&Aside>, bringing: &Bringing) -> PutOutcome {
+    let task = Putting { aside, bringing, outcome: Mutex::default() };
     for (source, target) in files {
         let (source, target) = (to_verbatim(source), to_verbatim(target));
         let folder = target.parent().unwrap_or(&target);
@@ -260,6 +243,15 @@ pub fn put_files(files: &[(PathBuf, PathBuf)], aside: Option<&Aside>, monitor: &
     task.finish()
 }
 
+/// Names the files that were saved and have disappeared from the copy since then.
+pub fn find_missing(source: &Path, target: &Path, checksums: &Checksums) -> PutOutcome {
+    if !source.is_dir() {
+        return PutOutcome::default();
+    }
+    let fail = |inside: PathBuf| FailedFile { path: show(&target.join(inside)), error: Message::MissingInCopy };
+    PutOutcome { failed: checksums.missing_in(source).into_iter().map(fail).collect(), ..PutOutcome::default() }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::AtomicBool;
@@ -267,6 +259,12 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+
+    const NO_CHECKSUMS: &Checksums = &Checksums(Vec::new());
+
+    fn bringing<'a>(monitor: &'a CopyMonitor<'a>) -> Bringing<'a> {
+        Bringing { checksums: NO_CHECKSUMS, monitor }
+    }
 
     #[test]
     fn what_a_power_cut_left_is_cleaned_up() {
@@ -283,7 +281,7 @@ mod tests {
         fs::set_permissions(&half, permissions).unwrap();
 
         let is_cancelled = AtomicBool::new(false);
-        let outcome = put_back(&source, &target, false, None, &CopyMonitor::new(0, &is_cancelled, &|_| {}));
+        let outcome = put_back(&source, &target, false, None, &bringing(&CopyMonitor::new(0, &is_cancelled, &|_| {})));
         assert!(outcome.failed.is_empty() && outcome.different.is_empty());
         let names: Vec<_> = fs::read_dir(&target).unwrap().map(|entry| entry.unwrap().file_name()).collect();
         assert_eq!(names, [".git"]);
@@ -301,7 +299,7 @@ mod tests {
         let monitor = CopyMonitor::new(0, &is_cancelled, &make_file);
         /* The first notice comes only after a while. */
         sleep(Duration::from_millis(150));
-        let outcome = put_back(&source, &target, false, None, &monitor);
+        let outcome = put_back(&source, &target, false, None, &bringing(&monitor));
         assert_eq!((outcome.failed.len(), outcome.different), (0, vec![show(&target.join("a"))]));
         assert_eq!(fs::read_to_string(target.join("a")).unwrap(), "mine");
         assert_eq!(fs::read_dir(&target).unwrap().count(), 1);
@@ -317,7 +315,8 @@ mod tests {
         let unit = Unit { parts: vec![(source, target.clone())], existing: vec![target.clone(), gone] };
         let is_cancelled = AtomicBool::new(false);
         let aside = Aside::new(root.path());
-        assert!(place(&unit, Some(&aside), &CopyMonitor::new(0, &is_cancelled, &|_| {})).is_err());
+        let monitor = CopyMonitor::new(0, &is_cancelled, &|_| {});
+        assert!(place(&unit, Some(&aside), &bringing(&monitor)).is_err());
         assert_eq!(fs::read_to_string(&target).unwrap(), "mine");
         assert!(!draft_of(&target).exists());
         assert!(aside.into_folders().is_empty());

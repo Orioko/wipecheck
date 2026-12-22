@@ -1,11 +1,12 @@
-use std::fs;
-use std::io;
+use std::fs::{self, File};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use super::checksums::add_checksums;
 use super::entry::{Entry, NotCopied};
 use crate::files::copy::CopyOutcome;
 use crate::finding::Finding;
@@ -35,16 +36,21 @@ pub fn read_pc(folder: &Path) -> Option<Pc> {
     read_json(&folder.join(PC))
 }
 
+fn cannot_write(folder: &Path, error: io::Error) -> Message {
+    Message::CannotWrite { path: folder.to_string_lossy().into_owned(), error: Box::new(error.into()) }
+}
+
 fn save_json(folder: &Path, name: &str, content: &impl Serialize) -> Result<(), Message> {
     let draft = folder.join("manifest.tmp");
     serde_json::to_vec_pretty(content)
         .map_err(Into::into)
-        .and_then(|json| fs::write(&draft, json))
-        .and_then(|()| fs::rename(&draft, folder.join(name)))
-        .map_err(|error: io::Error| Message::CannotWrite {
-            path: folder.to_string_lossy().into_owned(),
-            error: Box::new(error.into()),
+        .and_then(|json| {
+            let mut file = File::create(&draft)?;
+            file.write_all(&json)?;
+            file.sync_all()
         })
+        .and_then(|()| fs::rename(&draft, folder.join(name)))
+        .map_err(|error| cannot_write(folder, error))
 }
 
 /// Lists every item from the start, so an interrupted copy still shows what is complete.
@@ -71,12 +77,14 @@ impl Manifest {
     }
 
     pub fn finish(&mut self, index: usize, outcome: CopyOutcome, bytes: u64) -> Result<(), Message> {
+        add_checksums(&self.folder, &outcome.checksums).map_err(|error| cannot_write(&self.folder, error))?;
         let entry = &mut self.entries[index];
         entry.complete = outcome.failed.is_empty();
         let to_text = |file: FailedFile| NotCopied { path: file.path, error: file.error.to_string() };
         entry.not_copied = outcome.failed.into_iter().map(to_text).collect();
         entry.links_not_followed = outcome.links;
         entry.size_bytes = Some(bytes);
+        entry.checked_files = Some(outcome.checksums.len());
         self.save()
     }
 

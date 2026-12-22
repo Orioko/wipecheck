@@ -492,6 +492,10 @@
       "one": "{count} Datei konnte nicht kopiert werden. {error}",
       "other": "{count} Dateien konnten nicht kopiert werden. {error}"
     },
+    "filesNotReturned": {
+      "one": "{count} Datei wurde nicht wiederhergestellt. {error}",
+      "other": "{count} Dateien wurden nicht wiederhergestellt. {error}"
+    },
     "nothingSelected": "Es ist nichts ausgewählt. Führen Sie die Prüfung erneut aus.",
     "noCopyYet": "Es gibt noch keine Kopie",
     "programNotFound": "{app} wurde auf diesem PC nicht gefunden",
@@ -514,6 +518,9 @@
     "driveReadOnly": "Das Laufwerk ist schreibgeschützt",
     "driveDisconnected": "Das Laufwerk wurde getrennt",
     "driveDamaged": "Das Laufwerk konnte nicht gelesen werden, es ist möglicherweise beschädigt",
+    "copyDiffers": "Die Kopie stimmt nicht mit dem Original überein: Die Datei ändert sich ständig, oder das Laufwerk speichert Daten nicht richtig",
+    "damagedInCopy": "Die Datei in der Kopie ist beschädigt",
+    "missingInCopy": "Die Datei ist nicht mehr in der Kopie",
     "blockedByAntivirus": "Von einem Virenschutz blockiert",
     "cloudFileNotDownloaded": "Liegt nur in der Cloud und konnte nicht heruntergeladen werden",
     "stillRunning": "Eine andere Prüfung oder Kopie läuft noch",

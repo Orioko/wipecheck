@@ -4,6 +4,8 @@
 //! one, and then it moves to a folder of its own.
 
 mod aside;
+mod bring;
+mod checksums;
 mod fill;
 mod model;
 mod place;
