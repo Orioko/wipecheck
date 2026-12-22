@@ -14,6 +14,8 @@ export interface Translator {
   say: (message: Message, areNamesHidden?: boolean) => string;
   formatBytes: (bytes: number) => string;
   formatDate: (date: Date) => string;
+  /** Without the time of the day. */
+  formatDay: (date: Date) => string;
   formatList: (parts: string[]) => string;
 }
 
@@ -26,6 +28,7 @@ export function createTranslator(language: Language): Translator {
   const plurals = new Intl.PluralRules(language);
   const numbers = new Intl.NumberFormat(language);
   const lists = new Intl.ListFormat(language, { type: 'conjunction' });
+  const days = new Intl.DateTimeFormat(language, { dateStyle: 'medium' });
   const dates = new Intl.DateTimeFormat(language, { dateStyle: 'long', timeStyle: 'short' });
 
   function choose(wording: Wording, count: unknown): string {
@@ -70,6 +73,7 @@ export function createTranslator(language: Language): Translator {
     say,
     formatBytes,
     formatDate: (date) => dates.format(date),
+    formatDay: (date) => days.format(date),
     formatList: (parts) => lists.format(parts),
   };
 }

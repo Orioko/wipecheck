@@ -57,6 +57,7 @@ pub enum Message {
     CheckEarlierCopies,
     CheckLooseFiles,
     CheckHiddenFolders,
+    CheckUnknownApps,
 
     // Secrets.
     SshKeys {
@@ -235,6 +236,7 @@ pub enum Message {
     HoldsToolSettings {
         count: u64,
     },
+    UnknownAppData,
 
     // Virtual disks, models and programs.
     WslDisk,

@@ -51,6 +51,10 @@
       "one": "{count} place could not be checked. See “Not checked” below.",
       "other": "{count} places could not be checked. See “Not checked” below."
     },
+    "verdict.unknown": {
+      "one": "Wipecheck does not know {count} program. See “{title}” below.",
+      "other": "Wipecheck does not know {count} programs. See “{title}” below."
+    },
     "step.before": "Get ready",
     "step.copy": "Save a copy",
     "step.after": "Do the rest by hand",
@@ -60,6 +64,11 @@
     "losses.title": "What you would lose",
     "losses.note": "Everything that is ticked goes into the copy. Open a card to see what is inside.",
     "losses.include": "Copy: {name}",
+    "unknown.title": "Check these yourself",
+    "unknown.note": "Wipecheck does not know these programs. Look for the ones you use and tick them.",
+    "unknown.cardTitle": "Data of other programs",
+    "unknown.order": "Recently changed first",
+    "unknown.ticked": { "one": "{count} program is ticked", "other": "{count} programs are ticked" },
     "losses.savedTitle": "What is in the copy",
     "losses.savedNote": "Everything on this list that can be copied is saved.",
     "losses.byHand": {
@@ -88,6 +97,7 @@
     "categoryNote.apps": "The list of what to install again",
     "item.private": "Private",
     "item.saved": "Saved",
+    "item.changed": "Last change: {date}",
     "item.bookmarksOnly": "Bookmarks only",
     "item.show": "Show in folder",
     "list.showMore": "Show {count} more",
@@ -363,6 +373,7 @@
     "checkEarlierCopies": "Earlier copies",
     "checkLooseFiles": "Files outside folders",
     "checkHiddenFolders": "Hidden folders",
+    "checkUnknownApps": "Other programs",
     "sshKeys": { "one": "SSH key", "other": "{count} SSH keys" },
     "sshKeysOpenServers": "Servers and Git hosts that trust this key will lock you out",
     "gpgKeys": "GPG keys",
@@ -477,6 +488,7 @@
       "one": "{count} folder with settings, history or tokens of your tools",
       "other": "{count} folders with settings, history or tokens of your tools"
     },
+    "unknownAppData": "Settings, chats, saves or just a cache: Wipecheck cannot tell",
     "wslDisk": "The whole Linux system, including its home folder",
     "wslExportHint": "Run: wsl --export {name} <file.tar>",
     "dockerVolumes": "Docker volumes",

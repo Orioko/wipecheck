@@ -21,11 +21,14 @@ interface SummaryProps {
   copy: Copy;
   /** Places that the scan could not look into. */
   uncheckedCount: number;
+  /** Programs that only the user can judge. */
+  unknownCount: number;
   areNamesHidden: boolean;
 }
 
 /** Says what is wrong and what to do next. */
-export function Summary({ lost, scenario, progress, pending, copy, uncheckedCount, areNamesHidden }: SummaryProps) {
+export function Summary(props: SummaryProps) {
+  const { lost, scenario, progress, pending, copy, uncheckedCount, unknownCount, areNamesHidden } = props;
   const translator = useTranslation();
   const { t } = translator;
   const { unsaved, done, total } = progress;
@@ -64,6 +67,9 @@ export function Summary({ lost, scenario, progress, pending, copy, uncheckedCoun
         {isFinished && progress.copy === 'done' && <p>{t('verdict.doneNote', { button: t('plan.restore') })}</p>}
         {(isFinished || lost.length === 0) && uncheckedCount > 0 && (
           <p className="summary__caution">{t('verdict.unchecked', { count: uncheckedCount })}</p>
+        )}
+        {(isFinished || lost.length === 0) && unknownCount > 0 && (
+          <p className="summary__caution">{t('verdict.unknown', { count: unknownCount, title: t('unknown.title') })}</p>
         )}
         {isFinished ? (
           <CopyFolders folders={copy.folders} areNamesHidden={areNamesHidden} withGuide />

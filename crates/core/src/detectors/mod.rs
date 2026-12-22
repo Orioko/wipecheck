@@ -22,6 +22,8 @@ mod repo_summary;
 mod repos;
 mod root_repos;
 mod ssh_keys;
+mod unknown_apps;
+mod unreal_leftovers;
 mod virtual_disks;
 
 use crate::context::Detector;
@@ -48,10 +50,11 @@ pub const SPECIFIC_DETECTORS: [Detector; 17] = [
 ];
 
 /// These run last, because they leave out everything the specific detectors have listed.
-pub const FOLDER_DETECTORS: [Detector; 5] = [
+pub const FOLDER_DETECTORS: [Detector; 6] = [
     Detector { label: Message::CheckPersonalFolders, detect: personal_folders::detect },
     Detector { label: Message::CheckOtherFolders, detect: loose_folders::detect },
     Detector { label: Message::CheckOtherAccounts, detect: other_accounts::detect },
     Detector { label: Message::CheckLooseFiles, detect: loose_files::detect },
     Detector { label: Message::CheckHiddenFolders, detect: hidden_folders::detect },
+    Detector { label: Message::CheckUnknownApps, detect: unknown_apps::detect },
 ];

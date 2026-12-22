@@ -4,6 +4,7 @@ use std::ops::Add;
 use std::os::windows::fs::FileTypeExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::SystemTime;
 
 use rayon::prelude::*;
 
@@ -20,6 +21,8 @@ pub struct FolderSize {
     pub unreadable: u64,
     /// Links to folders in other places, which are not followed.
     pub links: u64,
+    /// The time of the newest file.
+    pub changed: Option<SystemTime>,
 }
 
 impl Add for FolderSize {
@@ -32,11 +35,13 @@ impl Add for FolderSize {
             linked_bytes: self.linked_bytes + other.linked_bytes,
             unreadable: self.unreadable + other.unreadable,
             links: self.links + other.links,
+            changed: self.changed.max(other.changed),
         }
     }
 }
 
-const UNREADABLE: FolderSize = FolderSize { files: 0, bytes: 0, linked_bytes: 0, unreadable: 1, links: 0 };
+const UNREADABLE: FolderSize =
+    FolderSize { files: 0, bytes: 0, linked_bytes: 0, unreadable: 1, links: 0, changed: None };
 
 /// Sizes come from folder listings, so files are never opened and cloud files are not downloaded.
 /// Links to files count with the size of their target, because a copy stores the content.
@@ -50,7 +55,9 @@ pub fn measure_folder(folder: &Path, exclude: &[PathBuf], is_cancelled: &AtomicB
 /// Files that disappeared since they were listed count as unreadable.
 pub fn measure_paths(paths: &[PathBuf], exclude: &[PathBuf], is_cancelled: &AtomicBool) -> FolderSize {
     let measure = |path: &PathBuf| match fs::metadata(path) {
-        Ok(info) if info.is_file() => FolderSize { files: 1, bytes: info.len(), ..FolderSize::default() },
+        Ok(info) if info.is_file() => {
+            FolderSize { files: 1, bytes: info.len(), changed: info.modified().ok(), ..FolderSize::default() }
+        }
         Ok(_) => measure_folder(path, exclude, is_cancelled).unwrap_or(UNREADABLE),
         Err(_) => UNREADABLE,
     };
@@ -81,7 +88,10 @@ impl Measuring<'_> {
                     continue;
                 }
                 size.files += 1;
-                size.bytes += entry.metadata().map_or(0, |info| info.len());
+                if let Ok(info) = entry.metadata() {
+                    size.bytes += info.len();
+                    size.changed = size.changed.max(info.modified().ok());
+                }
             } else if kind.is_symlink_file() {
                 if let Ok(target) = fs::metadata(&path) {
                     size.files += 1;

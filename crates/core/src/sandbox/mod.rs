@@ -44,6 +44,10 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
     put(vault.join("Ideas.md"), "demo\n")?;
     put(roaming.join(r"obsidian\obsidian.json"), json!({ "vaults": { "one": { "path": &vault } } }).to_string())?;
     put(roaming.join(r"Code\User\settings.json"), "{}\n")?;
+    put(roaming.join(r"Telegram Desktop\tdata\key_datas"), vec![0; 240_000])?;
+    put(roaming.join(r"Blender Foundation\Blender\5.0\config\startup.blend"), vec![0; 700_000])?;
+    put(local.join(r"Blender Foundation\Blender\Cache\preview"), vec![0; 90_000])?;
+    put(local.join(r"Packages\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\LocalState\messages.db"), vec![0; 510_000])?;
     let bookmarks = json!({ "roots": { "other": { "children": [{ "type": "url" }] } } }).to_string();
     put(chrome.join("Preferences"), "{}")?;
     put(chrome.join("Bookmarks"), &bookmarks)?;

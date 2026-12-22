@@ -11,6 +11,8 @@ pub enum Fate {
     Lost,
     Redownload,
     Cloud,
+    /// Wipecheck does not know what it is, so the user has to look.
+    Unknown,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -58,6 +60,8 @@ pub struct ReportItem {
     pub detail: Option<Message>,
     pub manual_step: Option<Message>,
     pub size_bytes: Option<u64>,
+    /// Local time without a zone, if it helps to decide.
+    pub changed_at: Option<String>,
     pub sensitive: bool,
     pub can_copy: bool,
 }

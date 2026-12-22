@@ -42,7 +42,7 @@ export const CATEGORY_ICONS: Record<Category, LucideIcon> = {
   apps: LayoutGrid,
 };
 
-export const PLACE_ICONS: Record<Exclude<Place, 'lost'>, LucideIcon> = {
+export const PLACE_ICONS: Record<Exclude<Place, 'lost' | 'unknown'>, LucideIcon> = {
   cloud: CloudCheck,
   redownload: Download,
   stays: HardDrive,

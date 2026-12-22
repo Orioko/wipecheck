@@ -5,6 +5,7 @@ import type { Session } from '../../hooks/useSession.ts';
 import type { ScanReport } from '../../types.ts';
 import { CopyDock } from '../copy/CopyDock.tsx';
 import { LossSection } from '../losses/LossSection.tsx';
+import { UnknownSection } from '../losses/UnknownSection.tsx';
 import type { RowContext } from '../losses/rows.ts';
 import { SafeSection } from '../rest/SafeSection.tsx';
 import { UncheckedSection } from '../rest/UncheckedSection.tsx';
@@ -38,10 +39,12 @@ export function Report({ report, session, backup, onRescan }: ReportProps) {
           pending={pending}
           copy={backup.copy}
           uncheckedCount={report.problems.length}
+          unknownCount={places.unknown.filter((item) => !backup.copy.saved.has(item.id)).length}
           areNamesHidden={areNamesHidden}
         />
         <TaskSections state={state} session={session} onRescan={onRescan}>
           <LossSection items={places.lost} rows={rows} isSaved={progress.copy === 'done'} />
+          <UnknownSection items={places.unknown} rows={rows} />
         </TaskSections>
         <UncheckedSection report={report} areNamesHidden={areNamesHidden} />
         <SafeSection places={places} rows={rows} />

@@ -66,6 +66,11 @@
       "few": "{count} места проверить не удалось. Смотрите «Не проверено» ниже.",
       "many": "{count} мест проверить не удалось. Смотрите «Не проверено» ниже."
     },
+    "verdict.unknown": {
+      "one": "Wipecheck не знает {count} программу. Посмотрите ниже раздел «{title}».",
+      "few": "Wipecheck не знает {count} программы. Посмотрите ниже раздел «{title}».",
+      "many": "Wipecheck не знает {count} программ. Посмотрите ниже раздел «{title}»."
+    },
     "step.before": "Подготовьтесь",
     "step.copy": "Сохраните копию",
     "step.after": "Доделайте сами",
@@ -75,6 +80,15 @@
     "losses.title": "Что пропадёт",
     "losses.note": "Всё, что отмечено, попадёт в копию. Откройте карточку, чтобы увидеть, что внутри.",
     "losses.include": "Копировать: {name}",
+    "unknown.title": "Проверьте сами",
+    "unknown.note": "Wipecheck не знает этих программ. Найдите те, которыми пользуетесь, и отметьте их.",
+    "unknown.cardTitle": "Данные других программ",
+    "unknown.order": "Сначала недавно изменённые",
+    "unknown.ticked": {
+      "one": "Отмечена {count} программа",
+      "few": "Отмечены {count} программы",
+      "many": "Отмечено {count} программ"
+    },
     "losses.savedTitle": "Что лежит в копии",
     "losses.savedNote": "Всё из этого списка, что можно скопировать, сохранено.",
     "losses.byHand": {
@@ -104,6 +118,7 @@
     "categoryNote.apps": "Список того, что нужно установить заново",
     "item.private": "Личное",
     "item.saved": "Сохранено",
+    "item.changed": "Последнее изменение: {date}",
     "item.bookmarksOnly": "Только закладки",
     "item.show": "Показать в папке",
     "list.showMore": "Показать ещё {count}",
@@ -393,6 +408,7 @@
     "checkEarlierCopies": "Прежние копии",
     "checkLooseFiles": "Файлы вне папок",
     "checkHiddenFolders": "Скрытые папки",
+    "checkUnknownApps": "Другие программы",
     "sshKeys": { "one": "{count} SSH-ключ", "few": "{count} SSH-ключа", "many": "{count} SSH-ключей" },
     "sshKeysOpenServers": "Без ключа не войти на серверы и Git-хостинги, которые ему доверяют",
     "gpgKeys": "GPG-ключи",
@@ -529,6 +545,7 @@
       "few": "{count} папки с настройками, историей или токенами ваших инструментов",
       "many": "{count} папок с настройками, историей или токенами ваших инструментов"
     },
+    "unknownAppData": "Настройки, переписка, сохранения или просто кэш: Wipecheck не может это определить",
     "wslDisk": "Вся система Linux вместе с домашней папкой",
     "wslExportHint": "Выполните: wsl --export {name} <file.tar>",
     "dockerVolumes": "Тома Docker",

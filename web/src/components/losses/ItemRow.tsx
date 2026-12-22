@@ -22,10 +22,10 @@ interface ItemRowProps {
 const ROW_HINTS = new Set<MessageKey>(['oldBranchesHint', 'obsidianSyncHint']);
 
 export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
-  const { t, say, formatBytes } = useTranslation();
+  const { t, say, formatBytes, formatDay } = useTranslation();
   const { selection, isBusy, areNamesHidden } = rows;
   const showing = useAction(() => showItem(item.id));
-  const titleId = useId();
+  const [titleId, detailId, sizeId] = [useId(), useId(), useId()];
   const title = say(item.title, areNamesHidden && item.titleIsPrivate);
   const state = savedStateOf(item.id, rows);
   const needsTrust = item.manualStep?.key === 'trustRepoHint';
@@ -43,6 +43,7 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
               className="checkbox"
               type="checkbox"
               aria-labelledby={titleId}
+              aria-describedby={`${detailId} ${sizeId}`}
               checked={selection.ids.has(item.id)}
               disabled={isBusy}
               onChange={(event) => selection.toggle([item.id], event.target.checked)}
@@ -56,11 +57,15 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
           </span>
           {!isReasonKnown && <span>{say(item.reason, areNamesHidden)}</span>}
           {item.detail && !needsTrust && <span className="item__detail">{say(item.detail, areNamesHidden)}</span>}
+          {item.changedAt && (
+            <span className="item__detail" id={detailId}>{t('item.changed', { date: formatDay(new Date(item.changedAt)) })}</span>
+          )}
           {hint && <span className="item__detail">{say(hint, areNamesHidden)}</span>}
-          {item.path && <FilePath path={item.path} isHidden={areNamesHidden} />}
+          {/* Names say enough here, and the paths are almost the same. */}
+          {item.path && item.fate !== 'unknown' && <FilePath path={item.path} isHidden={areNamesHidden} />}
         </span>
       </label>
-      <span className="item__size">{result[state]}</span>
+      <span className="item__size" id={sizeId}>{result[state]}</span>
       {item.path && <IconButton icon={FolderOpen} label={t('item.show')} about={title} onClick={showing.run} />}
       <ErrorNote error={showing.error} isHidden={areNamesHidden} />
     </li>

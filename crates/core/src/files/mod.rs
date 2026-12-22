@@ -1,3 +1,4 @@
+pub mod app_folders;
 pub mod checked_copy;
 pub mod checksum;
 pub mod copy;

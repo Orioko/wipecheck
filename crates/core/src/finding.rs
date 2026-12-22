@@ -1,5 +1,8 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+use chrono::{DateTime, Local};
 
 use crate::message::Message;
 use crate::model::{Category, Fate, ReportItem};
@@ -33,6 +36,7 @@ impl Finding {
             detail: None,
             manual_step: None,
             size_bytes: None,
+            changed_at: None,
             sensitive: false,
             can_copy: false,
         };
@@ -71,6 +75,11 @@ impl Finding {
 
     pub fn size(mut self, bytes: Option<u64>) -> Self {
         self.item.size_bytes = bytes;
+        self
+    }
+
+    pub fn changed(mut self, time: Option<SystemTime>) -> Self {
+        self.item.changed_at = time.map(|time| DateTime::<Local>::from(time).format("%Y-%m-%dT%H:%M:%S").to_string());
         self
     }
 

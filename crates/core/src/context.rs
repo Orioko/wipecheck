@@ -17,6 +17,8 @@ pub struct ScanContext<'a> {
     pub tree: &'a TreeFindings,
     pub skipped: &'a SkippedFolders,
     pub claimed_paths: Vec<PathBuf>,
+    /// Those of them that belong to browsers. The folder around a profile has nothing else worth keeping.
+    pub browser_profiles: Vec<PathBuf>,
     pub problems: &'a Mutex<Vec<Problem>>,
     pub is_cancelled: &'a AtomicBool,
 }
@@ -30,6 +32,21 @@ impl ScanContext<'_> {
     pub fn measure_folder(&self, folder: &Path, exclude: &[PathBuf]) -> io::Result<FolderSize> {
         let exclude: Vec<_> = exclude.iter().chain(self.skipped.inside(folder)).cloned().collect();
         measure_folder(folder, &exclude, self.is_cancelled)
+    }
+
+    /// Says in the report what could not be read.
+    pub fn measure_or_report(&self, folder: &Path, exclude: &[PathBuf]) -> Option<FolderSize> {
+        let Ok(size) = self.measure_folder(folder, exclude) else {
+            self.report_problem(folder, Message::FolderDenied);
+            return None;
+        };
+        if size.unreadable > 0 {
+            self.report_problem(folder, Message::UnreadableEntries { count: size.unreadable });
+        }
+        if size.links > 0 {
+            self.report_problem(folder, Message::LinkedFolders { count: size.links });
+        }
+        Some(size)
     }
 
     pub fn measure_paths(&self, paths: &[PathBuf], exclude: &[PathBuf]) -> FolderSize {

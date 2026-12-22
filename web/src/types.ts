@@ -8,7 +8,7 @@ export interface Message {
   args?: Record<string, MessageValue>;
 }
 
-export type Fate = 'lost' | 'redownload' | 'cloud';
+export type Fate = 'lost' | 'redownload' | 'cloud' | 'unknown';
 
 export type Category =
   | 'secrets'
@@ -33,6 +33,8 @@ export interface ReportItem {
   detail: Message | null;
   manualStep: Message | null;
   sizeBytes: number | null;
+  /** Local time without a zone, if it helps to decide. */
+  changedAt: string | null;
   sensitive: boolean;
   canCopy: boolean;
 }

@@ -51,6 +51,10 @@
       "one": "{count} Ort konnte nicht geprüft werden. Siehe „Nicht geprüft“ weiter unten.",
       "other": "{count} Orte konnten nicht geprüft werden. Siehe „Nicht geprüft“ weiter unten."
     },
+    "verdict.unknown": {
+      "one": "Wipecheck kennt {count} Programm nicht. Siehe „{title}“ weiter unten.",
+      "other": "Wipecheck kennt {count} Programme nicht. Siehe „{title}“ weiter unten."
+    },
     "step.before": "Vorbereiten",
     "step.copy": "Kopie speichern",
     "step.after": "Selbst erledigen",
@@ -60,6 +64,11 @@
     "losses.title": "Was verloren geht",
     "losses.note": "Alles Markierte kommt in die Kopie. Öffnen Sie eine Karte, um den Inhalt zu sehen.",
     "losses.include": "Kopieren: {name}",
+    "unknown.title": "Bitte selbst prüfen",
+    "unknown.note": "Wipecheck kennt diese Programme nicht. Suchen Sie die, die Sie nutzen, und haken Sie sie an.",
+    "unknown.cardTitle": "Daten anderer Programme",
+    "unknown.order": "Zuletzt geänderte stehen oben",
+    "unknown.ticked": { "one": "{count} Programm angehakt", "other": "{count} Programme angehakt" },
     "losses.savedTitle": "Was in der Kopie liegt",
     "losses.savedNote": "Alles aus dieser Liste, was sich kopieren lässt, ist gesichert.",
     "losses.byHand": {
@@ -88,6 +97,7 @@
     "categoryNote.apps": "Die Liste der Programme zum Neuinstallieren",
     "item.private": "Privat",
     "item.saved": "Gesichert",
+    "item.changed": "Letzte Änderung: {date}",
     "item.bookmarksOnly": "Nur Lesezeichen",
     "item.show": "Im Ordner anzeigen",
     "list.showMore": "{count} weitere anzeigen",
@@ -363,6 +373,7 @@
     "checkEarlierCopies": "Frühere Kopien",
     "checkLooseFiles": "Dateien außerhalb von Ordnern",
     "checkHiddenFolders": "Versteckte Ordner",
+    "checkUnknownApps": "Andere Programme",
     "sshKeys": { "one": "SSH-Schlüssel", "other": "{count} SSH-Schlüssel" },
     "sshKeysOpenServers": "Ohne ihn verlieren Sie den Zugang zu Servern und Git-Anbietern, die ihm vertrauen",
     "gpgKeys": "GPG-Schlüssel",
@@ -477,6 +488,7 @@
       "one": "{count} Ordner mit Einstellungen, Verlauf oder Tokens Ihrer Tools",
       "other": "{count} Ordner mit Einstellungen, Verlauf oder Tokens Ihrer Tools"
     },
+    "unknownAppData": "Einstellungen, Chats, Spielstände oder nur ein Cache: Wipecheck kann es nicht erkennen",
     "wslDisk": "Das gesamte Linux-System samt Home-Ordner",
     "wslExportHint": "Ausführen: wsl --export {name} <file.tar>",
     "dockerVolumes": "Docker-Volumes",

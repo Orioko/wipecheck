@@ -7,7 +7,7 @@ import { CardTotals } from '../ui/CardTotals.tsx';
 import { Expander } from '../ui/Expander.tsx';
 import { Section } from '../ui/Section.tsx';
 
-const SAFE_PLACES: Exclude<Place, 'lost'>[] = ['stays', 'cloud', 'redownload'];
+const SAFE_PLACES: Exclude<Place, 'lost' | 'unknown'>[] = ['stays', 'cloud', 'redownload'];
 
 export function SafeSection({ places, rows }: { places: ItemsByPlace; rows: RowContext }) {
   const { t } = useTranslation();

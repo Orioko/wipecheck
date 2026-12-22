@@ -6,7 +6,8 @@ use crate::finding::Finding;
 use crate::message::Message;
 use crate::model::Category;
 
-fn listed_elsewhere(folder: &Path, context: &ScanContext) -> Vec<PathBuf> {
+/// Folders and files inside that have an item of their own.
+pub fn listed_elsewhere(folder: &Path, context: &ScanContext) -> Vec<PathBuf> {
     let system = context.system;
     let is_in_cloud = context.cloud_of(folder).is_some();
     let cloud_roots = system.cloud_roots.iter().filter(|_| !is_in_cloud).map(|root| &root.path);
@@ -32,22 +33,7 @@ pub fn folder_finding(folder: &Path, title: Message, context: &ScanContext) -> O
         return None;
     }
     let exclude = listed_elsewhere(folder, context);
-    let size = match context.measure_folder(folder, &exclude) {
-        Ok(size) => size,
-        Err(_) => {
-            context.report_problem(folder, Message::FolderDenied);
-            return None;
-        }
-    };
-    if size.unreadable > 0 {
-        context.report_problem(folder, Message::UnreadableEntries { count: size.unreadable });
-    }
-    if size.links > 0 {
-        context.report_problem(folder, Message::LinkedFolders { count: size.links });
-    }
-    if size.files == 0 {
-        return None;
-    }
+    let size = context.measure_or_report(folder, &exclude).filter(|size| size.files > 0)?;
     let reason = context.describe_place(Message::Files { count: size.files }, folder);
     Some(
         Finding::new(Category::Files, title, folder, context.fate_of(folder), reason)

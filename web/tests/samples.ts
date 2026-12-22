@@ -23,6 +23,7 @@ export const sampleItem = (changes: Partial<ReportItem>): ReportItem => ({
   reason: { key: 'files', args: { count: 3 } },
   detail: null,
   sizeBytes: 10,
+  changedAt: null,
   sensitive: false,
   manualStep: null,
   canCopy: true,

@@ -51,6 +51,10 @@
       "one": "{count} emplacement n’a pas pu être vérifié. Voir « Non vérifié » plus bas.",
       "other": "{count} emplacements n’ont pas pu être vérifiés. Voir « Non vérifié » plus bas."
     },
+    "verdict.unknown": {
+      "one": "Wipecheck ne connaît pas {count} programme. Voyez « {title} » plus bas.",
+      "other": "Wipecheck ne connaît pas {count} programmes. Voyez « {title} » plus bas."
+    },
     "step.before": "Préparez-vous",
     "step.copy": "Enregistrez une copie",
     "step.after": "Terminez vous-même",
@@ -60,6 +64,11 @@
     "losses.title": "Ce que vous perdriez",
     "losses.note": "Tout ce qui est coché ira dans la copie. Ouvrez une carte pour voir ce qu’elle contient.",
     "losses.include": "Copier : {name}",
+    "unknown.title": "À vérifier vous-même",
+    "unknown.note": "Wipecheck ne connaît pas ces programmes. Repérez ceux que vous utilisez et cochez-les.",
+    "unknown.cardTitle": "Données d’autres programmes",
+    "unknown.order": "Les derniers modifiés d’abord",
+    "unknown.ticked": { "one": "{count} programme coché", "other": "{count} programmes cochés" },
     "losses.savedTitle": "Ce que contient la copie",
     "losses.savedNote": "Tout ce qui peut être copié dans cette liste est enregistré.",
     "losses.byHand": {
@@ -88,6 +97,7 @@
     "categoryNote.apps": "La liste de ce qu’il faut réinstaller",
     "item.private": "Privé",
     "item.saved": "Enregistré",
+    "item.changed": "Dernière modification : {date}",
     "item.bookmarksOnly": "Favoris seulement",
     "item.show": "Afficher dans le dossier",
     "list.showMore": "Afficher {count} de plus",
@@ -360,6 +370,7 @@
     "checkEarlierCopies": "Copies précédentes",
     "checkLooseFiles": "Fichiers hors dossiers",
     "checkHiddenFolders": "Dossiers cachés",
+    "checkUnknownApps": "Autres programmes",
     "sshKeys": { "one": "Clé SSH", "other": "{count} clés SSH" },
     "sshKeysOpenServers": "Sans elle, vous perdez l’accès aux serveurs et hébergeurs Git qui lui font confiance",
     "gpgKeys": "Clés GPG",
@@ -474,6 +485,7 @@
       "one": "{count} dossier avec les réglages, l’historique ou les jetons de vos outils",
       "other": "{count} dossiers avec les réglages, l’historique ou les jetons de vos outils"
     },
+    "unknownAppData": "Réglages, discussions, sauvegardes ou simple cache : Wipecheck ne peut pas le savoir",
     "wslDisk": "Tout le système Linux, dossier personnel compris",
     "wslExportHint": "Exécutez : wsl --export {name} <file.tar>",
     "dockerVolumes": "Volumes Docker",

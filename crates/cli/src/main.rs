@@ -9,9 +9,12 @@ use wipecheck_core::system::read_system_info;
 use wipecheck_core::{Message, ScanResult, SkippedFolders, scan};
 
 fn print_report(report: &ScanReport) {
-    for (heading, fate) in
-        [("YOU WOULD LOSE", Fate::Lost), ("IN THE CLOUD", Fate::Cloud), ("CAN BE DOWNLOADED AGAIN", Fate::Redownload)]
-    {
+    for (heading, fate) in [
+        ("YOU WOULD LOSE", Fate::Lost),
+        ("CHECK THESE YOURSELF", Fate::Unknown),
+        ("IN THE CLOUD", Fate::Cloud),
+        ("CAN BE DOWNLOADED AGAIN", Fate::Redownload),
+    ] {
         let items: Vec<_> = report.items.iter().filter(|item| item.fate == fate).collect();
         println!("\n{heading} ({})", items.len());
         for item in items {

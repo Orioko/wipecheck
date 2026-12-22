@@ -11,7 +11,7 @@ use crate::detectors::{FOLDER_DETECTORS, SPECIFIC_DETECTORS};
 use crate::files::paths::is_same_or_inside;
 use crate::finding::Finding;
 use crate::message::Message;
-use crate::model::{Progress, ScanReport};
+use crate::model::{Category, Progress, ScanReport};
 use crate::skip::SkippedFolders;
 use crate::system::{Pc, SystemInfo};
 use crate::tree::find_in_tree;
@@ -71,13 +71,22 @@ pub fn scan(
     let tree = find_in_tree(&scan_roots(system, skipped), system, skipped, is_cancelled);
     counter.finish(Message::CheckFolders);
 
-    let mut context =
-        ScanContext { system, tree: &tree, skipped, claimed_paths: Vec::new(), problems: &problems, is_cancelled };
+    let mut context = ScanContext {
+        system,
+        tree: &tree,
+        skipped,
+        claimed_paths: Vec::new(),
+        browser_profiles: Vec::new(),
+        problems: &problems,
+        is_cancelled,
+    };
     for drive in system.closed_drives.iter().filter(|drive| !skipped.covers(drive)) {
         context.report_problem(drive, Message::DriveClosed);
     }
     let mut findings = run_detectors(&SPECIFIC_DETECTORS, &context, &counter);
     context.claimed_paths = findings.iter().flat_map(Finding::listed_paths).collect();
+    let browsers = findings.iter().filter(|finding| finding.item.category == Category::Browsers);
+    context.browser_profiles = browsers.flat_map(Finding::listed_paths).collect();
     findings.extend(run_detectors(&FOLDER_DETECTORS, &context, &counter));
     if is_cancelled.load(Ordering::Relaxed) {
         return None;

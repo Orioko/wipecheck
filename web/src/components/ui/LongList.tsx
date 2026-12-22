@@ -2,19 +2,20 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
 
 const SHORT_LENGTH = 6;
-const STEP = 20;
 
 interface LongListProps<Item> {
   items: Item[];
+  /** How many rows every press of the button adds. */
+  step?: number;
   children: (item: Item) => ReactNode;
 }
 
 /** Shows the first rows and the others on request. */
-export function LongList<Item>({ items, children }: LongListProps<Item>) {
+export function LongList<Item>({ items, step = 20, children }: LongListProps<Item>) {
   const { t } = useTranslation();
   const [limit, setLimit] = useState(SHORT_LENGTH);
   const hiddenCount = Math.max(items.length - limit, 0);
-  const nextCount = Math.min(hiddenCount, STEP);
+  const nextCount = Math.min(hiddenCount, step);
 
   return (
     <>

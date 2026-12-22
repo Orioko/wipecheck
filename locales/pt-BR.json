@@ -51,6 +51,10 @@
       "one": "{count} lugar não pôde ser verificado. Veja “Não verificado” abaixo.",
       "other": "{count} lugares não puderam ser verificados. Veja “Não verificado” abaixo."
     },
+    "verdict.unknown": {
+      "one": "O Wipecheck não conhece {count} programa. Veja “{title}” abaixo.",
+      "other": "O Wipecheck não conhece {count} programas. Veja “{title}” abaixo."
+    },
     "step.before": "Prepare-se",
     "step.copy": "Salve uma cópia",
     "step.after": "Termine você mesmo",
@@ -60,6 +64,11 @@
     "losses.title": "O que você perderia",
     "losses.note": "Tudo o que está marcado vai para a cópia. Abra um cartão para ver o que há dentro.",
     "losses.include": "Copiar: {name}",
+    "unknown.title": "Confira você mesmo",
+    "unknown.note": "O Wipecheck não conhece estes programas. Procure os que você usa e marque-os.",
+    "unknown.cardTitle": "Dados de outros programas",
+    "unknown.order": "Alterados recentemente primeiro",
+    "unknown.ticked": { "one": "{count} programa marcado", "other": "{count} programas marcados" },
     "losses.savedTitle": "O que está na cópia",
     "losses.savedNote": "Tudo desta lista que pode ser copiado está salvo.",
     "losses.byHand": {
@@ -88,6 +97,7 @@
     "categoryNote.apps": "A lista do que instalar de novo",
     "item.private": "Privado",
     "item.saved": "Salvo",
+    "item.changed": "Última alteração: {date}",
     "item.bookmarksOnly": "Só os favoritos",
     "item.show": "Mostrar na pasta",
     "list.showMore": "Mostrar mais {count}",
@@ -360,6 +370,7 @@
     "checkEarlierCopies": "Cópias anteriores",
     "checkLooseFiles": "Arquivos fora de pastas",
     "checkHiddenFolders": "Pastas ocultas",
+    "checkUnknownApps": "Outros programas",
     "sshKeys": { "one": "Chave SSH", "other": "{count} chaves SSH" },
     "sshKeysOpenServers": "Você perderá o acesso aos servidores e serviços Git que confiam nesta chave",
     "gpgKeys": "Chaves GPG",
@@ -474,6 +485,7 @@
       "one": "{count} pasta com configurações, histórico ou tokens das suas ferramentas",
       "other": "{count} pastas com configurações, histórico ou tokens das suas ferramentas"
     },
+    "unknownAppData": "Configurações, conversas, jogos salvos ou só um cache: o Wipecheck não consegue saber",
     "wslDisk": "O sistema Linux inteiro, com a pasta pessoal",
     "wslExportHint": "Execute: wsl --export {name} <file.tar>",
     "dockerVolumes": "Volumes do Docker",

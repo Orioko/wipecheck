@@ -4,7 +4,7 @@ export type Scenario = 'reinstall' | 'newPc';
 export type Place = Fate | 'stays';
 export type ItemsByPlace = Record<Place, ReportItem[]>;
 
-const PLACES: Place[] = ['lost', 'cloud', 'redownload', 'stays'];
+const PLACES: Place[] = ['lost', 'cloud', 'redownload', 'stays', 'unknown'];
 
 const driveOf = (path: string) => path.slice(0, 2).toUpperCase();
 
@@ -15,8 +15,9 @@ function placeOf(item: ReportItem, scenario: Scenario, systemDrive: string): Pla
 }
 
 export function sortIntoPlaces(items: ReportItem[], scenario: Scenario, systemDrive: string): ItemsByPlace {
-  const places: ItemsByPlace = { lost: [], cloud: [], redownload: [], stays: [] };
+  const places: ItemsByPlace = { lost: [], cloud: [], redownload: [], stays: [], unknown: [] };
   for (const item of items) places[placeOf(item, scenario, systemDrive)].push(item);
   for (const place of PLACES) places[place].sort((left, right) => (right.sizeBytes ?? 0) - (left.sizeBytes ?? 0));
+  places.unknown.sort((left, right) => (right.changedAt ?? '').localeCompare(left.changedAt ?? ''));
   return places;
 }
