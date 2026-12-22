@@ -64,25 +64,37 @@ fn read_names<'a>(table: &str, ids: &'a BTreeSet<String>) -> Vec<(String, &'a st
     table.lines().filter_map(read_line).collect()
 }
 
-/// A long name ends with `…` in the table.
-fn is_same_name(app: &str, listed: &str) -> bool {
-    listed.strip_suffix('…').map_or_else(|| app == listed, |start| !start.is_empty() && app.starts_with(start))
+/// The apps that a name in the table can mean. A long name ends with `…` there, and several apps can begin like that.
+fn find_apps<'a>(name: &str, names: &[(String, &str)], apps: &'a BTreeSet<String>) -> Vec<&'a String> {
+    let Some(start) = name.strip_suffix('…') else { return apps.get(name).into_iter().collect() };
+    let has_own_line = |app: &str| names.iter().any(|(name, _)| name == app);
+    let begins_like_that = |app: &&String| !start.is_empty() && app.starts_with(start) && !has_own_line(app);
+    apps.iter().filter(begins_like_that).collect()
 }
 
+/// If nobody can tell which of several apps is in the catalogue, all of them are in the list for the hand as well.
 fn sort_out(ids: &BTreeSet<String>, names: &[(String, &str)], apps: &[String]) -> SavedPrograms {
+    let apps: BTreeSet<_> = apps.iter().map(|app| clean(app)).filter(|app| !app.is_empty()).collect();
     let mut by_id = BTreeMap::new();
+    let mut listed = BTreeSet::new();
     for (name, id) in names {
-        let full = apps.iter().map(|app| clean(app)).find(|app| is_same_name(app, name));
-        by_id.entry(*id).or_insert_with(|| full.unwrap_or_else(|| name.clone()));
+        let found = find_apps(name, names, &apps);
+        let full = match found.as_slice() {
+            [] => name.as_str(),
+            [only] => only,
+            _ => id,
+        };
+        by_id.entry(*id).or_insert_with(|| full.to_owned());
+        if found.len() <= names.iter().filter(|(other, _)| other == name).count() {
+            listed.extend(found);
+        }
     }
     let to_program =
         |id: &String| Program { name: by_id.get(id.as_str()).cloned().unwrap_or_else(|| id.clone()), id: id.clone() };
-    let is_listed = |app: &String| names.iter().any(|(name, _)| is_same_name(app, name));
     let is_component = |app: &String| COMPONENTS.iter().any(|part| app.starts_with(part));
-    let apps: BTreeSet<_> = apps.iter().map(|app| clean(app)).filter(|app| !app.is_empty()).collect();
     let mut programs: Vec<_> = ids.iter().map(to_program).collect();
     programs.sort_by_key(|program| program.name.to_lowercase());
-    let by_hand = apps.into_iter().filter(|app| !is_listed(app) && !is_component(app)).collect();
+    let by_hand = apps.iter().filter(|app| !listed.contains(app) && !is_component(app)).cloned().collect();
     SavedPrograms { programs, by_hand }
 }
 
@@ -140,5 +152,25 @@ Visual Studio Build\u{a0}Tools    Microsoft.BuildTools    17
         ];
         assert_eq!(programs, expected);
         assert_eq!(saved.by_hand, ["Mozilla", "Python 3.14.1 (64-bit)"]);
+    }
+
+    /// Returns the names of the programs and the list for the hand.
+    fn sort_long(lines: &[(&str, &str)], apps: &[&str]) -> (Vec<String>, Vec<String>) {
+        let table: String = lines.iter().map(|(name, id)| format!("{name}  {id}  1.0\n")).collect();
+        let ids: BTreeSet<_> = lines.iter().map(|(_, id)| (*id).to_owned()).collect();
+        let apps: Vec<_> = apps.iter().map(|app| (*app).to_owned()).collect();
+        let saved = sort_out(&ids, &read_names(&table, &ids), &apps);
+        (saved.programs.into_iter().map(|program| program.name).collect(), saved.by_hand)
+    }
+
+    #[test]
+    fn a_program_with_a_similar_long_name_does_not_get_lost() {
+        let apps = ["Contoso Studio 2019", "Contoso Studio 2022"];
+        let one_line = sort_long(&[("Contoso Studio…", "Contoso.Studio")], &apps);
+        assert_eq!(one_line, (vec!["Contoso.Studio".to_owned()], apps.map(str::to_owned).to_vec()));
+        let both = sort_long(&[("Contoso Studio…", "Contoso.A"), ("Contoso Studio…", "Contoso.B")], &apps);
+        assert_eq!(both, (vec!["Contoso.A".to_owned(), "Contoso.B".to_owned()], Vec::new()));
+        let other_has_a_line = sort_long(&[("Contoso Studio…", "Contoso.A"), (apps[1], "Contoso.B")], &apps);
+        assert_eq!(other_has_a_line, (apps.map(str::to_owned).to_vec(), Vec::new()));
     }
 }
