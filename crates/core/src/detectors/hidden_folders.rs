@@ -14,7 +14,9 @@ use crate::model::Category;
 const SHOWN_NAMES: usize = 8;
 
 fn list_hidden(context: &ScanContext) -> Vec<PathBuf> {
-    let is_listed = |folder: &PathBuf| context.claimed_paths.iter().any(|claimed| is_same_or_inside(folder, claimed));
+    let is_listed = |folder: &PathBuf| {
+        context.skipped.covers(folder) || context.claimed_paths.iter().any(|claimed| is_same_or_inside(folder, claimed))
+    };
     let mut folders = list_folders(&context.system.home);
     folders.retain(|folder| {
         let name = base_name(folder);
@@ -28,7 +30,7 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
     let home = &context.system.home;
     let hidden = list_hidden(context);
     let listed_inside = context.claimed_paths.iter().filter(|path| hidden.iter().any(|folder| is_inside(path, folder)));
-    let mut exclude: Vec<PathBuf> = listed_inside.cloned().collect();
+    let mut exclude: Vec<PathBuf> = listed_inside.chain(context.skipped.inside(home)).cloned().collect();
     exclude.extend(hidden.iter().map(|folder| folder.join("extensions")));
 
     let measure = |folder: PathBuf| {

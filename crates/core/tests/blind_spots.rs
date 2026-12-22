@@ -11,7 +11,7 @@ use tempfile::TempDir;
 use wipecheck_core::model::{Category, Fate};
 use wipecheck_core::sandbox::create_sandbox;
 use wipecheck_core::sandbox::repos::create_repo;
-use wipecheck_core::{Finding, scan};
+use wipecheck_core::{Finding, SkippedFolders, scan};
 
 struct Scanned {
     _guard: TempDir,
@@ -43,7 +43,7 @@ static SCANNED: LazyLock<Scanned> = LazyLock::new(|| {
     put(home, r"AppData\LocalLow\Studio\Lantern\Unity\analytics.json", 9_000);
     put(home, r"AppData\LocalLow\Studio\Only Logs\Player.log", 9_000);
     put(home, r"AppData\LocalLow\Microsoft\Cache\one.bin", 9_000);
-    Scanned { _guard: guard, findings: scan(&system, &|_| {}).findings, root }
+    Scanned { _guard: guard, findings: scan(&system, &SkippedFolders::default(), &|_| {}).findings, root }
 });
 
 fn find(category: Category, title: &str) -> &'static Finding {

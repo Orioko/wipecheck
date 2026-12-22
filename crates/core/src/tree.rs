@@ -5,6 +5,7 @@ use rayon::prelude::*;
 
 use crate::files::paths::is_same_path;
 use crate::files::skipped::{is_game_library, is_regenerable, is_system_folder, is_tool_cache};
+use crate::skip::SkippedFolders;
 use crate::system::SystemInfo;
 
 const ENV_TEMPLATES: [&str; 6] = [".example", ".sample", ".template", ".dist", ".default", ".defaults"];
@@ -68,9 +69,10 @@ fn points_to_repo(git_file: &Path) -> bool {
     fs::read_to_string(git_file).is_ok_and(|content| content.starts_with("gitdir:"))
 }
 
-fn visit(folder: &Path, system: &SystemInfo) -> TreeFindings {
+fn visit(folder: &Path, system: &SystemInfo, skipped: &SkippedFolders) -> TreeFindings {
     let mut found = TreeFindings::default();
     let mut nested = Vec::new();
+    let skipped_here: Vec<_> = skipped.inside(folder).collect();
     let Ok(entries) = fs::read_dir(folder) else { return found };
     for entry in entries.flatten() {
         let Ok(kind) = entry.file_type() else { continue };
@@ -84,7 +86,8 @@ fn visit(folder: &Path, system: &SystemInfo) -> TreeFindings {
                 repos.push(RepoLocation { path: folder.to_owned(), is_linked });
             }
         } else if kind.is_dir() {
-            if !should_skip(&name, folder, system) {
+            let is_unwanted = skipped_here.iter().any(|skipped| is_same_path(skipped, &path));
+            if !is_unwanted && !should_skip(&name, folder, system) {
                 nested.push(path);
             }
         } else if kind.is_file() {
@@ -95,15 +98,15 @@ fn visit(folder: &Path, system: &SystemInfo) -> TreeFindings {
             }
         }
     }
-    found.merge(visit_all(&nested, system))
+    found.merge(visit_all(&nested, system, skipped))
 }
 
-fn visit_all(folders: &[PathBuf], system: &SystemInfo) -> TreeFindings {
-    folders.par_iter().map(|folder| visit(folder, system)).reduce(TreeFindings::default, TreeFindings::merge)
+fn visit_all(folders: &[PathBuf], system: &SystemInfo, skipped: &SkippedFolders) -> TreeFindings {
+    folders.par_iter().map(|folder| visit(folder, system, skipped)).reduce(TreeFindings::default, TreeFindings::merge)
 }
 
-pub fn find_in_tree(roots: &[PathBuf], system: &SystemInfo) -> TreeFindings {
-    visit_all(roots, system)
+pub fn find_in_tree(roots: &[PathBuf], system: &SystemInfo, skipped: &SkippedFolders) -> TreeFindings {
+    visit_all(roots, system, skipped)
 }
 
 #[cfg(test)]

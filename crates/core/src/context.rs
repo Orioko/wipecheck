@@ -5,12 +5,14 @@ use crate::files::paths::find_cloud;
 use crate::finding::Finding;
 use crate::message::Message;
 use crate::model::{Fate, Problem};
+use crate::skip::SkippedFolders;
 use crate::system::SystemInfo;
 use crate::tree::TreeFindings;
 
 pub struct ScanContext<'a> {
     pub system: &'a SystemInfo,
     pub tree: &'a TreeFindings,
+    pub skipped: &'a SkippedFolders,
     pub claimed_paths: Vec<PathBuf>,
     pub problems: &'a Mutex<Vec<Problem>>,
 }

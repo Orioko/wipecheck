@@ -73,6 +73,7 @@ pub struct ScanReport {
     pub system_drive: String,
     pub items: Vec<ReportItem>,
     pub problems: Vec<Problem>,
+    pub skipped: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]

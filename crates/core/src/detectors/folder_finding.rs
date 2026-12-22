@@ -17,6 +17,7 @@ fn listed_elsewhere(folder: &Path, context: &ScanContext) -> Vec<PathBuf> {
         .iter()
         .chain(cloud_roots)
         .chain(app_folders)
+        .chain(context.skipped.inside(folder))
         .filter(|path| is_inside(path, folder))
         .cloned()
         .collect();
@@ -27,7 +28,8 @@ fn listed_elsewhere(folder: &Path, context: &ScanContext) -> Vec<PathBuf> {
 
 /// Reports what is left in a folder without the items that other detectors have listed.
 pub fn folder_finding(folder: &Path, title: Message, context: &ScanContext) -> Option<Finding> {
-    if context.claimed_paths.iter().any(|claimed| is_same_or_inside(folder, claimed)) {
+    if context.skipped.covers(folder) || context.claimed_paths.iter().any(|claimed| is_same_or_inside(folder, claimed))
+    {
         return None;
     }
     let exclude = listed_elsewhere(folder, context);

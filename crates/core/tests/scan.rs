@@ -4,12 +4,12 @@ use std::sync::LazyLock;
 use tempfile::TempDir;
 use wipecheck_core::model::{Category, Fate, ReportItem, ScanReport};
 use wipecheck_core::sandbox::create_sandbox;
-use wipecheck_core::scan;
+use wipecheck_core::{SkippedFolders, scan};
 
 static REPORT: LazyLock<ScanReport> = LazyLock::new(|| {
     let root = TempDir::new().unwrap();
     let system = create_sandbox(root.path()).unwrap();
-    scan(&system, &|_| {}).report
+    scan(&system, &SkippedFolders::default(), &|_| {}).report
 });
 
 fn find(category: Category, title: &str) -> &'static ReportItem {

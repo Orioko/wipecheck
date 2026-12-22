@@ -13,7 +13,7 @@ use tempfile::TempDir;
 use wipecheck_core::model::Fate;
 use wipecheck_core::sandbox::create_sandbox;
 use wipecheck_core::sandbox::repos::{commit, create_repo, git, push_to_fake_remote};
-use wipecheck_core::{Finding, scan};
+use wipecheck_core::{Finding, SkippedFolders, scan};
 
 struct Scanned {
     _guard: TempDir,
@@ -30,7 +30,7 @@ static SCANNED: LazyLock<Scanned> = LazyLock::new(|| {
     add_local_remote(&projects, &root).unwrap();
     add_worktrees(&projects, &root).unwrap();
     add_ignored_data(&projects).unwrap();
-    Scanned { _guard: guard, findings: scan(&system, &|_| {}).findings, root }
+    Scanned { _guard: guard, findings: scan(&system, &SkippedFolders::default(), &|_| {}).findings, root }
 });
 
 fn add_submodule(projects: &Path, root: &Path) -> io::Result<()> {

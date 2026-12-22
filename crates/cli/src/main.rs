@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use wipecheck_core::model::{Fate, ScanReport};
 use wipecheck_core::system::read_system_info;
-use wipecheck_core::{Message, scan};
+use wipecheck_core::{Message, SkippedFolders, scan};
 
 fn print_report(report: &ScanReport) {
     for (heading, fate) in
@@ -25,7 +25,9 @@ fn print_report(report: &ScanReport) {
 
 fn run() -> Result<(), Message> {
     let system = read_system_info()?;
-    let report = scan(&system, &|step| eprintln!("[{}/{}] {}", step.done, step.total, step.label)).report;
+    let report =
+        scan(&system, &SkippedFolders::default(), &|step| eprintln!("[{}/{}] {}", step.done, step.total, step.label))
+            .report;
     if env::args().any(|argument| argument == "--json") {
         println!("{}", json::to_json(&report).map_err(|error| error.to_string())?);
     } else {

@@ -12,6 +12,7 @@ mod process;
 #[cfg(feature = "demo")]
 pub mod sandbox;
 mod scan;
+mod skip;
 pub mod system;
 mod tree;
 mod wide;
@@ -19,3 +20,4 @@ mod wide;
 pub use finding::{CopyPlan, Finding};
 pub use message::Message;
 pub use scan::{ScanResult, scan};
+pub use skip::SkippedFolders;

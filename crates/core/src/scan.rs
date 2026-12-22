@@ -11,6 +11,7 @@ use crate::files::paths::is_same_or_inside;
 use crate::finding::Finding;
 use crate::message::Message;
 use crate::model::{Progress, ScanReport};
+use crate::skip::SkippedFolders;
 use crate::system::SystemInfo;
 use crate::tree::find_in_tree;
 
@@ -37,20 +38,21 @@ fn run_detectors(detectors: &[Detector], context: &ScanContext, counter: &Progre
     let run = |detector: &Detector| {
         let findings = (detector.detect)(context);
         counter.finish(detector.label.clone());
-        findings
+        findings.into_iter().filter_map(|finding| context.skipped.apply(finding))
     };
     detectors.par_iter().flat_map_iter(run).collect()
 }
 
-fn scan_roots(system: &SystemInfo) -> Vec<PathBuf> {
+fn scan_roots(system: &SystemInfo, skipped: &SkippedFolders) -> Vec<PathBuf> {
     let mut roots: Vec<PathBuf> = system.drives.iter().map(|drive| drive.root.clone()).collect();
-    if !roots.iter().any(|root| is_same_or_inside(&system.home, root)) {
+    roots.retain(|root| !skipped.covers(root));
+    if !skipped.covers(&system.home) && !roots.iter().any(|root| is_same_or_inside(&system.home, root)) {
         roots.push(system.home.clone());
     }
     roots
 }
 
-pub fn scan(system: &SystemInfo, notify: &(dyn Fn(Progress) + Sync)) -> ScanResult {
+pub fn scan(system: &SystemInfo, skipped: &SkippedFolders, notify: &(dyn Fn(Progress) + Sync)) -> ScanResult {
     let started = Instant::now();
     let created_at = Utc::now().to_rfc3339();
     let total = 1 + SPECIFIC_DETECTORS.len() + FOLDER_DETECTORS.len();
@@ -58,10 +60,10 @@ pub fn scan(system: &SystemInfo, notify: &(dyn Fn(Progress) + Sync)) -> ScanResu
 
     let counter = ProgressCounter { done: Mutex::new(0), total, notify };
     let problems = Mutex::new(Vec::new());
-    let tree = find_in_tree(&scan_roots(system), system);
+    let tree = find_in_tree(&scan_roots(system, skipped), system, skipped);
     counter.finish(Message::CheckFolders);
 
-    let mut context = ScanContext { system, tree: &tree, claimed_paths: Vec::new(), problems: &problems };
+    let mut context = ScanContext { system, tree: &tree, skipped, claimed_paths: Vec::new(), problems: &problems };
     let mut findings = run_detectors(&SPECIFIC_DETECTORS, &context, &counter);
     context.claimed_paths = findings.iter().flat_map(Finding::listed_paths).collect();
     findings.extend(run_detectors(&FOLDER_DETECTORS, &context, &counter));
@@ -72,6 +74,7 @@ pub fn scan(system: &SystemInfo, notify: &(dyn Fn(Progress) + Sync)) -> ScanResu
         system_drive: system.system_drive.clone(),
         items: findings.iter().map(|finding| finding.item.clone()).collect(),
         problems: problems.into_inner().unwrap_or_else(PoisonError::into_inner),
+        skipped: skipped.names(),
     };
     ScanResult { report, findings }
 }

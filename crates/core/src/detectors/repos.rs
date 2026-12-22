@@ -47,8 +47,8 @@ fn ignored_finding(path: &Path, ignored: &[PathBuf], nested: &[PathBuf], context
 fn to_findings(path: &Path, role: &RepoRole, submodules: &[&Path], context: &ScanContext) -> Vec<Finding> {
     let is_submodule = |other: &Path| submodules.iter().any(|submodule| is_same_path(submodule, other));
     let all_repos = context.tree.repos.iter().map(|repo| &repo.path);
-    let nested: Vec<PathBuf> =
-        all_repos.filter(|other| is_inside(other, path) && !is_submodule(other)).cloned().collect();
+    let other_repos = all_repos.filter(|other| is_inside(other, path) && !is_submodule(other));
+    let nested: Vec<PathBuf> = other_repos.chain(context.skipped.inside(path)).cloned().collect();
 
     let summary = summarize(path, role, submodules);
     if summary.needs_care {
