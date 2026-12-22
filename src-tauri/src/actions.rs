@@ -62,9 +62,9 @@ pub async fn export_wsl(app: AppHandle, id: String, destination: String) -> Resu
         let _guard = state.start_saving()?;
         check_drive(Path::new(&destination), &state.system_drive())?;
         let finding = state.find(&id)?;
-        state.is_backup_cancelled.store(false, Ordering::Relaxed);
+        state.is_writing_cancelled.store(false, Ordering::Relaxed);
         let folder = place_copy(destination);
-        let archive = actions::export_wsl(&finding, Path::new(&folder), &state.is_backup_cancelled)?;
+        let archive = actions::export_wsl(&finding, Path::new(&folder), &state.is_writing_cancelled)?;
         Ok(archive.to_string_lossy().into_owned())
     })
     .await

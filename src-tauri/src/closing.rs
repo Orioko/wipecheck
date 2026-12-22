@@ -1,4 +1,4 @@
-//! A copy that is cut short is easy to take for a complete one, so the window asks before it closes.
+//! Work that is cut short is easy to take for a complete one, so the window asks before it closes.
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -20,7 +20,7 @@ pub fn guard_closing(window: &Window, event: &WindowEvent) {
     }
 }
 
-/// The interface hears through the channel that the user wants to close the window during a copy.
+/// The interface hears through the channel that the user wants to close the window while files are copied.
 #[tauri::command]
 pub fn watch_closing(state: State<AppState>, on_attempt: Channel<()>) {
     state.set_close_question(Some(on_attempt));
@@ -35,7 +35,7 @@ pub fn unwatch_closing(state: State<AppState>) {
 pub async fn stop_and_close(app: AppHandle) -> Result<(), Message> {
     run(move || {
         let state = app.state::<AppState>();
-        state.is_backup_cancelled.store(true, Ordering::Relaxed);
+        state.is_writing_cancelled.store(true, Ordering::Relaxed);
         state.wait_for_long_work(LONGEST_WAIT);
         app.exit(0);
         Ok(())

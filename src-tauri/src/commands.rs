@@ -55,12 +55,14 @@ pub async fn backup(
         if selected.is_empty() {
             return Err(Message::NothingSelected);
         }
-        state.is_backup_cancelled.store(false, Ordering::Relaxed);
+        state.is_writing_cancelled.store(false, Ordering::Relaxed);
         let taskbar = TaskbarProgress::start(window);
-        let summary = create_backup(&selected, &place_copy(destination), &state.is_backup_cancelled, &|progress| {
+        let show_progress = |progress: BackupProgress| {
             taskbar.show(progress.copied_bytes, progress.total_bytes);
             let _ = on_progress.send(progress);
-        })?;
+        };
+        let destination = place_copy(destination);
+        let summary = create_backup(&selected, &state.pc(), &destination, &state.is_writing_cancelled, &show_progress)?;
         state.add_backup(&summary);
         Ok(summary)
     })
@@ -72,7 +74,8 @@ pub fn stop_scan(state: State<AppState>) {
     state.is_scan_cancelled.store(true, Ordering::Relaxed);
 }
 
+/// Stops a backup as well as a restore, because only one of them can run.
 #[tauri::command]
-pub fn stop_backup(state: State<AppState>) {
-    state.is_backup_cancelled.store(true, Ordering::Relaxed);
+pub fn stop_copying(state: State<AppState>) {
+    state.is_writing_cancelled.store(true, Ordering::Relaxed);
 }

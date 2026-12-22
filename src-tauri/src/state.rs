@@ -6,12 +6,14 @@ use std::time::{Duration, Instant};
 
 use tauri::ipc::Channel;
 use wipecheck_core::model::{BackupSummary, SkippedLink};
+use wipecheck_core::system::Pc;
 use wipecheck_core::{Finding, Message, ScanResult};
 
 use crate::awake::Awake;
+use crate::restoring::Restoring;
 use crate::settings::Settings;
 
-fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+pub fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -21,7 +23,7 @@ pub struct LongWork<'a> {
     _awake: Awake,
 }
 
-/// Something is being written to a copy until this is dropped.
+/// Something is being written to a copy or out of it until this is dropped.
 pub struct Saving<'a> {
     _long_work: LongWork<'a>,
     is_saving: &'a AtomicBool,
@@ -35,18 +37,20 @@ impl Drop for Saving<'_> {
 
 #[derive(Default)]
 pub struct AppState {
-    /// Held while a scan or a copy runs, because only one of them can run at a time.
+    /// Held while a scan runs or files are copied, because only one of them can run at a time.
     long_work: Mutex<()>,
     is_saving: AtomicBool,
     close_question: Mutex<Option<Channel<()>>>,
     findings: Mutex<Arc<Vec<Finding>>>,
     system_drive: Mutex<String>,
     pub is_scan_cancelled: AtomicBool,
-    pub is_backup_cancelled: AtomicBool,
+    pub is_writing_cancelled: AtomicBool,
     backups: Mutex<Vec<PathBuf>>,
     guides: Mutex<Vec<PathBuf>>,
     links: Mutex<Vec<SkippedLink>>,
     settings: Mutex<Settings>,
+    pc: Mutex<Pc>,
+    pub restoring: Restoring,
 }
 
 impl AppState {
@@ -92,6 +96,11 @@ impl AppState {
         findings.iter().find(|finding| finding.item.id == id).cloned().ok_or(Message::NothingSelected)
     }
 
+    /// The PC as the scan has seen it.
+    pub fn pc(&self) -> Pc {
+        lock(&self.pc).clone()
+    }
+
     pub fn system_drive(&self) -> String {
         lock(&self.system_drive).clone()
     }
@@ -99,6 +108,7 @@ impl AppState {
     pub fn set_scan(&self, scan: &ScanResult) {
         *lock(&self.findings) = Arc::new(scan.findings.clone());
         lock(&self.system_drive).clone_from(&scan.report.system_drive);
+        lock(&self.pc).clone_from(&scan.pc);
     }
 
     /// Finds a copy that this run of the program has made, so no other folder can be opened.

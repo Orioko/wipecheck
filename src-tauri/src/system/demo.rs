@@ -3,13 +3,15 @@ use std::path::{Path, PathBuf};
 
 use tauri::AppHandle;
 use wipecheck_core::Message;
-use wipecheck_core::sandbox::create_sandbox;
+use wipecheck_core::sandbox::{create_fresh_pc, create_sandbox};
 use wipecheck_core::system::drives::DriveKind;
 use wipecheck_core::system::{Drive, SystemInfo};
 
 use crate::drives::DriveChoice;
 
 const GB: u64 = 1 << 30;
+/// The made-up drives are folders of the sandbox.
+const DRIVES: [(&str, &str); 2] = [(r"X:\", "drive-x"), (r"Y:\", "drive-y")];
 
 fn sandbox() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).with_file_name(".sandbox")
@@ -41,16 +43,27 @@ pub fn load_system() -> Result<SystemInfo, Message> {
     Ok(create_sandbox(&root)?)
 }
 
+pub fn load_new_system() -> Result<SystemInfo, Message> {
+    Ok(create_fresh_pc(&sandbox())?)
+}
+
+/// The made-up PC gets another Windows after every copy.
+pub fn windows_installed_at() -> Option<u32> {
+    None
+}
+
 pub fn load_drives() -> Vec<DriveChoice> {
     let system_drive: String = sandbox().to_string_lossy().chars().take(2).collect();
     list_made_up_drives(&system_drive).map(|drive| DriveChoice::new(drive, &system_drive)).into()
 }
 
-/// The made-up drives are folders of the sandbox.
+pub fn list_copy_drives() -> Vec<PathBuf> {
+    DRIVES.map(|(_, name)| sandbox().join(name)).into()
+}
+
 pub fn place_copy(destination: String) -> String {
-    let drives = [(r"X:\", "drive-x"), (r"Y:\", "drive-y")];
     let folder =
-        drives.iter().find_map(|(root, name)| Some(sandbox().join(name).join(destination.strip_prefix(root)?)));
+        DRIVES.iter().find_map(|(root, name)| Some(sandbox().join(name).join(destination.strip_prefix(root)?)));
     folder.map_or(destination, |folder| folder.to_string_lossy().into_owned())
 }
 

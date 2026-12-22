@@ -6,6 +6,10 @@ mod demo;
 mod real;
 
 #[cfg(feature = "demo")]
-pub use demo::{load_drives, load_system, place_copy, settings_folder};
+pub use demo::{
+    list_copy_drives, load_drives, load_new_system, load_system, place_copy, settings_folder, windows_installed_at,
+};
 #[cfg(not(feature = "demo"))]
-pub use real::{load_drives, load_system, place_copy, settings_folder};
+pub use real::{
+    list_copy_drives, load_drives, load_new_system, load_system, place_copy, settings_folder, windows_installed_at,
+};
