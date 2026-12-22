@@ -1,25 +1,47 @@
-import { useCallback, useState } from 'react';
-import { runScan } from '../lib/backend.ts';
-import type { ScanProgress, ScanReport } from '../types.ts';
+import { startTransition, useCallback, useState } from 'react';
+import type { MessageKey } from '../i18n/locales.ts';
+import { runScan, toMessage } from '../lib/backend.ts';
+import { pause } from '../lib/pause.ts';
+import type { Message, ScanProgress, ScanReport } from '../types.ts';
 
-export type ScanState =
-  | { status: 'idle' }
-  | ({ status: 'scanning' } & ScanProgress)
-  | { status: 'ready'; report: ScanReport }
-  | { status: 'failed'; message: string };
+export type Stage =
+  | { name: 'start'; error: Message | null }
+  /** The report is there for a moment before it opens. */
+  | { name: 'scanning'; report: ScanReport | null }
+  | { name: 'report'; report: ScanReport };
+
+export interface ScanState extends ScanProgress {
+  checked: ReadonlySet<MessageKey>;
+}
+
+const FIRST_STEP: ScanState = { label: { key: 'checkDrives' }, done: 0, total: 1, checked: new Set() };
+
+/** A small PC is scanned in a blink, and a screen that only flashes looks like a mistake. */
+const SHORTEST_SCAN_MS = 1600;
+const RESULT_MS = 1300;
 
 export function useScan() {
-  const [state, setState] = useState<ScanState>({ status: 'idle' });
+  const [stage, setStage] = useState<Stage>({ name: 'start', error: null });
+  const [progress, setProgress] = useState(FIRST_STEP);
 
   const start = useCallback(async () => {
-    setState({ status: 'scanning', label: 'Reading system folders', done: 0, total: 1 });
+    const showProgress = (step: ScanProgress) =>
+      setProgress(({ checked }) => ({
+        ...step,
+        checked: step.done > 0 ? new Set([...checked, step.label.key]) : checked,
+      }));
+
+    setProgress(FIRST_STEP);
+    startTransition(() => setStage({ name: 'scanning', report: null }));
     try {
-      const report = await runScan((progress) => setState({ status: 'scanning', ...progress }));
-      setState({ status: 'ready', report });
+      const [report] = await Promise.all([runScan(showProgress), pause(SHORTEST_SCAN_MS)]);
+      setStage({ name: 'scanning', report });
+      await pause(RESULT_MS);
+      startTransition(() => setStage({ name: 'report', report }));
     } catch (error) {
-      setState({ status: 'failed', message: String(error) });
+      startTransition(() => setStage({ name: 'start', error: toMessage(error) }));
     }
   }, []);
 
-  return { state, start };
+  return { stage, progress, start };
 }

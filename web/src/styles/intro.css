@@ -1,0 +1,183 @@
+.screen {
+  min-height: 100vh;
+}
+
+.corner {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
+.intro {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  max-width: 48rem;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+  text-align: center;
+}
+
+.intro h1 {
+  margin-top: 2rem;
+}
+
+.intro__drive {
+  width: 3.4rem;
+  height: 3.4rem;
+  color: var(--accent);
+  stroke-width: 1.4;
+}
+
+.intro__percent {
+  font-family: var(--display);
+  font-size: 2.9rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.intro__percent--found {
+  color: var(--risk);
+  font-size: 3.6rem;
+  animation: pop 560ms var(--spring) backwards;
+}
+
+.intro__about {
+  max-width: 34rem;
+  min-height: 1.5em;
+  margin-top: 0.85rem;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.intro > .notice {
+  margin-top: 1.5rem;
+}
+
+.intro__question {
+  margin-top: 2.75rem;
+}
+
+.intro__promise {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin-top: 2rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.intro__promise svg {
+  color: var(--safe);
+}
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.9rem;
+  width: 100%;
+  margin-top: 1.1rem;
+}
+
+.plan {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 1.25rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    box-shadow var(--normal),
+    translate var(--normal) var(--ease-out);
+}
+
+.plan:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-high);
+  translate: 0 -3px;
+}
+
+.plan:active {
+  translate: 0;
+}
+
+.plan__text {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.plan__title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.plan__note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.plan__arrow {
+  color: var(--muted);
+  transition:
+    translate var(--normal) var(--ease-out),
+    color var(--fast);
+}
+
+.plan:hover .plan__arrow {
+  color: var(--accent);
+  translate: 4px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
+.chip {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.35rem 0.8rem 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  transition:
+    background var(--normal),
+    border-color var(--normal),
+    color var(--normal);
+}
+
+.chip svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.chip[data-done='true'] {
+  border-color: color-mix(in srgb, var(--safe) 35%, transparent);
+  background: color-mix(in srgb, var(--safe) 10%, transparent);
+  color: var(--safe);
+}
+
+@media (width < 34rem) {
+  .chips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .chip {
+    font-size: 0.82rem;
+    line-height: 1.3;
+    text-align: left;
+  }
+}
