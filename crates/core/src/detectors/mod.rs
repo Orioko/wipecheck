@@ -14,6 +14,7 @@ mod loose_folders;
 mod mozilla_profiles;
 mod obsidian_vaults;
 mod personal_folders;
+mod profile_names;
 mod repo_summary;
 mod repos;
 mod root_repos;

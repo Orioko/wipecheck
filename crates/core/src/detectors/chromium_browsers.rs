@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use super::profile_names::name_profiles;
 use crate::browsers::{BROWSERS, Browser};
 use crate::context::ScanContext;
 use crate::files::paths::base_name;
@@ -25,6 +26,14 @@ fn is_signed_in(profile: &Path) -> bool {
     accounts.is_some_and(|accounts| !accounts.is_empty())
 }
 
+/// The name that the browser itself shows for a profile. The folder is only called `Profile 1`.
+fn visible_name(profile: &Path) -> String {
+    let folder = base_name(profile);
+    let state = profile.parent().and_then(|data| read_json(&data.join("Local State")));
+    let name = state.as_ref().and_then(|state| state["profile"]["info_cache"][folder.as_str()]["name"].as_str());
+    name.filter(|name| !name.trim().is_empty()).map_or(folder.clone(), str::to_owned)
+}
+
 fn to_finding(browser: &str, profile: &Path) -> Option<Finding> {
     let bookmarks = profile.join("Bookmarks");
     let has_bookmarks = bookmarks.is_file();
@@ -38,16 +47,32 @@ fn to_finding(browser: &str, profile: &Path) -> Option<Finding> {
     } else {
         (Fate::Lost, Message::BrowserWithoutAccount, Message::ExportPasswordsHint)
     };
-    let name = base_name(profile);
-    let title = if name.starts_with("Profile ") { format!("{browser} ({name})") } else { browser.to_owned() };
-    let finding = Finding::new(Category::Browsers, title, profile, fate, reason).manual_step(Some(step));
+    let finding = Finding::new(Category::Browsers, browser.to_owned(), profile, fate, reason).manual_step(Some(step));
     Some(if has_bookmarks { finding.copy_files(profile, vec![bookmarks]) } else { finding })
 }
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
     let profiles_of = |browser: &Browser| {
         let profiles = list_profiles(&browser.data_folder(context.system));
-        profiles.iter().filter_map(|profile| to_finding(browser.name, profile)).collect::<Vec<_>>()
+        let to_named = |profile: &PathBuf| Some((visible_name(profile), to_finding(browser.name, profile)?));
+        name_profiles(browser.name, profiles.iter().filter_map(to_named).collect())
     };
     BROWSERS.iter().flat_map(profiles_of).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use super::*;
+
+    #[test]
+    fn a_profile_has_the_name_that_the_browser_shows() {
+        let data = tempfile::tempdir().unwrap();
+        let profile = data.path().join("Profile 1");
+        assert_eq!(visible_name(&profile), "Profile 1");
+        fs::write(data.path().join("Local State"), r#"{"profile":{"info_cache":{"Profile 1":{"name":"Work"}}}}"#)
+            .unwrap();
+        assert_eq!(visible_name(&profile), "Work");
+    }
 }

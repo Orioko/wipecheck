@@ -48,6 +48,11 @@ impl Finding {
         }
     }
 
+    pub fn title(mut self, title: String) -> Self {
+        self.item.title = title.into();
+        self
+    }
+
     pub fn private_title(mut self) -> Self {
         self.item.title_is_private = true;
         self
