@@ -1,6 +1,6 @@
 {
   "name": "wipecheck",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "See what you would lose if you wiped your Windows PC today, and save it first.",
   "type": "module",
   "private": true,
