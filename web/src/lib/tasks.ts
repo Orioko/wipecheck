@@ -6,6 +6,7 @@ export type TaskKind =
   | 'close'
   | 'trust'
   | 'git'
+  | 'recoveryKey'
   | 'passwords'
   | 'wsl'
   | 'docker'
@@ -24,13 +25,14 @@ export interface Task {
   name: Message | null;
   /** The name says something about the user, so it is hidden together with other names. */
   isNamePrivate?: boolean;
-  /** Where the copy is, if the task is about the copy. */
-  folder?: string;
+  /** All places of the copy, if the task is about the copy. */
+  folders?: string[];
   links?: SkippedLink[];
 }
 
 /** Tasks for every finding on its own, and tasks that cover all their findings at once. */
 const SINGLE: Partial<Record<MessageKey, TaskKind>> = {
+  recoveryKeyHint: 'recoveryKey',
   exportPasswordsHint: 'passwords',
   checkSyncHint: 'sync',
   closeAppHint: 'close',
@@ -39,7 +41,19 @@ const SINGLE: Partial<Record<MessageKey, TaskKind>> = {
 };
 const SHARED: Partial<Record<MessageKey, TaskKind>> = { trustRepoHint: 'trust', licencesHint: 'licences' };
 
-const ORDER: TaskKind[] = ['close', 'trust', 'git', 'passwords', 'wsl', 'docker', 'byHand', 'cloud', 'sync', 'licences'];
+const ORDER: TaskKind[] = [
+  'close',
+  'trust',
+  'git',
+  'recoveryKey',
+  'passwords',
+  'wsl',
+  'docker',
+  'byHand',
+  'cloud',
+  'sync',
+  'licences',
+];
 const BEFORE_COPY = new Set<TaskKind>(['close', 'trust', 'git']);
 
 export const plain = (text: string): Message => ({ key: 'plain', args: { text } });

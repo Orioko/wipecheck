@@ -93,22 +93,25 @@ fn read_drive(root: PathBuf, kind: DriveKind) -> Option<Drive> {
     Some(Drive { root, label, kind, is_portable, free_bytes: space.free, total_bytes: space.total })
 }
 
-/// Asks only the wanted drives for details, because a network drive that is away answers slowly.
-fn list_drives_of(is_wanted: impl Fn(DriveKind) -> bool) -> Vec<Drive> {
+fn list_roots() -> impl Iterator<Item = (PathBuf, DriveKind)> {
     // SAFETY: the function takes no arguments.
     let present = unsafe { GetLogicalDrives() };
     ('A'..='Z')
         .enumerate()
-        .filter(|(index, _)| present & (1 << index) != 0)
+        .filter(move |(index, _)| present & (1 << index) != 0)
         .map(|(_, letter)| PathBuf::from(format!("{letter}:\\")))
-        .filter_map(|root| read_kind(&root).filter(|kind| is_wanted(*kind)).and_then(|kind| read_drive(root, kind)))
-        .collect()
+        .filter_map(|root| read_kind(&root).map(|kind| (root, kind)))
 }
 
 pub fn list_drives() -> Vec<Drive> {
-    list_drives_of(|_| true)
+    list_roots().filter_map(|(root, kind)| read_drive(root, kind)).collect()
 }
 
-pub fn list_fixed_drives() -> Vec<Drive> {
-    list_drives_of(|kind| kind == DriveKind::Fixed)
+/// Leaves other kinds alone, because a network drive that is away answers slowly.
+pub fn list_fixed_roots() -> Vec<PathBuf> {
+    list_roots().filter(|(_, kind)| *kind == DriveKind::Fixed).map(|(root, _)| root).collect()
+}
+
+pub fn read_fixed_drive(root: &Path) -> Option<Drive> {
+    read_drive(root.to_owned(), DriveKind::Fixed)
 }

@@ -13,6 +13,7 @@ import {
   HardDrive,
   KeyRound,
   LayoutGrid,
+  LockKeyhole,
   LogOut,
   Network,
   NotebookPen,
@@ -48,6 +49,7 @@ export const PLACE_ICONS: Record<Exclude<Place, 'lost'>, LucideIcon> = {
 };
 
 export const TASK_ICONS: Record<TaskKind, LucideIcon> = {
+  recoveryKey: LockKeyhole,
   passwords: KeyRound,
   sync: RefreshCw,
   close: LogOut,

@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
-use super::drives::{list_fixed_drives, system_drive};
+use super::bitlocker::encrypted_drives;
+use super::drives::{list_fixed_roots, read_fixed_drive, system_drive};
 use super::registry::{installed_apps, one_drive_roots, wsl_distros};
 use super::{NamedPath, SystemInfo};
 use crate::files::probe::read_json;
@@ -30,8 +31,11 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
     let home = dirs::home_dir().ok_or(Message::HomeUnknown)?;
     let local = dirs::data_local_dir().unwrap_or_else(|| home.join("AppData").join("Local"));
     let roaming = dirs::data_dir().unwrap_or_else(|| home.join("AppData").join("Roaming"));
+    let roots = list_fixed_roots();
+    let opened: Vec<_> = roots.iter().filter_map(|root| read_fixed_drive(root)).collect();
+    let closed_drives = roots.iter().filter(|root| !opened.iter().any(|drive| drive.root == **root)).cloned().collect();
     let (google_drives, drives): (Vec<_>, Vec<_>) =
-        list_fixed_drives().into_iter().partition(|drive| drive.label == GOOGLE_DRIVE_LABEL);
+        opened.into_iter().partition(|drive| drive.label == GOOGLE_DRIVE_LABEL);
 
     let mut cloud_roots = one_drive_roots();
     cloud_roots.extend(dropbox_roots(&local));
@@ -44,6 +48,8 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
         local,
         system_drive: system_drive(),
         drives,
+        closed_drives,
+        encrypted_drives: encrypted_drives(roots),
         cloud_roots,
         apps: installed_apps(),
         wsl_distros: wsl_distros(),

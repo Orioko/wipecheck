@@ -44,6 +44,7 @@ impl Finding {
         match &self.copy {
             Some(CopyPlan::Paths { paths, .. }) => paths.clone(),
             Some(CopyPlan::Text { .. }) => Vec::new(),
+            None if self.item.path.is_empty() => Vec::new(),
             None => vec![PathBuf::from(&self.item.path)],
         }
     }

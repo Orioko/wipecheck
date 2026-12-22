@@ -9,7 +9,8 @@ const PLACES: Place[] = ['lost', 'cloud', 'redownload', 'stays'];
 const driveOf = (path: string) => path.slice(0, 2).toUpperCase();
 
 function placeOf(item: ReportItem, scenario: Scenario, systemDrive: string): Place {
-  const survivesReinstall = item.category !== 'apps' && driveOf(item.path) !== systemDrive.toUpperCase();
+  /* What has no place on a drive, such as a key that only Windows knows, goes away together with Windows. */
+  const survivesReinstall = item.path !== '' && driveOf(item.path) !== systemDrive.toUpperCase();
   return scenario === 'reinstall' && survivesReinstall ? 'stays' : item.fate;
 }
 

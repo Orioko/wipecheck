@@ -45,6 +45,21 @@ test('repositories of another account are one question', () => {
   assert.deepEqual(task?.items.map(({ id }) => id), ['a', 'b']);
 });
 
+test('the key of an encrypted drive is lost in both plans, although the drive stays', () => {
+  const key = sampleItem({
+    id: 'key',
+    category: 'secrets',
+    path: '',
+    canCopy: false,
+    manualStep: { key: 'recoveryKeyHint', args: { name: 'D:' } },
+  });
+  for (const plan of ['reinstall', 'newPc'] as const) {
+    const places = sortIntoPlaces([key], plan, 'C:');
+    assert.deepEqual(places.lost, [key]);
+    assert.deepEqual(listTasks(places).map(({ kind, name }) => [kind, name?.args?.text]), [['recoveryKey', 'D:']]);
+  }
+});
+
 test('what stays on another drive needs no work', () => {
   assert.deepEqual(listTasks(placesOf([{ ...byHand, path: 'D:\\disk' }])), []);
 });
