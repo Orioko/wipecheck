@@ -1,0 +1,82 @@
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::{Path, PathBuf};
+
+use crate::model::{Category, Fate, ReportItem};
+
+#[derive(Clone, Debug)]
+pub enum CopyPlan {
+    Folder { path: PathBuf, exclude: Vec<PathBuf> },
+    Files { root: PathBuf, paths: Vec<PathBuf> },
+    Text { file_name: &'static str, content: String },
+}
+
+#[derive(Clone, Debug)]
+pub struct Finding {
+    pub item: ReportItem,
+    pub copy: Option<CopyPlan>,
+}
+
+impl Finding {
+    pub fn new(
+        category: Category,
+        title: impl Into<String>,
+        path: &Path,
+        fate: Fate,
+        reason: impl Into<String>,
+    ) -> Self {
+        let title = title.into();
+        let path = path.to_string_lossy().into_owned();
+        let mut hasher = DefaultHasher::new();
+        (category, &path, &title).hash(&mut hasher);
+        let item = ReportItem {
+            id: format!("{:016x}", hasher.finish()),
+            category,
+            title,
+            title_is_private: false,
+            path,
+            fate,
+            reason: reason.into(),
+            detail: None,
+            manual_step: None,
+            size_bytes: None,
+            sensitive: false,
+            can_copy: false,
+        };
+        Self { item, copy: None }
+    }
+
+    pub fn private_title(mut self) -> Self {
+        self.item.title_is_private = true;
+        self
+    }
+
+    pub fn detail(mut self, detail: Option<String>) -> Self {
+        self.item.detail = detail;
+        self
+    }
+
+    pub fn manual_step(mut self, step: Option<&str>) -> Self {
+        self.item.manual_step = step.map(str::to_owned);
+        self
+    }
+
+    pub fn size(mut self, bytes: Option<u64>) -> Self {
+        self.item.size_bytes = bytes;
+        self
+    }
+
+    pub fn sensitive(mut self, is_sensitive: bool) -> Self {
+        self.item.sensitive = is_sensitive;
+        self
+    }
+
+    pub fn copy(mut self, plan: CopyPlan) -> Self {
+        self.item.can_copy = true;
+        self.copy = Some(plan);
+        self
+    }
+
+    pub fn copy_folder(self, path: &Path, exclude: Vec<PathBuf>) -> Self {
+        self.copy(CopyPlan::Folder { path: path.to_owned(), exclude })
+    }
+}
