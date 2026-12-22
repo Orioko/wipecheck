@@ -15,6 +15,7 @@ pub mod restore;
 pub mod sandbox;
 mod scan;
 mod skip;
+mod steam;
 pub mod system;
 mod tree;
 mod wide;

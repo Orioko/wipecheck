@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
 use winreg::{HKEY, RegKey};
 
-use super::{InstalledApp, NamedPath};
+use super::{InstalledApp, NamedPath, Steam};
 
 const UNINSTALL_KEYS: [(HKEY, &str); 3] = [
     (HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
@@ -52,6 +52,24 @@ pub fn wsl_distros() -> Vec<NamedPath> {
             Some(NamedPath::new(text(key, "DistributionName")?, folder.trim_start_matches(r"\\?\")))
         })
         .collect()
+}
+
+fn steam_folder() -> Option<PathBuf> {
+    let places = [
+        (HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Valve\Steam", "InstallPath"),
+        (HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
+    ];
+    let read = |(root, path, name): &(HKEY, &str, &str)| text(&RegKey::predef(*root).open_subkey(path).ok()?, name);
+    let mut folders = places.iter().filter_map(read).map(|folder| PathBuf::from(folder.replace('/', r"\")));
+    folders.find(|folder| folder.is_dir())
+}
+
+pub fn read_steam() -> Option<Steam> {
+    let games = RegKey::predef(HKEY_CURRENT_USER).open_subkey(r"Software\Valve\Steam\Apps").ok();
+    let read_name =
+        |games: &RegKey, number: String| Some((number.clone(), text(&games.open_subkey(number).ok()?, "Name")?));
+    let list = |games: &RegKey| games.enum_keys().flatten().filter_map(|number| read_name(games, number)).collect();
+    Some(Steam { folder: steam_folder()?, games: games.as_ref().map(list).unwrap_or_default() })
 }
 
 pub fn one_drive_roots() -> Vec<NamedPath> {

@@ -37,6 +37,8 @@ pub fn create_fresh_pc(root: &Path) -> io::Result<SystemInfo> {
         unknown_disks: Vec::new(),
         windows_bytes: None,
         wsl_distros: Vec::new(),
+        steam: None,
+        program_folders: Vec::new(),
         home,
         roaming,
         local,

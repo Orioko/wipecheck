@@ -1,8 +1,9 @@
+use std::env;
 use std::path::{Path, PathBuf};
 
 use super::bitlocker::encrypted_drives;
 use super::drives::{is_beside_windows, list_fixed_roots, read_fixed_drive, system_drive};
-use super::registry::{installed_apps, one_drive_roots, windows_installed_at, wsl_distros};
+use super::registry::{installed_apps, one_drive_roots, read_steam, windows_installed_at, wsl_distros};
 use super::{NamedPath, Neighbour, SystemInfo};
 use crate::files::paths::{drive_of, is_same_path};
 use crate::files::probe::read_json;
@@ -26,6 +27,10 @@ fn personal_folders(home: &Path) -> Vec<NamedPath> {
         ("Music", dirs::audio_dir()),
     ];
     known.into_iter().map(|(name, path)| NamedPath::new(name, path.unwrap_or_else(|| home.join(name)))).collect()
+}
+
+fn program_folders() -> Vec<PathBuf> {
+    ["ProgramFiles", "ProgramFiles(x86)"].iter().filter_map(env::var_os).map(PathBuf::from).collect()
 }
 
 pub fn read_system_info() -> Result<SystemInfo, Message> {
@@ -73,5 +78,7 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
         cloud_roots,
         apps: installed_apps(),
         wsl_distros: wsl_distros(),
+        steam: read_steam(),
+        program_folders: program_folders(),
     })
 }

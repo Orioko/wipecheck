@@ -18,6 +18,7 @@ pub use registry::windows_installed_at;
 use serde::{Deserialize, Serialize};
 
 use crate::files::paths::path_key;
+pub use crate::steam::Steam;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NamedPath {
@@ -69,6 +70,9 @@ pub struct SystemInfo {
     pub cloud_roots: Vec<NamedPath>,
     pub apps: Vec<InstalledApp>,
     pub wsl_distros: Vec<NamedPath>,
+    pub steam: Option<Steam>,
+    /// `C:\Program Files` and the one for older programs.
+    pub program_folders: Vec<PathBuf>,
 }
 
 impl SystemInfo {

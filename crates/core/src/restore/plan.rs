@@ -63,7 +63,7 @@ fn show_place(folder: &Path, root: &Path, item: &Path) -> String {
 }
 
 fn find_target(root: &Path, category: Category, relocation: &Relocation) -> Result<PathBuf, Message> {
-    let target = relocation.find(root).ok_or(Message::PlaceUnknown)?;
+    let target = relocation.find(root)?;
     let is_closed = |drive: &PathBuf| is_same_path(drive, &target) || is_same_or_inside(&target, drive);
     if relocation.system.closed_drives.iter().any(is_closed) {
         return Err(Message::DriveNotOpen);

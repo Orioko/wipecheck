@@ -45,6 +45,8 @@ pub enum Message {
     CheckObsidian,
     CheckGameSaves,
     CheckUnitySaves,
+    CheckSteam,
+    CheckSavesInPrograms,
     CheckBrowsers,
     CheckMozilla,
     CheckAppSettings,
@@ -175,6 +177,12 @@ pub enum Message {
 
     // Games.
     MinecraftWorlds,
+    SteamGame {
+        number: String,
+    },
+    SteamScreenshots,
+    SteamRecordings,
+    OnlyHereUnlessUploaded,
     GameSaves,
     CloudSavesHint,
 
@@ -297,6 +305,7 @@ pub enum Message {
     ProfileMissing {
         app: Text,
     },
+    SteamMissing,
     PlaceUnknown,
     /// The folder that was chosen for the files is a part of the copy.
     InsideCopy,

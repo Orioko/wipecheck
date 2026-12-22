@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::json;
 
-use crate::system::{InstalledApp, NamedPath, SystemInfo};
+use crate::system::{InstalledApp, NamedPath, Steam, SystemInfo};
 pub use fresh_pc::create_fresh_pc;
 use repos::create_repos;
 
@@ -27,6 +27,7 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
     let one_drive = home.join("OneDrive");
     let vault = home.join("Second Brain");
     let chrome = local.join(r"Google\Chrome\User Data\Default");
+    let steam = root.join("Steam");
     let edge = local.join(r"Microsoft\Edge\User Data\Default");
 
     create_repos(&home.join("projects"), &root.join("remotes"))?;
@@ -48,6 +49,9 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
     put(roaming.join(r"Blender Foundation\Blender\5.0\config\startup.blend"), vec![0; 700_000])?;
     put(local.join(r"Blender Foundation\Blender\Cache\preview"), vec![0; 90_000])?;
     put(local.join(r"Packages\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\LocalState\messages.db"), vec![0; 510_000])?;
+    put(steam.join(r"userdata\100\632470\remote\save.ntwtf"), vec![0; 620_000])?;
+    put(steam.join(r"userdata\100\632470\remotecache.vdf"), "demo\n")?;
+    put(steam.join(r"userdata\100\760\remote\632470\screenshots\one.jpg"), vec![0; 900_000])?;
     let bookmarks = json!({ "roots": { "other": { "children": [{ "type": "url" }] } } }).to_string();
     put(chrome.join("Preferences"), "{}")?;
     put(chrome.join("Bookmarks"), &bookmarks)?;
@@ -78,6 +82,8 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
         unknown_disks: Vec::new(),
         windows_bytes: None,
         wsl_distros: Vec::new(),
+        steam: Some(Steam { folder: steam, games: [("632470".to_owned(), "Disco Elysium".to_owned())].into() }),
+        program_folders: vec![root.join("Program Files")],
         home,
         roaming,
         local,

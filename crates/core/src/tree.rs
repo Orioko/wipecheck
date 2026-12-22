@@ -25,6 +25,8 @@ pub struct TreeFindings {
     pub root_repos: Vec<RepoLocation>,
     pub env_files: Vec<PathBuf>,
     pub key_files: Vec<PathBuf>,
+    /// Folders with games of a store. Only their saves are of interest.
+    pub game_libraries: Vec<PathBuf>,
     /// Copies that Wipecheck made earlier. Nothing inside them is listed on its own.
     pub copies: Vec<PathBuf>,
 }
@@ -39,6 +41,7 @@ impl TreeFindings {
         self.root_repos.extend(other.root_repos);
         self.env_files.extend(other.env_files);
         self.key_files.extend(other.key_files);
+        self.game_libraries.extend(other.game_libraries);
         self.copies.extend(other.copies);
         self
     }
@@ -61,7 +64,7 @@ fn is_drive_root(folder: &Path) -> bool {
 }
 
 fn should_skip(name: &str, parent: &Path, system: &SystemInfo) -> bool {
-    if is_regenerable(name) || is_game_library(name) {
+    if is_regenerable(name) {
         return true;
     }
     if is_drive_root(parent) {
@@ -105,7 +108,12 @@ impl Walk<'_> {
                 found.copies.push(path);
             } else if kind.is_dir() {
                 let is_unwanted = skipped_here.iter().any(|skipped| is_same_path(skipped, &path));
-                if !is_unwanted && !should_skip(&name, folder, self.system) {
+                if is_unwanted {
+                    continue;
+                }
+                if is_game_library(&name) {
+                    found.game_libraries.push(path);
+                } else if !should_skip(&name, folder, self.system) {
                     nested.push(path);
                 }
             } else if kind.is_file() {

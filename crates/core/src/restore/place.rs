@@ -6,6 +6,8 @@ use crate::backup::Entry;
 use crate::files::paths::{base_name, drive_of, is_same_path};
 use crate::files::resolve::resolve;
 use crate::files::skipped::is_system_folder;
+use crate::message::Message;
+use crate::steam::STEAM;
 use crate::system::{Pc, SystemInfo};
 
 const SHARED_USERS: [&str; 4] = ["all users", "default", "default user", "public"];
@@ -68,8 +70,17 @@ impl Relocation<'_> {
         first.is_some_and(|part| is_system_folder(&part.as_os_str().to_string_lossy(), is_windows_drive))
     }
 
-    /// Where a folder belongs on this PC. Nothing if it was never a folder of the user.
-    pub fn find(&self, folder: &Path) -> Option<PathBuf> {
+    /// Where a folder belongs on this PC. Other places than folders of the user have none.
+    pub fn find(&self, folder: &Path) -> Result<PathBuf, Message> {
+        let was_in_steam = self.old.folder_of(folder).is_some_and(|known| known.name == STEAM);
+        /* Steam can be installed anywhere, and it looks only into its own folder. */
+        if was_in_steam && self.new.folder(STEAM).is_none() {
+            return Err(Message::SteamMissing);
+        }
+        self.find_place(folder).ok_or(Message::PlaceUnknown)
+    }
+
+    fn find_place(&self, folder: &Path) -> Option<PathBuf> {
         let drive = drive_of(folder)?;
         let parts: Vec<_> = folder.components().skip(2).collect();
         if !parts.iter().all(|part| matches!(part, Component::Normal(_))) {

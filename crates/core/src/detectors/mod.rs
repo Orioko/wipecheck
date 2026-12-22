@@ -21,7 +21,9 @@ mod recovery_keys;
 mod repo_summary;
 mod repos;
 mod root_repos;
+mod saves_in_programs;
 mod ssh_keys;
+mod steam_data;
 mod unknown_apps;
 mod unreal_leftovers;
 mod virtual_disks;
@@ -29,7 +31,7 @@ mod virtual_disks;
 use crate::context::Detector;
 use crate::message::Message;
 
-pub const SPECIFIC_DETECTORS: [Detector; 17] = [
+pub const SPECIFIC_DETECTORS: [Detector; 19] = [
     Detector { label: Message::CheckSshKeys, detect: ssh_keys::detect },
     Detector { label: Message::CheckGpgKeys, detect: gpg_keys::detect },
     Detector { label: Message::CheckEnvFiles, detect: env_files::detect },
@@ -40,6 +42,8 @@ pub const SPECIFIC_DETECTORS: [Detector; 17] = [
     Detector { label: Message::CheckObsidian, detect: obsidian_vaults::detect },
     Detector { label: Message::CheckGameSaves, detect: game_saves::detect },
     Detector { label: Message::CheckUnitySaves, detect: local_low_saves::detect },
+    Detector { label: Message::CheckSteam, detect: steam_data::detect },
+    Detector { label: Message::CheckSavesInPrograms, detect: saves_in_programs::detect },
     Detector { label: Message::CheckBrowsers, detect: chromium_browsers::detect },
     Detector { label: Message::CheckMozilla, detect: mozilla_profiles::detect },
     Detector { label: Message::CheckAppSettings, detect: app_settings::detect },

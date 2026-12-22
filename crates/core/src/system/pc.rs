@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{NamedPath, SystemInfo};
 use crate::files::paths::is_same_or_inside;
+use crate::steam::STEAM;
 
 /// Folders with a fixed place inside the folder of a user, unless that user has moved them.
 const USUAL_FOLDERS: [(&str, &str); 8] = [
@@ -50,7 +51,8 @@ impl Pc {
 impl SystemInfo {
     pub fn pc(&self) -> Pc {
         let own = [("Home", &self.home), ("Roaming", &self.roaming), ("Local", &self.local)];
-        let own = own.into_iter().map(|(name, path)| NamedPath::new(name, path));
+        let own = own.into_iter().chain(self.steam.iter().map(|steam| (STEAM, &steam.folder)));
+        let own = own.map(|(name, path)| NamedPath::new(name, path));
         let name = env::var("COMPUTERNAME").unwrap_or_default();
         Pc { name, installed_at: self.installed_at, folders: own.chain(self.folders.iter().cloned()).collect() }
     }
