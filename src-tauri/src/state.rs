@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 
-use wipecheck_core::model::BackupSummary;
+use wipecheck_core::model::{BackupSummary, SkippedLink};
 use wipecheck_core::{Finding, Message, ScanResult};
 
 use crate::settings::Settings;
@@ -19,6 +19,7 @@ pub struct AppState {
     system_drive: Mutex<String>,
     pub is_backup_cancelled: AtomicBool,
     backups: Mutex<Vec<PathBuf>>,
+    links: Mutex<Vec<SkippedLink>>,
     settings: Mutex<Settings>,
 }
 
@@ -33,6 +34,11 @@ impl AppState {
 
     pub fn findings(&self) -> Arc<Vec<Finding>> {
         lock(&self.findings).clone()
+    }
+
+    pub fn find(&self, id: &str) -> Result<Finding, Message> {
+        let findings = self.findings();
+        findings.iter().find(|finding| finding.item.id == id).cloned().ok_or(Message::NothingSelected)
     }
 
     pub fn system_drive(&self) -> String {
@@ -50,8 +56,15 @@ impl AppState {
         lock(&self.backups).iter().find(is_wanted).cloned().ok_or(Message::NoCopyYet)
     }
 
+    /// Finds the folder behind a link that a copy has left out.
+    pub fn find_link_target(&self, link: &str) -> Result<PathBuf, Message> {
+        let links = lock(&self.links);
+        links.iter().find(|known| known.path == link).map(|known| (&known.target).into()).ok_or(Message::NoLongerThere)
+    }
+
     pub fn add_backup(&self, summary: &BackupSummary) {
         lock(&self.backups).push(PathBuf::from(&summary.folder));
+        lock(&self.links).extend_from_slice(&summary.links);
     }
 
     pub fn settings(&self) -> Settings {

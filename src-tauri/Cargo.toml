@@ -12,6 +12,7 @@ demo = ["wipecheck-core/demo"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+arboard = { version = "3", default-features = false }
 rfd = "0.18"
 serde.workspace = true
 serde_json.workspace = true

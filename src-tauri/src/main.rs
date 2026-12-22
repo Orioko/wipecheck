@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod actions;
 mod commands;
 mod drives;
 mod folders;
@@ -30,6 +31,14 @@ fn main() {
             drives::list_drives,
             folders::pick_folder,
             folders::open_backup,
+            actions::show_item,
+            actions::show_link,
+            actions::open_browser,
+            actions::close_app,
+            actions::trust_repos,
+            actions::export_wsl,
+            actions::open_docker,
+            actions::open_page,
             settings::load_settings,
             settings::save_settings,
         ])
