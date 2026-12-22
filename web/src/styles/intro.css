@@ -30,6 +30,10 @@
   stroke-width: 1.4;
 }
 
+.intro__drive--caution {
+  color: var(--caution);
+}
+
 .intro__percent {
   font-family: var(--display);
   font-size: 2.9rem;
@@ -72,6 +76,15 @@
 
 .intro__promise svg {
   color: var(--safe);
+}
+
+.intro__stop {
+  margin-top: 1.5rem;
+  transition: opacity var(--normal);
+}
+
+.intro__stop[data-over='true'] {
+  opacity: 0;
 }
 
 .plans {
