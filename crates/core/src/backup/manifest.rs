@@ -1,13 +1,21 @@
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::message::Message;
 use crate::model::{FailedFile, ReportItem};
 
 const FILE_NAME: &str = "manifest.json";
 const FORBIDDEN_CHARACTERS: [char; 9] = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
 const ID_LENGTH: usize = 6;
+
+#[derive(Serialize)]
+struct NotCopied {
+    path: String,
+    error: String,
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,7 +24,7 @@ struct Entry {
     original_path: String,
     saved_in: PathBuf,
     complete: bool,
-    not_copied: Vec<FailedFile>,
+    not_copied: Vec<NotCopied>,
 }
 
 /// Lists every item from the start, so an interrupted copy still shows what is complete.
@@ -26,14 +34,14 @@ pub struct Manifest {
 }
 
 fn folder_for(item: &ReportItem) -> PathBuf {
-    let title = item.title.replace(FORBIDDEN_CHARACTERS, "");
+    let title = item.title.to_string().replace(FORBIDDEN_CHARACTERS, "");
     Path::new(item.category.name()).join(format!("{} ({})", title.trim(), &item.id[..ID_LENGTH]))
 }
 
 impl Manifest {
-    pub fn start<'a>(folder: &Path, items: impl Iterator<Item = &'a ReportItem>) -> Result<Self, String> {
+    pub fn start<'a>(folder: &Path, items: impl Iterator<Item = &'a ReportItem>) -> Result<Self, Message> {
         let to_entry = |item: &ReportItem| Entry {
-            title: item.title.clone(),
+            title: item.title.to_string(),
             original_path: item.path.clone(),
             saved_in: folder_for(item),
             complete: false,
@@ -48,23 +56,23 @@ impl Manifest {
         self.folder.join(&self.entries[index].saved_in)
     }
 
-    pub fn finish(&mut self, index: usize, not_copied: Vec<FailedFile>) -> Result<(), String> {
+    pub fn finish(&mut self, index: usize, failed: Vec<FailedFile>) -> Result<(), Message> {
         let entry = &mut self.entries[index];
-        entry.complete = not_copied.is_empty();
-        entry.not_copied = not_copied;
+        entry.complete = failed.is_empty();
+        let to_text = |file: FailedFile| NotCopied { path: file.path, error: file.error.to_string() };
+        entry.not_copied = failed.into_iter().map(to_text).collect();
         self.save()
     }
 
-    pub fn complete_count(&self) -> usize {
-        self.entries.iter().filter(|entry| entry.complete).count()
-    }
-
-    fn save(&self) -> Result<(), String> {
+    fn save(&self) -> Result<(), Message> {
         let draft = self.folder.join("manifest.tmp");
         serde_json::to_vec_pretty(&self.entries)
             .map_err(Into::into)
             .and_then(|json| fs::write(&draft, json))
             .and_then(|()| fs::rename(&draft, self.folder.join(FILE_NAME)))
-            .map_err(|error| format!("Could not write to {}: {error}", self.folder.display()))
+            .map_err(|error: io::Error| Message::CannotWrite {
+                path: self.folder.to_string_lossy().into_owned(),
+                error: Box::new(error.into()),
+            })
     }
 }

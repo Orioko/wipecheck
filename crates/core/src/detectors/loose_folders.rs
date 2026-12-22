@@ -41,7 +41,7 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
     list_candidates(context.system)
         .par_iter()
         .filter(|folder| !is_covered(folder, context))
-        .filter_map(|folder| folder_finding(folder, base_name(folder), context))
+        .filter_map(|folder| folder_finding(folder, base_name(folder).into(), context))
         .map(Finding::private_title)
         .collect()
 }

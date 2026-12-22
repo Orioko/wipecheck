@@ -3,8 +3,8 @@ use std::path::Path;
 
 use crate::context::ScanContext;
 use crate::finding::Finding;
+use crate::message::Message;
 use crate::model::{Category, Fate};
-use crate::text::plural;
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
     let apps = context.system.apps.iter();
@@ -17,12 +17,12 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
     vec![
         Finding::new(
             Category::Apps,
-            plural(names.len() as u64, "installed program"),
-            Path::new("Windows installed apps list"),
+            Message::InstalledPrograms { count: names.len() as u64 },
+            Path::new(""),
             Fate::Redownload,
-            "Reinstall them. Save the list so you do not forget any",
+            Message::ReinstallPrograms,
         )
-        .manual_step(Some("Deactivate paid licences that are tied to this PC."))
+        .manual_step(Some(Message::LicencesHint))
         .copy_text("installed-programs.txt", content),
     ]
 }

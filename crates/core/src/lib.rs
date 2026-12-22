@@ -1,17 +1,21 @@
 pub mod backup;
+mod browsers;
 mod context;
 mod detectors;
 mod files;
 mod finding;
 mod git;
+mod message;
 pub mod model;
+mod mozilla;
+mod process;
 #[cfg(feature = "demo")]
 pub mod sandbox;
 mod scan;
 pub mod system;
-mod text;
 mod tree;
 mod wide;
 
 pub use finding::{CopyPlan, Finding};
+pub use message::Message;
 pub use scan::{ScanResult, scan};

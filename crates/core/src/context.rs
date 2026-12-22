@@ -3,6 +3,7 @@ use std::sync::{Mutex, PoisonError};
 
 use crate::files::paths::find_cloud;
 use crate::finding::Finding;
+use crate::message::Message;
 use crate::model::{Fate, Problem};
 use crate::system::SystemInfo;
 use crate::tree::TreeFindings;
@@ -23,13 +24,21 @@ impl ScanContext<'_> {
         if self.cloud_of(path).is_some() { Fate::Cloud } else { Fate::Lost }
     }
 
-    pub fn report_problem(&self, path: &Path, message: impl Into<String>) {
-        let problem = Problem { path: path.to_string_lossy().into_owned(), message: message.into() };
+    /// Adds to `what` whether a cloud folder covers the path.
+    pub fn describe_place(&self, what: Message, path: &Path) -> Message {
+        match self.cloud_of(path) {
+            Some(cloud) => what.in_cloud(cloud),
+            None => what.not_in_cloud(),
+        }
+    }
+
+    pub fn report_problem(&self, path: &Path, message: Message) {
+        let problem = Problem { path: path.to_string_lossy().into_owned(), message };
         self.problems.lock().unwrap_or_else(PoisonError::into_inner).push(problem);
     }
 }
 
 pub struct Detector {
-    pub label: &'static str,
+    pub label: Message,
     pub detect: fn(&ScanContext) -> Vec<Finding>,
 }

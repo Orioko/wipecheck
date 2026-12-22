@@ -8,7 +8,7 @@ use tempfile::TempDir;
 use wipecheck_core::backup::create_backup;
 use wipecheck_core::model::{BackupSummary, Fate};
 use wipecheck_core::sandbox::create_sandbox;
-use wipecheck_core::{Finding, scan};
+use wipecheck_core::{Finding, Message, scan};
 
 static NOT_CANCELLED: AtomicBool = AtomicBool::new(false);
 
@@ -34,7 +34,7 @@ fn saved_folder(category: &str, title: &str) -> PathBuf {
 }
 
 fn finding(title: &str) -> &'static Finding {
-    SAVED.findings.iter().find(|finding| finding.item.title == title).unwrap()
+    SAVED.findings.iter().find(|finding| finding.item.title.to_string() == title).unwrap()
 }
 
 #[test]
@@ -42,7 +42,7 @@ fn every_item_is_copied_and_listed_in_the_manifest() {
     assert!(SAVED.summary.failed.is_empty(), "{:?}", SAVED.summary.failed);
     let manifest = fs::read_to_string(Path::new(&SAVED.summary.folder).join("manifest.json")).unwrap();
     let manifest: Vec<serde_json::Value> = serde_json::from_str(&manifest).unwrap();
-    assert_eq!(manifest.len(), SAVED.summary.copied);
+    assert_eq!(manifest.len(), SAVED.summary.saved.len());
     assert!(manifest.iter().all(|entry| entry["complete"] == true && entry["originalPath"].is_string()));
 }
 
@@ -67,7 +67,8 @@ fn secrets_are_copied_byte_for_byte() {
 #[test]
 fn bad_destinations_are_rejected_before_anything_is_written() {
     let desktop = finding("Desktop");
-    let try_saving = |destination: &str| create_backup(&[desktop], destination, &NOT_CANCELLED, &|_| {}).unwrap_err();
+    let try_saving =
+        |destination: &str| create_backup(&[desktop], destination, &NOT_CANCELLED, &|_| {}).unwrap_err().to_string();
     assert!(try_saving("backup").contains("full path"));
 
     let inside = Path::new(&desktop.item.path).join("copy");
@@ -91,7 +92,7 @@ fn a_linked_file_is_saved_with_its_content() {
     std::os::windows::fs::symlink_file(root.path().join("gone"), desktop_folder.join("broken.txt")).unwrap();
 
     let findings = scan(&system, &|_| {}).findings;
-    let desktop = findings.iter().find(|finding| finding.item.title == "Desktop").unwrap();
+    let desktop = findings.iter().find(|finding| finding.item.title.to_string() == "Desktop").unwrap();
     assert_eq!(desktop.item.size_bytes, Some(320_006));
     let summary =
         create_backup(&[desktop], &root.path().join("backup").to_string_lossy(), &NOT_CANCELLED, &|_| {}).unwrap();
@@ -108,14 +109,14 @@ fn a_locked_file_is_reported_and_the_rest_is_copied() {
     let system = create_sandbox(root.path()).unwrap();
     fs::write(system.home.join(r"Desktop\notes.txt"), "demo").unwrap();
     let findings = scan(&system, &|_| {}).findings;
-    let desktop = findings.iter().find(|finding| finding.item.title == "Desktop").unwrap();
+    let desktop = findings.iter().find(|finding| finding.item.title.to_string() == "Desktop").unwrap();
     let locked = system.home.join(r"Desktop\tax-2026.pdf");
     let _lock = fs::OpenOptions::new().read(true).share_mode(0).open(locked).unwrap();
 
     let destination = root.path().join("backup");
     let summary = create_backup(&[desktop], &destination.to_string_lossy(), &NOT_CANCELLED, &|_| {}).unwrap();
-    assert_eq!(summary.copied, 0);
-    assert!(summary.failed[0].message.starts_with("1 file could not be copied"));
+    assert!(summary.saved.is_empty());
+    assert!(summary.failed[0].message.to_string().starts_with("1 file could not be copied"));
     assert!(summary.failed[0].files[0].ends_with("tax-2026.pdf"));
     let category = fs::read_dir(Path::new(&summary.folder).join("files")).unwrap().next().unwrap().unwrap();
     assert!(category.path().join("notes.txt").is_file());
@@ -130,12 +131,15 @@ fn one_locked_file_does_not_hold_back_its_neighbours() {
     let project = system.home.join(r"projects\shop-api");
     fs::write(project.join(".env.staging"), "KEY=demo").unwrap();
     let findings = scan(&system, &|_| {}).findings;
-    let secrets = findings.iter().find(|finding| finding.item.reason == "2 .env files, kept out of git").unwrap();
+    let secrets =
+        findings.iter().find(|finding| finding.item.reason.to_string() == "2 .env files, kept out of git").unwrap();
     let _lock = fs::OpenOptions::new().read(true).share_mode(0).open(project.join(".env")).unwrap();
 
     let destination = root.path().join("backup").to_string_lossy().into_owned();
     let summary = create_backup(&[secrets], &destination, &NOT_CANCELLED, &|_| {}).unwrap();
     assert_eq!(summary.failed[0].file_count, 1);
+    let expected = Message::FilesNotCopied { count: 1, error: Box::new(Message::UsedByAnotherProgram) };
+    assert_eq!(summary.failed[0].message, expected);
     let saved = fs::read_dir(Path::new(&summary.folder).join("secrets")).unwrap().next().unwrap().unwrap().path();
     assert!(saved.join(".env.staging").is_file());
     let manifest = fs::read_to_string(Path::new(&summary.folder).join("manifest.json")).unwrap();
@@ -154,7 +158,7 @@ fn a_stopped_copy_keeps_finished_items_and_says_what_is_missing() {
     let destination = SAVED.root.path().join("stopped").to_string_lossy().into_owned();
     let summary = create_backup(&findings, &destination, &is_cancelled, &stop_at_third).unwrap();
     assert!(summary.cancelled);
-    assert_eq!(summary.copied, 2);
+    assert_eq!(summary.saved.len(), 2);
     let manifest = fs::read_to_string(Path::new(&summary.folder).join("manifest.json")).unwrap();
     let manifest: Vec<serde_json::Value> = serde_json::from_str(&manifest).unwrap();
     assert_eq!(manifest.len(), findings.len());
@@ -167,7 +171,7 @@ fn progress_counts_bytes_up_to_the_announced_total() {
     let system = create_sandbox(root.path()).unwrap();
     fs::write(system.home.join(r"Desktop\video.mp4"), vec![7; 60_000_000]).unwrap();
     let findings = scan(&system, &|_| {}).findings;
-    let find = |title: &str| findings.iter().find(|finding| finding.item.title == title).unwrap();
+    let find = |title: &str| findings.iter().find(|finding| finding.item.title.to_string() == title).unwrap();
     let steps = std::sync::Mutex::new(Vec::new());
     let destination = root.path().join("backup").to_string_lossy().into_owned();
     let record = |progress: wipecheck_core::model::BackupProgress| steps.lock().unwrap().push(progress);

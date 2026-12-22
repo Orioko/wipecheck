@@ -8,12 +8,15 @@ use crate::files::measure::{measure_folder, measure_paths};
 use crate::files::paths::{base_name, is_inside, is_same_path};
 use crate::finding::Finding;
 use crate::git::{RepoRole, describe_ignored, find_role};
+use crate::message::Message;
 use crate::model::{Category, Fate};
 
 fn repo_finding(path: &Path, summary: RepoSummary, nested: Vec<PathBuf>, context: &ScanContext) -> Finding {
     let fate = if summary.needs_care { context.fate_of(path) } else { Fate::Redownload };
     let reason = match context.cloud_of(path) {
-        Some(cloud) if summary.needs_care => format!("In {cloud}. {}", summary.reason),
+        Some(cloud) if summary.needs_care => {
+            Message::RepoInCloud { cloud: cloud.to_owned(), state: Box::new(summary.reason) }
+        }
         _ => summary.reason,
     };
     Finding::new(Category::Code, base_name(path), path, fate, reason)
@@ -31,10 +34,9 @@ fn ignored_finding(path: &Path, ignored: &[PathBuf], nested: &[PathBuf], context
         return None;
     }
     let relative = |file: &PathBuf| file.strip_prefix(path).unwrap_or(file).to_string_lossy().replace('\\', "/");
-    let title = format!("{} (ignored files)", base_name(path));
-    let reason = "The code is online, but these files are not: Git ignores them";
+    let title = Message::IgnoredFilesOf { name: base_name(path) };
     Some(
-        Finding::new(Category::Code, title, path, context.fate_of(path), reason)
+        Finding::new(Category::Code, title, path, context.fate_of(path), Message::IgnoredNotOnline)
             .private_title()
             .detail(describe_ignored(&ignored.iter().map(relative).collect::<Vec<_>>()))
             .size(Some(size.bytes))

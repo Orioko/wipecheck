@@ -9,17 +9,17 @@ use super::manifest::Manifest;
 use crate::files::copy::copy_paths;
 use crate::files::monitor::CopyMonitor;
 use crate::finding::{CopyPlan, Finding};
+use crate::message::Message;
 use crate::model::{BackupProgress, BackupSummary, FailedCopy, FailedFile};
-use crate::text::plural;
 
 const SHOWN_FILES: usize = 5;
 
 fn save_text(content: &str, target: &Path, file_name: &str) -> Vec<FailedFile> {
     let file = target.join(file_name);
-    match fs::create_dir_all(target).and_then(|()| fs::write(&file, content)) {
-        Ok(()) => Vec::new(),
-        Err(error) => vec![FailedFile { path: file.to_string_lossy().into_owned(), error: error.to_string() }],
-    }
+    let written = fs::create_dir_all(target).and_then(|()| fs::write(&file, content));
+    let failed =
+        written.err().map(|error| FailedFile { path: file.to_string_lossy().into_owned(), error: error.into() });
+    failed.into_iter().collect()
 }
 
 fn run_plan(plan: &CopyPlan, target: &Path, monitor: &CopyMonitor) -> Vec<FailedFile> {
@@ -29,11 +29,11 @@ fn run_plan(plan: &CopyPlan, target: &Path, monitor: &CopyMonitor) -> Vec<Failed
     }
 }
 
-fn describe_failure(title: &str, not_copied: &[FailedFile]) -> Option<FailedCopy> {
+fn describe_failure(title: &Message, not_copied: &[FailedFile]) -> Option<FailedCopy> {
     let first = not_copied.first()?;
     Some(FailedCopy {
-        title: title.to_owned(),
-        message: format!("{} could not be copied. {}", plural(not_copied.len() as u64, "file"), first.error),
+        title: title.clone(),
+        message: Message::FilesNotCopied { count: not_copied.len() as u64, error: Box::new(first.error.clone()) },
         files: not_copied.iter().take(SHOWN_FILES).map(|file| file.path.clone()).collect(),
         file_count: not_copied.len(),
     })
@@ -44,16 +44,17 @@ pub fn create_backup(
     destination: &str,
     is_cancelled: &AtomicBool,
     notify: &(dyn Fn(BackupProgress) + Sync),
-) -> Result<BackupSummary, String> {
+) -> Result<BackupSummary, Message> {
     let destination = check_destination(destination, findings)?;
     let folder = destination.join(format!("wipecheck-{}", Local::now().format("%Y-%m-%d-%H-%M-%S")));
-    fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+    fs::create_dir_all(&folder)?;
 
     let planned: Vec<_> = findings.iter().filter_map(|found| Some((&found.item, found.copy.as_ref()?))).collect();
     let mut manifest = Manifest::start(&folder, planned.iter().map(|(item, _)| *item))?;
     let total_bytes = planned.iter().filter_map(|(item, _)| item.size_bytes).sum();
     let mut copied_bytes = 0;
     let mut failed = Vec::new();
+    let mut saved = Vec::new();
     for (done, (item, plan)) in planned.iter().enumerate() {
         let report = |copied_bytes| {
             let label = item.title.clone();
@@ -66,12 +67,16 @@ pub fn create_backup(
             break;
         }
         copied_bytes = monitor.copied();
-        failed.extend(describe_failure(&item.title, &not_copied));
+        let failure = describe_failure(&item.title, &not_copied);
         manifest.finish(done, not_copied)?;
+        match failure {
+            Some(failure) => failed.push(failure),
+            None => saved.push(item.id.clone()),
+        }
     }
     Ok(BackupSummary {
         folder: folder.to_string_lossy().into_owned(),
-        copied: manifest.complete_count(),
+        saved,
         failed,
         cancelled: is_cancelled.load(Ordering::Relaxed),
     })

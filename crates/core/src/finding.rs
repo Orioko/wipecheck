@@ -1,6 +1,7 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 
+use crate::message::Message;
 use crate::model::{Category, Fate, ReportItem};
 
 #[derive(Clone, Debug)]
@@ -16,13 +17,7 @@ pub struct Finding {
 }
 
 impl Finding {
-    pub fn new(
-        category: Category,
-        title: impl Into<String>,
-        path: &Path,
-        fate: Fate,
-        reason: impl Into<String>,
-    ) -> Self {
+    pub fn new(category: Category, title: impl Into<Message>, path: &Path, fate: Fate, reason: Message) -> Self {
         let title = title.into();
         let path = path.to_string_lossy().into_owned();
         let mut hasher = DefaultHasher::new();
@@ -34,7 +29,7 @@ impl Finding {
             title_is_private: false,
             path,
             fate,
-            reason: reason.into(),
+            reason,
             detail: None,
             manual_step: None,
             size_bytes: None,
@@ -58,13 +53,13 @@ impl Finding {
         self
     }
 
-    pub fn detail(mut self, detail: Option<String>) -> Self {
+    pub fn detail(mut self, detail: Option<Message>) -> Self {
         self.item.detail = detail;
         self
     }
 
-    pub fn manual_step(mut self, step: Option<&str>) -> Self {
-        self.item.manual_step = step.map(str::to_owned);
+    pub fn manual_step(mut self, step: Option<Message>) -> Self {
+        self.item.manual_step = step;
         self
     }
 

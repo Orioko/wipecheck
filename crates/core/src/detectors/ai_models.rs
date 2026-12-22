@@ -1,21 +1,19 @@
 use crate::context::ScanContext;
 use crate::files::measure::measure_folder;
 use crate::finding::Finding;
+use crate::message::Message;
 use crate::model::{Category, Fate};
 
-const CACHES: [(&str, &str); 3] = [
-    ("Ollama models", r".ollama\models"),
-    ("LM Studio models", r".lmstudio\models"),
-    ("Hugging Face cache", r".cache\huggingface"),
-];
+const CACHES: [(&str, &str); 3] =
+    [("Ollama", r".ollama\models"), ("LM Studio", r".lmstudio\models"), ("Hugging Face", r".cache\huggingface")];
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
-    let to_finding = |(title, folder): &(&str, &str)| {
+    let to_finding = |(app, folder): &(&'static str, &str)| {
         let folder = context.system.home.join(folder);
         let size = measure_folder(&folder, &[]).ok().filter(|size| size.files > 0)?;
-        let reason = "Public models can be downloaded again";
+        let title = Message::AppModels { app: (*app).into() };
         Some(
-            Finding::new(Category::Models, *title, &folder, Fate::Redownload, reason)
+            Finding::new(Category::Models, title, &folder, Fate::Redownload, Message::PublicModels)
                 .size(Some(size.bytes - size.linked_bytes)),
         )
     };

@@ -81,7 +81,7 @@ fn add_ignored_data(projects: &Path) -> io::Result<()> {
 }
 
 fn find(title: &str) -> &'static Finding {
-    let finding = SCANNED.findings.iter().find(|finding| finding.item.title == title);
+    let finding = SCANNED.findings.iter().find(|finding| finding.item.title.to_string() == title);
     finding.unwrap_or_else(|| panic!("{title} is missing"))
 }
 
@@ -95,7 +95,7 @@ fn log(repo: &Path) -> String {
 fn a_commit_in_a_submodule_puts_the_whole_repository_at_risk() {
     let site = find("site");
     assert_eq!(site.item.fate, Fate::Lost);
-    assert_eq!(site.item.reason, "Submodule libs/library: 1 unpushed commit");
+    assert_eq!(site.item.reason.to_string(), "Submodule libs/library: 1 unpushed commit");
     assert!(!SCANNED.findings.iter().any(|finding| finding.item.path.ends_with(r"libs\library")));
 
     let copy = save(site, &SCANNED.root);
@@ -106,7 +106,7 @@ fn a_commit_in_a_submodule_puts_the_whole_repository_at_risk() {
 fn a_commit_pushed_only_to_this_pc_is_not_saved() {
     let repo = find("usb-only");
     assert_eq!(repo.item.fate, Fate::Lost);
-    assert_eq!(repo.item.reason, "1 unpushed commit");
+    assert_eq!(repo.item.reason.to_string(), "1 unpushed commit");
 }
 
 #[test]
@@ -121,14 +121,14 @@ fn a_commit_in_a_detached_worktree_belongs_to_the_main_repository() {
 
 #[test]
 fn a_worktree_without_changes_is_not_listed() {
-    assert!(!SCANNED.findings.iter().any(|finding| finding.item.title == "branchy-clean"));
+    assert!(!SCANNED.findings.iter().any(|finding| finding.item.title.to_string() == "branchy-clean"));
 }
 
 #[test]
 fn files_that_git_ignores_can_be_saved_from_a_pushed_repository() {
     let repo = find("landing-page");
     assert_eq!(repo.item.fate, Fate::Redownload);
-    assert_eq!(repo.item.detail.as_deref(), Some("Ignored by git, looks like build output: dist/"));
+    assert_eq!(repo.item.detail.as_ref().unwrap().to_string(), "Ignored by git, looks like build output: dist/");
 
     let ignored = find("landing-page (ignored files)");
     assert_eq!(ignored.item.fate, Fate::Lost);

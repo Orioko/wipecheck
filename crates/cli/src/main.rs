@@ -1,9 +1,11 @@
+mod json;
+
 use std::env;
 use std::process::ExitCode;
 
 use wipecheck_core::model::{Fate, ScanReport};
-use wipecheck_core::scan;
 use wipecheck_core::system::read_system_info;
+use wipecheck_core::{Message, scan};
 
 fn print_report(report: &ScanReport) {
     for (heading, fate) in
@@ -21,11 +23,11 @@ fn print_report(report: &ScanReport) {
     println!("\nDone in {:.1} s", report.duration_ms as f64 / 1000.0);
 }
 
-fn run() -> Result<(), String> {
+fn run() -> Result<(), Message> {
     let system = read_system_info()?;
     let report = scan(&system, &|step| eprintln!("[{}/{}] {}", step.done, step.total, step.label)).report;
     if env::args().any(|argument| argument == "--json") {
-        println!("{}", serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?);
+        println!("{}", json::to_json(&report).map_err(|error| error.to_string())?);
     } else {
         print_report(&report);
     }

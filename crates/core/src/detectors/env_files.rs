@@ -8,8 +8,8 @@ use crate::files::paths::{base_name, nearest_parent};
 use crate::files::probe::total_size;
 use crate::finding::Finding;
 use crate::git::git;
+use crate::message::Message;
 use crate::model::Category;
-use crate::text::plural;
 
 const SHOWN_FILES: usize = 4;
 
@@ -17,7 +17,7 @@ fn relative(root: &Path, file: &Path) -> String {
     file.strip_prefix(root).unwrap_or(file).to_string_lossy().into_owned()
 }
 
-fn drop_tracked(root: &Path, files: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
+fn drop_tracked(root: &Path, files: &[PathBuf]) -> Result<Vec<PathBuf>, Message> {
     let names: Vec<_> = files.iter().map(|file| relative(root, file).replace('\\', "/")).collect();
     let args = ["ls-files", "-z", "--"].into_iter().chain(names.iter().map(String::as_str)).collect::<Vec<_>>();
     let output = git(root, &args)?;
@@ -44,13 +44,13 @@ fn to_finding(root: &Path, files: &[PathBuf], context: &ScanContext) -> Option<F
     if files.is_empty() {
         return None;
     }
-    let count = plural(files.len() as u64, ".env file");
-    let reason = if is_kept_out_of_git { format!("{count}, kept out of git") } else { count };
-    let names = files.iter().take(SHOWN_FILES).map(|file| relative(root, file)).collect::<Vec<_>>();
+    let count = files.len() as u64;
+    let reason = if is_kept_out_of_git { Message::EnvFilesOutOfGit { count } } else { Message::EnvFiles { count } };
+    let names: Vec<_> = files.iter().map(|file| relative(root, file)).collect();
     Some(
         Finding::new(Category::Secrets, base_name(root), root, context.fate_of(root), reason)
             .private_title()
-            .detail(Some(names.join(", ")))
+            .detail(Some(Message::names(&names, SHOWN_FILES)))
             .size(Some(total_size(&files)))
             .sensitive(true)
             .copy_files(root, files),

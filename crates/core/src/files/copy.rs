@@ -20,7 +20,7 @@ struct CopyTask<'a> {
 impl CopyTask<'_> {
     fn fail(&self, path: &Path, error: &io::Error) {
         if !self.monitor.is_cancelled() {
-            let failed = FailedFile { path: path.to_string_lossy().into_owned(), error: error.to_string() };
+            let failed = FailedFile { path: path.to_string_lossy().into_owned(), error: error.into() };
             self.failed.lock().unwrap_or_else(PoisonError::into_inner).push(failed);
         }
     }

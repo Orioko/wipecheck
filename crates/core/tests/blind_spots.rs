@@ -48,21 +48,21 @@ static SCANNED: LazyLock<Scanned> = LazyLock::new(|| {
 
 fn find(category: Category, title: &str) -> &'static Finding {
     let mut findings = SCANNED.findings.iter();
-    let found = findings.find(|finding| finding.item.category == category && finding.item.title == title);
+    let found = findings.find(|finding| finding.item.category == category && finding.item.title.to_string() == title);
     found.unwrap_or_else(|| panic!("{title} is missing"))
 }
 
 #[test]
 fn repositories_and_secrets_in_hidden_folders_are_found() {
     assert_eq!(find(Category::Code, ".dotfiles").item.fate, Fate::Lost);
-    assert_eq!(find(Category::Secrets, "tool").item.reason, "1 .env file");
+    assert_eq!(find(Category::Secrets, "tool").item.reason.to_string(), "1 .env file");
     assert_eq!(find(Category::Secrets, "GPG keys").item.size_bytes, Some(300));
 }
 
 #[test]
 fn other_hidden_folders_make_one_item_without_caches() {
     let hidden = find(Category::Settings, "Hidden folders of other apps");
-    assert_eq!(hidden.item.detail.as_deref(), Some(".config, .cursor"));
+    assert_eq!(hidden.item.detail.as_ref().unwrap().to_string(), ".config, .cursor");
     assert_eq!(hidden.item.size_bytes, Some(157));
     let copy = save(hidden, &SCANNED.root);
     assert!(copy.join(r".config\tool\settings.json").is_file());
@@ -80,5 +80,10 @@ fn loose_files_are_listed_without_the_ones_that_belong_to_windows() {
 #[test]
 fn unity_saves_are_told_from_logs_and_analytics() {
     assert_eq!(find(Category::Games, "Lantern").item.size_bytes, Some(400));
-    assert!(!SCANNED.findings.iter().any(|finding| ["Only Logs", "Cache"].contains(&finding.item.title.as_str())));
+    assert!(
+        !SCANNED
+            .findings
+            .iter()
+            .any(|finding| ["Only Logs", "Cache"].contains(&finding.item.title.to_string().as_str()))
+    );
 }

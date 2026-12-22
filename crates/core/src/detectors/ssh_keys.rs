@@ -6,6 +6,7 @@ use crate::context::ScanContext;
 use crate::files::measure::measure_folder;
 use crate::files::probe::list_files;
 use crate::finding::Finding;
+use crate::message::Message;
 use crate::model::{Category, Fate};
 
 const HEADER_BYTES: u64 = 64;
@@ -19,14 +20,12 @@ fn is_private_key(file: &Path) -> bool {
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
     let folder = context.system.home.join(".ssh");
     let files = list_files(&folder);
-    let title = match files.iter().filter(|file| is_private_key(file)).count() {
-        0 => return Vec::new(),
-        1 => "SSH key".to_owned(),
-        count => format!("{count} SSH keys"),
-    };
-    let reason = "Servers and Git hosts that trust this key will lock you out";
+    let count = files.iter().filter(|file| is_private_key(file)).count() as u64;
+    if count == 0 {
+        return Vec::new();
+    }
     vec![
-        Finding::new(Category::Secrets, title, &folder, Fate::Lost, reason)
+        Finding::new(Category::Secrets, Message::SshKeys { count }, &folder, Fate::Lost, Message::SshKeysOpenServers)
             .size(measure_folder(&folder, &[]).ok().map(|size| size.bytes))
             .sensitive(true)
             .copy_folder(&folder, Vec::new()),

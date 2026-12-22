@@ -8,8 +8,8 @@ use crate::files::paths::{base_name, is_inside, is_same_or_inside};
 use crate::files::probe::list_folders;
 use crate::files::skipped::{is_regenerable, is_tool_cache};
 use crate::finding::Finding;
+use crate::message::Message;
 use crate::model::Category;
-use crate::text::plural;
 
 const SHOWN_NAMES: usize = 8;
 
@@ -21,14 +21,6 @@ fn list_hidden(context: &ScanContext) -> Vec<PathBuf> {
         name.starts_with('.') && !is_tool_cache(&name) && !is_regenerable(&name) && !is_listed(folder)
     });
     folders
-}
-
-fn describe_names(folders: &[PathBuf]) -> String {
-    let shown = folders.iter().take(SHOWN_NAMES).map(|folder| base_name(folder)).collect::<Vec<_>>().join(", ");
-    match folders.len().saturating_sub(SHOWN_NAMES) {
-        0 => shown,
-        count => format!("{shown} and {count} more"),
-    }
 }
 
 /// Dozens of tools keep a small folder in the home folder, so they make one item instead of dozens.
@@ -47,10 +39,11 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
     if folders.is_empty() {
         return Vec::new();
     }
-    let reason = format!("{} with settings, history or tokens of your tools", plural(folders.len() as u64, "folder"));
+    let reason = Message::HoldsToolSettings { count: folders.len() as u64 };
+    let names: Vec<_> = folders.iter().map(|folder| base_name(folder)).collect();
     vec![
-        Finding::new(Category::Settings, "Hidden folders of other apps", home, context.fate_of(home), reason)
-            .detail(Some(describe_names(&folders)))
+        Finding::new(Category::Settings, Message::HiddenFolders, home, context.fate_of(home), reason)
+            .detail(Some(Message::names(&names, SHOWN_NAMES)))
             .size(Some(sizes.iter().sum()))
             .sensitive(true)
             .copy_paths(home, folders, exclude),

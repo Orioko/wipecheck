@@ -3,53 +3,51 @@ use std::path::{Path, PathBuf};
 use crate::git::{
     RepoRole, RepoState, describe_builds, describe_ignored, describe_repo, inspect_repo, inspect_worktree, is_at_risk,
 };
-use crate::text::plural;
+use crate::message::Message;
 
-const OLD_BRANCHES_HINT: &str = "These may be old branches that were squashed when merged.";
-const DETACHED_HINT: &str = "The history of this repository is in another folder. Save that folder too.";
 const OTHER_OWNER: &str = "dubious ownership";
 
 pub struct RepoSummary {
     pub needs_care: bool,
-    pub reason: String,
-    pub detail: Option<String>,
-    pub manual_step: Option<&'static str>,
+    pub reason: Message,
+    pub detail: Option<Message>,
+    pub manual_step: Option<Message>,
     pub ignored_data: Vec<PathBuf>,
 }
 
 impl RepoSummary {
-    fn from_error(repo: &Path, error: String) -> Self {
-        let mut summary = Self {
+    fn from_error(repo: &Path, error: Message) -> Self {
+        let is_of_other_account = matches!(&error, Message::Plain { text } if text.contains(OTHER_OWNER));
+        let summary = Self {
             needs_care: true,
-            reason: "Git could not check this repository, so treat it as at risk".to_owned(),
+            reason: Message::RepoNotChecked,
             detail: Some(error),
             manual_step: None,
             ignored_data: Vec::new(),
         };
-        if summary.detail.as_ref().is_some_and(|error| error.contains(OTHER_OWNER)) {
-            let folder = repo.to_string_lossy().replace('\\', "/");
-            summary.reason =
-                "Not checked: the folder belongs to another Windows account, often from an older install".to_owned();
-            summary.detail = Some(format!("git config --global --add safe.directory \"{folder}\""));
-            summary.manual_step = Some("If it is yours, run the command above and scan again.");
+        if !is_of_other_account {
+            return summary;
         }
-        summary
+        let folder = repo.to_string_lossy().replace('\\', "/");
+        Self {
+            reason: Message::RepoOfOtherAccount,
+            detail: Some(format!("git config --global --add safe.directory \"{folder}\"").into()),
+            manual_step: Some(Message::TrustRepoHint),
+            ..summary
+        }
     }
 
     fn from_state(repo: &Path, role: &RepoRole, state: &RepoState) -> Self {
         let needs_care = is_at_risk(state);
-        let prefix = if *role == RepoRole::Worktree { "Worktree: " } else { "" };
+        let described = describe_repo(state);
+        let is_worktree = *role == RepoRole::Worktree;
         let ignored =
             if needs_care { describe_ignored(&state.ignored.data) } else { describe_builds(&state.ignored.builds) };
-        let (detail, manual_step) = match role {
-            RepoRole::Detached { history } if needs_care => (Some(history.display().to_string()), Some(DETACHED_HINT)),
-            _ => (ignored, (state.has_remote && state.other_branch_commits > 0).then_some(OLD_BRANCHES_HINT)),
-        };
         Self {
             needs_care,
-            reason: format!("{prefix}{}", describe_repo(state)),
-            detail,
-            manual_step,
+            reason: if is_worktree { Message::WorktreeState { state: Box::new(described) } } else { described },
+            detail: ignored,
+            manual_step: (state.has_remote && state.other_branch_commits > 0).then_some(Message::OldBranchesHint),
             ignored_data: state.ignored.data.iter().map(|name| repo.join(name.replace('/', "\\"))).collect(),
         }
     }
@@ -60,16 +58,18 @@ impl RepoSummary {
             self.ignored_data.extend(submodule.ignored_data);
             if submodule.needs_care {
                 let name = path.strip_prefix(repo).unwrap_or(path).to_string_lossy().replace('\\', "/");
-                at_risk.push(format!("Submodule {name}: {}", submodule.reason));
+                at_risk.push(Message::SubmoduleAtRisk { name, state: Box::new(submodule.reason) });
             }
         }
-        let Some(first) = at_risk.first() else { return self };
-        let more = match at_risk.len() as u64 - 1 {
-            0 => String::new(),
-            count => format!(" and {} at risk", plural(count, "more submodule")),
+        let more = at_risk.len().saturating_sub(1) as u64;
+        let Some(first) = at_risk.into_iter().next() else { return self };
+        let submodules =
+            if more == 0 { first } else { Message::SubmodulesAtRisk { first: Box::new(first), count: more } };
+        self.reason = if self.needs_care {
+            Message::RepoAndSubmodules { state: Box::new(self.reason), submodules: Box::new(submodules) }
+        } else {
+            submodules
         };
-        self.reason =
-            if self.needs_care { format!("{}. {first}{more}", self.reason) } else { format!("{first}{more}") };
         self.needs_care = true;
         self
     }

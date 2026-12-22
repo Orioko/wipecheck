@@ -4,18 +4,19 @@ use crate::context::ScanContext;
 use crate::files::paths::base_name;
 use crate::files::probe::file_size;
 use crate::finding::Finding;
+use crate::message::Message;
 use crate::model::Category;
 
-fn describe(file: &Path) -> &'static str {
+fn describe(file: &Path) -> Message {
     let is_keepass = file.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("kdbx"));
-    if is_keepass { "KeePass password database" } else { "Certificate or signing key" }
+    if is_keepass { Message::KeepassDatabase } else { Message::Certificate }
 }
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
     let to_finding = |file: &std::path::PathBuf| {
         let reason = match context.cloud_of(file) {
-            Some(cloud) => format!("{}, in {cloud}", describe(file)),
-            None => describe(file).to_owned(),
+            Some(cloud) => describe(file).in_cloud(cloud),
+            None => describe(file),
         };
         Finding::new(Category::Secrets, base_name(file), file, context.fate_of(file), reason)
             .private_title()

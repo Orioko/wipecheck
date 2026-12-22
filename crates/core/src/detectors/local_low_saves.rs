@@ -34,7 +34,7 @@ fn to_finding(game: &Path, context: &ScanContext) -> Option<Finding> {
     let service: Vec<_> = list_folders(game).into_iter().filter(|folder| is_named(folder, &SERVICE_FOLDERS)).collect();
     let logs = list_files(game).iter().filter(|file| is_log(file)).count() as u64;
     let size = measure_folder(game, &service).ok().filter(|size| size.files > logs)?;
-    Some(save_finding(&base_name(game), game, size.bytes, context).copy_folder(game, service))
+    Some(save_finding(base_name(game).into(), game, size.bytes, context).copy_folder(game, service))
 }
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {

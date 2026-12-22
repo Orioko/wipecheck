@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+use crate::message::Message;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Fate {
@@ -45,13 +47,13 @@ impl Category {
 pub struct ReportItem {
     pub id: String,
     pub category: Category,
-    pub title: String,
+    pub title: Message,
     pub title_is_private: bool,
     pub path: String,
     pub fate: Fate,
-    pub reason: String,
-    pub detail: Option<String>,
-    pub manual_step: Option<String>,
+    pub reason: Message,
+    pub detail: Option<Message>,
+    pub manual_step: Option<Message>,
     pub size_bytes: Option<u64>,
     pub sensitive: bool,
     pub can_copy: bool,
@@ -60,7 +62,7 @@ pub struct ReportItem {
 #[derive(Clone, Debug, Serialize)]
 pub struct Problem {
     pub path: String,
-    pub message: String,
+    pub message: Message,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -69,14 +71,13 @@ pub struct ScanReport {
     pub created_at: String,
     pub duration_ms: u64,
     pub system_drive: String,
-    pub suggested_destination: String,
     pub items: Vec<ReportItem>,
     pub problems: Vec<Problem>,
 }
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Progress {
-    pub label: String,
+    pub label: Message,
     pub done: usize,
     pub total: usize,
 }
@@ -84,7 +85,7 @@ pub struct Progress {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BackupProgress {
-    pub label: String,
+    pub label: Message,
     pub done: usize,
     pub total: usize,
     pub copied_bytes: u64,
@@ -94,14 +95,14 @@ pub struct BackupProgress {
 #[derive(Clone, Debug, Serialize)]
 pub struct FailedFile {
     pub path: String,
-    pub error: String,
+    pub error: Message,
 }
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FailedCopy {
-    pub title: String,
-    pub message: String,
+    pub title: Message,
+    pub message: Message,
     pub files: Vec<String>,
     pub file_count: usize,
 }
@@ -109,7 +110,8 @@ pub struct FailedCopy {
 #[derive(Clone, Debug, Serialize)]
 pub struct BackupSummary {
     pub folder: String,
-    pub copied: usize,
+    /// Items that were copied completely.
+    pub saved: Vec<String>,
     pub failed: Vec<FailedCopy>,
     pub cancelled: bool,
 }

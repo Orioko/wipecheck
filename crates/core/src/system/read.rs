@@ -5,6 +5,7 @@ use super::drives::list_fixed_drives;
 use super::registry::{installed_apps, one_drive_roots, wsl_distros};
 use super::{NamedPath, SystemInfo};
 use crate::files::probe::read_json;
+use crate::message::Message;
 
 const GOOGLE_DRIVE_LABEL: &str = "Google Drive";
 
@@ -26,8 +27,8 @@ fn personal_folders(home: &Path) -> Vec<NamedPath> {
     known.into_iter().map(|(name, path)| NamedPath::new(name, path.unwrap_or_else(|| home.join(name)))).collect()
 }
 
-pub fn read_system_info() -> Result<SystemInfo, String> {
-    let home = dirs::home_dir().ok_or("Windows did not tell where your home folder is")?;
+pub fn read_system_info() -> Result<SystemInfo, Message> {
+    let home = dirs::home_dir().ok_or(Message::HomeUnknown)?;
     let local = dirs::data_local_dir().unwrap_or_else(|| home.join("AppData").join("Local"));
     let roaming = dirs::data_dir().unwrap_or_else(|| home.join("AppData").join("Roaming"));
     let (google_drives, drives): (Vec<_>, Vec<_>) =

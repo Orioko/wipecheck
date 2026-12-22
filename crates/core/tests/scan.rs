@@ -13,7 +13,7 @@ static REPORT: LazyLock<ScanReport> = LazyLock::new(|| {
 });
 
 fn find(category: Category, title: &str) -> &'static ReportItem {
-    let item = REPORT.items.iter().find(|item| item.category == category && item.title == title);
+    let item = REPORT.items.iter().find(|item| item.category == category && item.title.to_string() == title);
     item.unwrap_or_else(|| panic!("{category:?} / {title} is missing"))
 }
 
@@ -21,10 +21,10 @@ fn find(category: Category, title: &str) -> &'static ReportItem {
 fn unpushed_uncommitted_and_remote_less_repositories_are_at_risk() {
     let shop = find(Category::Code, "shop-api");
     assert_eq!(shop.fate, Fate::Lost);
-    assert_eq!(shop.reason, "2 unpushed commits");
-    assert!(shop.detail.as_deref().unwrap().contains("data/"));
-    assert!(find(Category::Code, "notes-app").reason.contains("uncommitted file"));
-    assert!(find(Category::Code, "tiny-game").reason.contains("only copy"));
+    assert_eq!(shop.reason.to_string(), "2 unpushed commits");
+    assert!(shop.detail.as_ref().unwrap().to_string().contains("data/"));
+    assert!(find(Category::Code, "notes-app").reason.to_string().contains("uncommitted file"));
+    assert!(find(Category::Code, "tiny-game").reason.to_string().contains("only copy"));
 }
 
 #[test]
@@ -52,8 +52,8 @@ fn cloud_folders_and_signed_in_browsers_are_not_lost() {
 fn folders_leave_out_items_that_are_listed_on_their_own() {
     assert_eq!(find(Category::Games, "Skyrim").size_bytes, Some(1_300_000));
     assert_eq!(find(Category::Files, "Documents").size_bytes, Some(4_000));
-    assert!(!REPORT.items.iter().any(|item| item.title == "projects"));
-    assert_eq!(REPORT.items.iter().filter(|item| item.title == "Second Brain").count(), 1);
+    assert!(!REPORT.items.iter().any(|item| item.title.to_string() == "projects"));
+    assert_eq!(REPORT.items.iter().filter(|item| item.title.to_string() == "Second Brain").count(), 1);
 }
 
 #[test]
@@ -66,7 +66,7 @@ fn ids_are_unique_and_every_check_succeeds() {
 #[test]
 fn the_interface_gets_the_field_names_it_expects() {
     let json = serde_json::to_value(&*REPORT).unwrap();
-    for field in ["createdAt", "durationMs", "systemDrive", "suggestedDestination", "problems"] {
+    for field in ["createdAt", "durationMs", "systemDrive", "problems"] {
         assert!(json.get(field).is_some(), "{field}");
     }
     let item = &json["items"][0];

@@ -6,6 +6,8 @@ use rayon::prelude::*;
 use crate::context::ScanContext;
 use crate::files::measure::measure_folder;
 use crate::finding::Finding;
+use crate::message::Message::{self, *};
+use crate::message::Text;
 use crate::model::{Category, Fate};
 use crate::system::SystemInfo;
 
@@ -17,53 +19,61 @@ enum Base {
 }
 
 struct KnownSetting {
-    title: &'static str,
+    title: Message,
     base: Base,
     path: &'static str,
-    reason: &'static str,
+    reason: Message,
     sensitive: bool,
 }
 
-const fn plain(title: &'static str, base: Base, path: &'static str, reason: &'static str) -> KnownSetting {
+const fn plain(title: Message, base: Base, path: &'static str, reason: Message) -> KnownSetting {
     KnownSetting { title, base, path, reason, sensitive: false }
 }
 
-const fn private(title: &'static str, base: Base, path: &'static str, reason: &'static str) -> KnownSetting {
+const fn private(title: Message, base: Base, path: &'static str, reason: Message) -> KnownSetting {
     KnownSetting { title, base, path, reason, sensitive: true }
 }
 
-const SETTINGS: [KnownSetting; 21] = [
-    plain("Git config", Base::Home, ".gitconfig", "Name, aliases and signing setup"),
-    private("npm config", Base::Home, ".npmrc", "May hold registry tokens"),
-    private("AWS credentials", Base::Home, ".aws", "Profiles and access keys"),
-    private("Kubernetes config", Base::Home, r".kube\config", "Cluster access"),
-    private("Cargo credentials", Base::Home, r".cargo\credentials.toml", "Tokens for package registries"),
-    private("Maven settings", Base::Home, r".m2\settings.xml", "May hold repository passwords"),
-    private("Docker config", Base::Home, r".docker\config.json", "May hold registry logins"),
-    private("Claude Code history", Base::Home, ".claude", "Chats, memory, skills and settings"),
-    private("Codex history", Base::Home, ".codex", "Chats and settings"),
-    plain("Code settings", Base::Roaming, r"Code\User\settings.json", "Editor preferences"),
-    plain("Code key bindings", Base::Roaming, r"Code\User\keybindings.json", "Custom shortcuts"),
-    plain("Code snippets", Base::Roaming, r"Code\User\snippets", "Your own snippets"),
-    plain("Cursor settings", Base::Roaming, r"Cursor\User\settings.json", "Editor preferences"),
-    plain("Cursor key bindings", Base::Roaming, r"Cursor\User\keybindings.json", "Custom shortcuts"),
-    plain("Cursor snippets", Base::Roaming, r"Cursor\User\snippets", "Your own snippets"),
+const VS_CODE: Text = Text::Borrowed("VS Code");
+const CURSOR: Text = Text::Borrowed("Cursor");
+
+static SETTINGS: [KnownSetting; 21] = [
+    plain(AppConfig { app: Text::Borrowed("Git") }, Base::Home, ".gitconfig", HoldsGitIdentity),
+    private(AppConfig { app: Text::Borrowed("npm") }, Base::Home, ".npmrc", MayHoldTokens),
+    private(AppCredentials { app: Text::Borrowed("AWS") }, Base::Home, ".aws", HoldsAccessKeys),
+    private(AppConfig { app: Text::Borrowed("Kubernetes") }, Base::Home, r".kube\config", HoldsClusterAccess),
+    private(
+        AppCredentials { app: Text::Borrowed("Cargo") },
+        Base::Home,
+        r".cargo\credentials.toml",
+        HoldsRegistryTokens,
+    ),
+    private(AppSettings { app: Text::Borrowed("Maven") }, Base::Home, r".m2\settings.xml", MayHoldPasswords),
+    private(AppConfig { app: Text::Borrowed("Docker") }, Base::Home, r".docker\config.json", MayHoldLogins),
+    private(AppHistory { app: Text::Borrowed("Claude Code") }, Base::Home, ".claude", HoldsChatsAndMemory),
+    private(AppHistory { app: Text::Borrowed("Codex") }, Base::Home, ".codex", HoldsChats),
+    plain(AppSettings { app: VS_CODE }, Base::Roaming, r"Code\User\settings.json", HoldsEditorSettings),
+    plain(AppKeyBindings { app: VS_CODE }, Base::Roaming, r"Code\User\keybindings.json", HoldsShortcuts),
+    plain(AppSnippets { app: VS_CODE }, Base::Roaming, r"Code\User\snippets", HoldsSnippets),
+    plain(AppSettings { app: CURSOR }, Base::Roaming, r"Cursor\User\settings.json", HoldsEditorSettings),
+    plain(AppKeyBindings { app: CURSOR }, Base::Roaming, r"Cursor\User\keybindings.json", HoldsShortcuts),
+    plain(AppSnippets { app: CURSOR }, Base::Roaming, r"Cursor\User\snippets", HoldsSnippets),
     plain(
-        "Windows Terminal",
+        Plain { text: Text::Borrowed("Windows Terminal") },
         Base::Local,
         r"Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json",
-        "Profiles and colours",
+        HoldsTerminalProfiles,
     ),
     plain(
-        "Sticky Notes",
+        Plain { text: Text::Borrowed("Sticky Notes") },
         Base::Local,
         r"Packages\Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe\LocalState\plum.sqlite",
-        "Notes from the Windows desktop",
+        HoldsDesktopNotes,
     ),
-    private("OBS Studio scenes", Base::Roaming, r"obs-studio\basic", "Scenes and stream profiles"),
-    plain("Anki decks", Base::Roaming, "Anki2", "Decks and review history"),
-    private("DBeaver connections", Base::Roaming, "DBeaverData", "Saved databases and scripts"),
-    plain("JetBrains settings", Base::Roaming, "JetBrains", "IDE preferences and scratch files"),
+    private(ObsScenes, Base::Roaming, r"obs-studio\basic", HoldsScenes),
+    plain(AnkiDecks, Base::Roaming, "Anki2", HoldsDecks),
+    private(DatabaseConnections { app: Text::Borrowed("DBeaver") }, Base::Roaming, "DBeaverData", HoldsConnections),
+    plain(AppSettings { app: Text::Borrowed("JetBrains") }, Base::Roaming, "JetBrains", HoldsIdeSettings),
 ];
 
 fn locate(setting: &KnownSetting, system: &SystemInfo) -> PathBuf {
@@ -78,7 +88,7 @@ fn locate(setting: &KnownSetting, system: &SystemInfo) -> PathBuf {
 fn to_finding(setting: &KnownSetting, system: &SystemInfo) -> Option<Finding> {
     let target = locate(setting, system);
     let info = fs::metadata(&target).ok()?;
-    let finding = Finding::new(Category::Settings, setting.title, &target, Fate::Lost, setting.reason)
+    let finding = Finding::new(Category::Settings, setting.title.clone(), &target, Fate::Lost, setting.reason.clone())
         .sensitive(setting.sensitive);
     if info.is_file() {
         return Some(finding.size(Some(info.len())).copy_files(target.parent()?, vec![target.clone()]));
