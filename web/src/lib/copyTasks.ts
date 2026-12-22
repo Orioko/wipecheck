@@ -6,17 +6,20 @@ import { plain, type Task } from './tasks.ts';
 
 /** A copy on a disk inside the old PC gets to the new one only if the user moves it. */
 function listDrivesToTake(folders: CopyFolder[], drives: DriveChoice[]): Task[] {
-  const stuck = new Map<string, string>();
+  const stuck = new Map<string, string[]>();
   for (const { path, destination } of folders) {
     const drive = driveOf(destination, drives);
-    if (drive && !leavesWithUser(drive)) stuck.set(drive.root.slice(0, 2), path);
+    if (!drive || leavesWithUser(drive)) continue;
+    const letter = drive.root.slice(0, 2);
+    stuck.set(letter, [...(stuck.get(letter) ?? []), path]);
   }
-  return [...stuck].map(([letter, folder]) => ({
-    id: `take ${letter}`,
+  return [...stuck].map(([letter, paths]) => ({
+    /* Another folder on a drive that was taken already means that it is back in the PC. */
+    id: ['take', letter, ...paths].join(' '),
     kind: 'take',
     items: [],
     name: plain(letter),
-    folder,
+    folders: paths,
   }));
 }
 

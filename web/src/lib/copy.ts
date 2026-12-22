@@ -4,6 +4,8 @@ import type { BackupSummary, SkippedLink } from '../types.ts';
 export interface CopyFolder {
   path: string;
   destination: string;
+  /** There is a page in it that says how to put the files back. */
+  hasGuide: boolean;
 }
 
 /** Everything that was saved since the scan. Several attempts add up to one copy. */
@@ -21,11 +23,19 @@ export const withoutIncomplete = (summary: BackupSummary, inUse: ReadonlySet<str
   saved: summary.saved.filter((id) => !inUse.has(id)),
 });
 
-export function addSummary({ saved, folders, links }: Copy, summary: BackupSummary, destination: string): Copy {
+/** Also when no item is complete, because the files that were copied may be the only ones left one day. */
+export const hasFiles = ({ places }: BackupSummary) => Object.keys(places).length > 0;
+
+export function addSummary(
+  { saved, folders, links }: Copy,
+  summary: BackupSummary,
+  destination: string,
+  hasGuide: boolean,
+): Copy {
   const isNew = ({ path }: SkippedLink) => !links.some((known) => known.path === path);
   return {
     saved: new Set([...saved, ...summary.saved]),
-    folders: summary.saved.length > 0 ? [...folders, { path: summary.folder, destination }] : folders,
+    folders: hasFiles(summary) ? [...folders, { path: summary.folder, destination, hasGuide }] : folders,
     links: [...links, ...summary.links.filter(isNew)],
   };
 }

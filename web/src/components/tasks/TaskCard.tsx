@@ -7,6 +7,7 @@ import type { Task } from '../../lib/tasks.ts';
 import { Collapse } from '../ui/Collapse.tsx';
 import { ErrorNote } from '../ui/ErrorNote.tsx';
 import { IconTile } from '../ui/IconTile.tsx';
+import { CopyPlaces } from './CopyPlaces.tsx';
 import { DoneButton } from './DoneButton.tsx';
 import { LinkList } from './LinkList.tsx';
 import { TaskFolders } from './TaskFolders.tsx';
@@ -25,7 +26,7 @@ export function TaskCard({ task, isDone, isOpen, areNamesHidden, runner, onToggl
   const { t, say } = useTranslation();
   const { run, start } = useTaskRun(task, runner, () => onDoneChange(true));
   const contentId = useId();
-  const { kind, items, links, name, isNamePrivate } = task;
+  const { kind, items, links, folders, name, isNamePrivate } = task;
   const values = { name: name ? say(name, areNamesHidden && isNamePrivate) : '', count: links?.length ?? items.length };
   const isWorking = run.status === 'working';
   const isNoteFresh = run.status === 'finished' && (!isDone || run.isDone);
@@ -47,7 +48,8 @@ export function TaskCard({ task, isDone, isOpen, areNamesHidden, runner, onToggl
           <p className="task__text">{t(`task.${kind}.text`, values)}</p>
           {kind === 'trust' && <TaskFolders items={items} areNamesHidden={areNamesHidden} />}
           {links && <LinkList links={links} areNamesHidden={areNamesHidden} />}
-          {kind !== 'links' && (
+          {folders && <CopyPlaces paths={folders} areNamesHidden={areNamesHidden} />}
+          {kind !== 'links' && kind !== 'take' && (
             <button
               className="button button--soft"
               type="button"
