@@ -4134,7 +4134,7 @@ dependencies = [
 
 [[package]]
 name = "wipecheck-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arboard",
  "rfd",
@@ -4149,7 +4149,7 @@ dependencies = [
 
 [[package]]
 name = "wipecheck-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
  "wipecheck-core",
@@ -4157,7 +4157,7 @@ dependencies = [
 
 [[package]]
 name = "wipecheck-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "dirs",
