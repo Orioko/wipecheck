@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -7,7 +6,7 @@ use super::destination::check_destination;
 use super::folder::COPY;
 use super::folder::create_folder;
 use super::manifest::Manifest;
-use crate::files::checked_copy::write_checked;
+use super::programs::save_programs;
 use crate::files::copy::{CopyOutcome, copy_paths};
 use crate::files::monitor::CopyMonitor;
 use crate::finding::{CopyPlan, Finding};
@@ -17,22 +16,10 @@ use crate::system::Pc;
 
 const SHOWN_FILES: usize = 5;
 
-fn save_text(content: &str, target: &Path, file_name: &str, monitor: &CopyMonitor) -> CopyOutcome {
-    let file = target.join(file_name);
-    let mut outcome = CopyOutcome::default();
-    match fs::create_dir_all(target).and_then(|()| write_checked(content.as_bytes(), &file, monitor)) {
-        Ok(checksum) => outcome.checksums.push((file, checksum)),
-        Err(error) => {
-            outcome.failed.push(FailedFile { path: file.to_string_lossy().into_owned(), error: (&error).into() });
-        }
-    }
-    outcome
-}
-
 fn run_plan(plan: &CopyPlan, target: &Path, monitor: &CopyMonitor) -> CopyOutcome {
     match plan {
         CopyPlan::Paths { root, paths, exclude } => copy_paths(root, paths, exclude, target, monitor),
-        CopyPlan::Text { file_name, content } => save_text(content, target, file_name, monitor),
+        CopyPlan::Programs(list) => save_programs(list, target, monitor),
     }
 }
 

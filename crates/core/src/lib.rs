@@ -19,6 +19,7 @@ mod steam;
 pub mod system;
 mod tree;
 mod wide;
+pub mod winget;
 
 pub use finding::{CopyPlan, Finding};
 pub use message::Message;

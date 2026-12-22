@@ -3,7 +3,8 @@ use std::io;
 use std::path::Path;
 
 use super::put;
-use crate::system::{NamedPath, SystemInfo};
+use super::winget::create_winget;
+use crate::system::{NamedPath, Steam, SystemInfo};
 
 /// The same PC after Windows was installed again: the user has another name, OneDrive holds the desktop, and some
 /// programs have already made files of their own. What is there stays, so a second call only describes the PC.
@@ -37,7 +38,8 @@ pub fn create_fresh_pc(root: &Path) -> io::Result<SystemInfo> {
         unknown_disks: Vec::new(),
         windows_bytes: None,
         wsl_distros: Vec::new(),
-        steam: None,
+        steam: Some(root.join("New Steam")).filter(|folder| folder.is_dir()).map(Steam::at),
+        winget: Some(create_winget(root)?),
         program_folders: Vec::new(),
         home,
         roaming,

@@ -8,9 +8,17 @@ use crate::message::Message;
 use crate::model::{Category, Fate, ReportItem};
 
 #[derive(Clone, Debug)]
+pub struct ProgramList {
+    /// With versions, for people.
+    pub text: String,
+    pub names: Vec<String>,
+    pub winget: Option<PathBuf>,
+}
+
+#[derive(Clone, Debug)]
 pub enum CopyPlan {
     Paths { root: PathBuf, paths: Vec<PathBuf>, exclude: Vec<PathBuf> },
-    Text { file_name: &'static str, content: String },
+    Programs(ProgramList),
 }
 
 #[derive(Clone, Debug)]
@@ -47,7 +55,7 @@ impl Finding {
     pub fn listed_paths(&self) -> Vec<PathBuf> {
         match &self.copy {
             Some(CopyPlan::Paths { paths, .. }) => paths.clone(),
-            Some(CopyPlan::Text { .. }) => Vec::new(),
+            Some(CopyPlan::Programs(_)) => Vec::new(),
             None if self.item.path.is_empty() => Vec::new(),
             None => vec![PathBuf::from(&self.item.path)],
         }
@@ -106,7 +114,7 @@ impl Finding {
         self.copy(CopyPlan::Paths { root: root.to_owned(), paths, exclude })
     }
 
-    pub fn copy_text(self, file_name: &'static str, content: String) -> Self {
-        self.copy(CopyPlan::Text { file_name, content })
+    pub fn copy_programs(self, programs: ProgramList) -> Self {
+        self.copy(CopyPlan::Programs(programs))
     }
 }

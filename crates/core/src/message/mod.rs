@@ -306,6 +306,17 @@ pub enum Message {
         app: Text,
     },
     SteamMissing,
+    WingetMissing,
+    WingetTooOld,
+    InstallOffline,
+    InstallNotInCatalogue,
+    InstallInUse,
+    InstallAfterRestart,
+    InstallDeclined,
+    /// The number helps to find the reason on the internet.
+    InstallFailed {
+        code: String,
+    },
     PlaceUnknown,
     /// The folder that was chosen for the files is a part of the copy.
     InsideCopy,

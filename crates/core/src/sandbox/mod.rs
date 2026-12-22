@@ -2,6 +2,7 @@
 
 mod fresh_pc;
 pub mod repos;
+mod winget;
 
 use std::fs;
 use std::io;
@@ -9,9 +10,10 @@ use std::path::{Path, PathBuf};
 
 use serde_json::json;
 
-use crate::system::{InstalledApp, NamedPath, Steam, SystemInfo};
+use crate::system::{NamedPath, Steam, SystemInfo};
 pub use fresh_pc::create_fresh_pc;
 use repos::create_repos;
+use winget::{create_winget, list_apps};
 
 const DUMMY_KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY-----\nnot-a-real-key\n-----END OPENSSH PRIVATE KEY-----\n";
 
@@ -71,9 +73,7 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
             NamedPath::new("Pictures", one_drive.join("Pictures")),
         ],
         cloud_roots: vec![NamedPath::new("OneDrive", one_drive)],
-        apps: [("Firefox", "150.0"), ("Steam", "")]
-            .map(|(name, version)| InstalledApp { name: name.to_owned(), version: version.to_owned(), folder: None })
-            .to_vec(),
+        apps: list_apps(),
         system_drive: root.to_string_lossy().chars().take(2).collect(),
         drives: Vec::new(),
         closed_drives: Vec::new(),
@@ -83,6 +83,7 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
         windows_bytes: None,
         wsl_distros: Vec::new(),
         steam: Some(Steam { folder: steam, games: [("632470".to_owned(), "Disco Elysium".to_owned())].into() }),
+        winget: Some(create_winget(root)?),
         program_folders: vec![root.join("Program Files")],
         home,
         roaming,

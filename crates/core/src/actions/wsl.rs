@@ -1,37 +1,18 @@
 use std::ffi::OsStr;
 use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
-use std::time::Duration;
 
 use chrono::Local;
 
 use crate::files::probe::file_size;
 use crate::finding::Finding;
 use crate::message::Message;
-use crate::process::hidden_command;
+use crate::process::{hidden_command, run_until};
 
 fn archive_path(name: &str, folder: &Path) -> PathBuf {
     let safe_name: String = name.chars().map(|letter| if letter.is_alphanumeric() { letter } else { '-' }).collect();
     folder.join(format!("wsl-{safe_name}-{}.tar", Local::now().format("%Y-%m-%d-%H-%M-%S")))
-}
-
-const PAUSE: Duration = Duration::from_millis(100);
-
-/// An export can take an hour, and it must not go on when the program has closed.
-fn run_until_cancelled(command: &mut Command, is_cancelled: &AtomicBool) -> io::Result<Output> {
-    let mut child = command.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
-    while child.try_wait()?.is_none() {
-        if is_cancelled.load(Ordering::Relaxed) {
-            child.kill()?;
-            break;
-        }
-        thread::sleep(PAUSE);
-    }
-    child.wait_with_output()
 }
 
 /// The exit code alone is not trusted: without a file on the disk nothing is saved.
@@ -40,7 +21,8 @@ fn export_with(program: &OsStr, name: &str, archive: &Path, is_cancelled: &Atomi
     let draft = archive.with_extension("unfinished");
     let mut command = hidden_command(program);
     command.args(["--export", name]).arg(&draft).env("WSL_UTF8", "1");
-    let output = run_until_cancelled(&mut command, is_cancelled)?;
+    /* An export can take an hour. */
+    let output = run_until(&mut command, &|| is_cancelled.load(Ordering::Relaxed))?;
     if output.status.success() && file_size(&draft) > 0 {
         return Ok(fs::rename(&draft, archive)?);
     }
@@ -65,6 +47,9 @@ pub fn export_wsl(finding: &Finding, destination: &Path, is_cancelled: &AtomicBo
 
 #[cfg(test)]
 mod tests {
+    use std::thread;
+    use std::time::Duration;
+
     use super::*;
 
     static NOT_CANCELLED: AtomicBool = AtomicBool::new(false);
@@ -106,7 +91,7 @@ mod tests {
         thread::scope(|scope| {
             let export = scope.spawn(|| export_with(slow.as_os_str(), "Ubuntu", &archive, &is_cancelled));
             while !archive.with_extension("unfinished").exists() {
-                thread::sleep(PAUSE);
+                thread::sleep(Duration::from_millis(100));
             }
             is_cancelled.store(true, Ordering::Relaxed);
             assert!(export.join().unwrap().is_err());

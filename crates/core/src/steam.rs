@@ -22,6 +22,10 @@ fn read_path(line: &str) -> Option<PathBuf> {
 }
 
 impl Steam {
+    pub fn at(folder: PathBuf) -> Self {
+        Self { folder, games: HashMap::new() }
+    }
+
     /// Folders with games, on all drives. One of them is that of Steam itself.
     pub fn list_libraries(&self) -> Vec<PathBuf> {
         let list = fs::read(self.folder.join(r"steamapps\libraryfolders.vdf")).unwrap_or_default();

@@ -10,14 +10,13 @@ use super::place::{MovedDrives, Relocation, root_of, stays_in_pc};
 use super::profiles::{find_open_app, find_profile, is_whole_profile};
 use super::saved::{SavedItem, choose_newest, title_of};
 use super::source::{Source, show_time};
-use crate::backup::Entry;
+use crate::backup::{Entry, PROGRAM_LIST, PROGRAMS};
 use crate::files::measure::measure_folder;
 use crate::files::paths::{drive_of, is_same_or_inside, is_same_path};
 use crate::message::Message;
 use crate::model::Category;
 use crate::system::SystemInfo;
-
-const PROGRAM_LIST: &str = "installed-programs.txt";
+use crate::winget::{InstallProgress, SavedPrograms, install_programs};
 
 /// An item together with the folder in the copy and the folder on this PC that takes its files.
 pub struct PlannedItem {
@@ -44,6 +43,11 @@ pub struct RestorePlan {
     /// The same folders as the sources of the items name them.
     pub(super) folders: Vec<PathBuf>,
     program_list: Option<PathBuf>,
+    winget: Option<PathBuf>,
+}
+
+fn read_programs(list: &Path) -> Option<SavedPrograms> {
+    SavedPrograms::read(&fs::read(list.with_file_name(PROGRAMS)).ok()?)
 }
 
 fn is_program_list(entry: &Entry) -> bool {
@@ -134,6 +138,7 @@ impl RestorePlan {
         let saved = choose_newest(&source.copies);
         let (lists, items): (Vec<_>, Vec<_>) = saved.items.into_iter().partition(|item| is_program_list(&item.entry));
         let program_list = lists.into_iter().map(|item| item.files.join(PROGRAM_LIST)).find(|list| list.is_file());
+        let programs = program_list.as_deref().and_then(read_programs);
         let folders: Vec<_> = source.copies.iter().map(|copy| copy.folder.clone()).collect();
         let checksums = Checksums::read(&folders);
         let has_checksums = items.iter().all(|item| can_be_checked(item, &checksums));
@@ -145,9 +150,18 @@ impl RestorePlan {
             absent: saved.absent,
             replaced: Vec::new(),
             has_program_list: program_list.is_some(),
+            programs: programs.map(|programs| programs.compare(&system.apps, system.winget.is_some())),
             has_checksums,
         };
-        Self { report, items, home: system.home.clone(), copies: source.copy_folders(), folders, program_list }
+        Self {
+            report,
+            items,
+            home: system.home.clone(),
+            copies: source.copy_folders(),
+            folders,
+            program_list,
+            winget: system.winget.clone(),
+        }
     }
 
     /// Where the files of an item go. This is the only way from the interface to a path on the PC.
@@ -164,5 +178,22 @@ impl RestorePlan {
 
     pub fn program_list(&self) -> Result<&Path, Message> {
         self.program_list.as_deref().ok_or(Message::NoLongerThere)
+    }
+
+    /// Installs programs of the old PC. Only those that the copy names can be chosen.
+    pub fn install(
+        &self,
+        ids: &[String],
+        is_cancelled: &AtomicBool,
+        notify: &dyn Fn(InstallProgress),
+    ) -> Result<(), Message> {
+        let winget = self.winget.as_ref().ok_or(Message::WingetMissing)?;
+        let known = self.report.programs.iter().flat_map(|report| &report.programs);
+        let chosen: Vec<_> =
+            known.map(|program| program.id.as_str()).filter(|id| ids.iter().any(|wanted| wanted == id)).collect();
+        if chosen.is_empty() {
+            return Err(Message::NothingSelected);
+        }
+        install_programs(winget, &chosen, is_cancelled, notify)
     }
 }

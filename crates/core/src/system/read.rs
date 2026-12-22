@@ -29,6 +29,12 @@ fn personal_folders(home: &Path) -> Vec<NamedPath> {
     known.into_iter().map(|(name, path)| NamedPath::new(name, path.unwrap_or_else(|| home.join(name)))).collect()
 }
 
+/// The link to it cannot be opened as a file, so only the link itself is looked at.
+fn find_winget(local: &Path) -> Option<PathBuf> {
+    let program = local.join(r"Microsoft\WindowsApps\winget.exe");
+    program.symlink_metadata().is_ok().then_some(program)
+}
+
 fn program_folders() -> Vec<PathBuf> {
     ["ProgramFiles", "ProgramFiles(x86)"].iter().filter_map(env::var_os).map(PathBuf::from).collect()
 }
@@ -65,6 +71,7 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
     Ok(SystemInfo {
         installed_at: windows_installed_at(),
         folders: personal_folders(&home),
+        winget: find_winget(&local),
         home,
         roaming,
         local,

@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use crate::context::ScanContext;
-use crate::finding::Finding;
+use crate::finding::{Finding, ProgramList};
 use crate::message::Message;
 use crate::model::{Category, Fate};
 
@@ -12,8 +12,8 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
     if names.is_empty() {
         return Vec::new();
     }
-    let mut content = names.iter().map(String::as_str).collect::<Vec<_>>().join("\r\n");
-    content.push_str("\r\n");
+    let mut text = names.iter().map(String::as_str).collect::<Vec<_>>().join("\r\n");
+    text.push_str("\r\n");
     vec![
         Finding::new(
             Category::Apps,
@@ -23,6 +23,10 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
             Message::ReinstallPrograms,
         )
         .manual_step(Some(Message::LicencesHint))
-        .copy_text("installed-programs.txt", content),
+        .copy_programs(ProgramList {
+            text,
+            names: context.system.apps.iter().map(|app| app.name.clone()).collect(),
+            winget: context.system.winget.clone(),
+        }),
     ]
 }

@@ -2,6 +2,7 @@ use serde::Serialize;
 
 use crate::message::Message;
 use crate::model::{Category, FailedCopy};
+use crate::winget::ProgramsReport;
 
 /// A copy to choose from.
 #[derive(Clone, Debug, Serialize)]
@@ -60,6 +61,8 @@ pub struct RestoreReport {
     /// Folders with files that were replaced before the copy was opened again.
     pub replaced: Vec<String>,
     pub has_program_list: bool,
+    /// Nothing if the copy has only the names of the programs.
+    pub programs: Option<ProgramsReport>,
     /// The copy can tell of every file whether it is still intact.
     pub has_checksums: bool,
 }

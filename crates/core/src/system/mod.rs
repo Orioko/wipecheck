@@ -71,6 +71,7 @@ pub struct SystemInfo {
     pub apps: Vec<InstalledApp>,
     pub wsl_distros: Vec<NamedPath>,
     pub steam: Option<Steam>,
+    pub winget: Option<PathBuf>,
     /// `C:\Program Files` and the one for older programs.
     pub program_folders: Vec<PathBuf>,
 }
