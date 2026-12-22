@@ -1,5 +1,6 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
-import type { BackupProgress, BackupSummary, ScanProgress, ScanReport } from '../types.ts';
+import type { Settings } from '../settings/settings.ts';
+import type { BackupProgress, BackupSummary, DriveChoice, Message, ScanProgress, ScanReport } from '../types.ts';
 
 async function invokeWithProgress<Result, Progress>(
   command: string,
@@ -26,4 +27,31 @@ export const runBackup = (ids: string[], destination: string, onProgress: (progr
 
 export const stopBackup = () => invoke<void>('stop_backup');
 export const pickFolder = () => invoke<string | null>('pick_folder');
-export const openBackup = () => invoke<void>('open_backup');
+export const openBackup = (folder: string) => invoke<void>('open_backup', { folder });
+export const showItem = (id: string) => invoke<void>('show_item', { id });
+/** Shows the folder behind a link that a copy has left out. */
+export const showLink = (link: string) => invoke<void>('show_link', { link });
+/** Resolves to the address of the settings page if it is on the clipboard now. */
+export const openBrowser = (id: string) => invoke<string | null>('open_browser', { id });
+export const closeApp = (id: string) => invoke<void>('close_app', { id });
+export const trustRepos = (ids: string[]) => invoke<void>('trust_repos', { ids });
+/** Resolves to the path of the archive. */
+export const exportWsl = (id: string, destination: string) => invoke<string>('export_wsl', { id, destination });
+export const openDocker = () => invoke<void>('open_docker');
+export const openPage = (page: 'installedPrograms' | 'gitDownload') => invoke<void>('open_page', { page });
+/** Calls back when the user wants to close the window while something is being saved. */
+export function watchClosing(onAttempt: () => void): void {
+  const channel = new Channel<null>();
+  channel.onmessage = onAttempt;
+  void invoke('watch_closing', { onAttempt: channel });
+}
+export const stopAndClose = () => invoke<void>('stop_and_close');
+export const listDrives = () => invoke<DriveChoice[]>('list_drives');
+export const loadSettings = () => invoke<Settings>('load_settings');
+export const saveSettings = (settings: Settings) => invoke<void>('save_settings', { settings });
+
+/** Commands fail with a message, but Tauri itself fails with a plain text. */
+export function toMessage(error: unknown): Message {
+  const isMessage = typeof error === 'object' && error !== null && 'key' in error;
+  return isMessage ? (error as Message) : { key: 'plain', args: { text: String(error) } };
+}

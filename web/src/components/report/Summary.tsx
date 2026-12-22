@@ -1,0 +1,71 @@
+import { useFocusOnMount } from '../../hooks/useFocusOnMount.ts';
+import { useMood } from '../../hooks/useMood.ts';
+import { useSmoothNumber } from '../../hooks/useSmoothNumber.ts';
+import { Phrase } from '../../i18n/Phrase.tsx';
+import { useTranslation } from '../../i18n/TranslationProvider.tsx';
+import type { Copy } from '../../lib/copy.ts';
+import type { Scenario } from '../../lib/places.ts';
+import type { ReportProgress } from '../../lib/reportProgress.ts';
+import { describeLosses } from '../../lib/verdict.ts';
+import type { ReportItem } from '../../types.ts';
+import { CopyFolders } from '../copy/CopyFolders.tsx';
+import { DrawnCheck } from '../ui/DrawnCheck.tsx';
+import { Ring } from '../ui/Ring.tsx';
+import { PartList } from './PartList.tsx';
+
+interface SummaryProps {
+  lost: ReportItem[];
+  scenario: Scenario;
+  progress: ReportProgress;
+  pending: ReportItem[];
+  copy: Copy;
+  areNamesHidden: boolean;
+}
+
+/** Says what is wrong and what to do next. */
+export function Summary({ lost, scenario, progress, pending, copy, areNamesHidden }: SummaryProps) {
+  const translator = useTranslation();
+  const { t } = translator;
+  const { unsaved, done, total } = progress;
+  const isFinished = done === total;
+  const share = useSmoothNumber(isFinished ? 1 : done / total);
+  const heading = useFocusOnMount<HTMLHeadingElement>();
+  useMood(isFinished ? 'safe' : 'risk');
+
+  function renderTitle() {
+    if (lost.length === 0 && done === 0) return t(`verdict.${scenario}Nothing`);
+    if (isFinished) return t('verdict.done');
+    if (progress.copy === 'done') return t('verdict.copied', { count: total - done });
+    if (progress.copy === 'partial') return t('verdict.partial', { count: unsaved.length });
+    const losses = <strong>{describeLosses(lost, translator)}</strong>;
+    return <Phrase name={`verdict.${scenario}`} values={{ losses }} />;
+  }
+
+  return (
+    <section className="summary">
+      <Ring value={share} size="medium" tone={isFinished ? 'safe' : 'steps'} segments={total} isShared>
+        {isFinished ? (
+          <DrawnCheck />
+        ) : (
+          <p className="summary__steps">
+            <b>
+              {done}/{total}
+            </b>
+            <span>{t('verdict.steps')}</span>
+          </p>
+        )}
+      </Ring>
+      <div className="summary__text">
+        <h1 ref={heading} tabIndex={-1} aria-live="polite">
+          {renderTitle()}
+        </h1>
+        {isFinished && progress.copy === 'done' && <p>{t('verdict.doneNote')}</p>}
+        {isFinished ? (
+          <CopyFolders folders={copy.folders} areNamesHidden={areNamesHidden} />
+        ) : (
+          <PartList progress={progress} pending={pending} />
+        )}
+      </div>
+    </section>
+  );
+}
