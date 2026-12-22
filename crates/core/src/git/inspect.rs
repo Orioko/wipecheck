@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use super::command::git;
-use super::parse::{count_status_entries, has_offsite_remote, pick_ignored_data};
-use crate::tree::RepoLocation;
+use super::ignored::{IgnoredFiles, sort_ignored};
+use super::parse::{count_status_entries, offsite_remotes, worktree_heads};
 
 #[derive(Clone, Debug, Default)]
 pub struct RepoState {
@@ -12,49 +12,57 @@ pub struct RepoState {
     pub other_branch_commits: u64,
     pub uncommitted_files: u64,
     pub stashes: u64,
-    pub ignored_data: Vec<String>,
+    pub ignored: IgnoredFiles,
 }
 
-fn count_unpushed(repo: &Path, refs: &[&str]) -> Result<u64, String> {
-    let args = [&["rev-list", "--count"], refs, &["--not", "--remotes"]].concat();
+fn count_unpushed(repo: &Path, refs: &[String], remotes: &[String]) -> Result<u64, String> {
+    if refs.is_empty() {
+        return Ok(0);
+    }
+    let mut args = ["rev-list", "--count", "--ignore-missing"].map(str::to_owned).to_vec();
+    args.extend_from_slice(refs);
+    args.push("--not".to_owned());
+    args.extend(remotes.iter().map(|remote| format!("--remotes={remote}")));
     git(repo, &args)?.trim().parse().map_err(|_| "Git returned an unexpected commit count".to_owned())
-}
-
-fn has_commits(repo: &Path) -> bool {
-    git(repo, &["rev-parse", "--verify", "--quiet", "HEAD"]).is_ok()
 }
 
 /// Reads commits and stashes only. Much faster than a full check, because files are not compared.
 pub fn inspect_history(repo: &Path) -> Result<RepoState, String> {
-    let remotes = git(repo, &["remote", "-v"])?;
-    if !has_commits(repo) {
-        return Ok(RepoState::default());
+    let remotes = offsite_remotes(&git(repo, &["remote", "-v"])?);
+    let is_empty = git(repo, &["rev-list", "--max-count=1", "--all"])?.trim().is_empty();
+    if is_empty {
+        return Ok(RepoState { has_remote: !remotes.is_empty(), ..RepoState::default() });
     }
-    let unpushed_commits = count_unpushed(repo, &["HEAD"])?;
+    let current = git(repo, &["rev-parse", "--verify", "--quiet", "HEAD"]).map(|commit| commit.trim().to_owned()).ok();
+    let mut everything = worktree_heads(&git(repo, &["worktree", "list", "--porcelain"])?);
+    everything.push("--branches".to_owned());
+
+    let unpushed_commits = count_unpushed(repo, current.as_slice(), &remotes)?;
+    let all_unpushed = count_unpushed(repo, &everything, &remotes)?;
     Ok(RepoState {
         has_commits: true,
-        has_remote: has_offsite_remote(&remotes),
+        has_remote: !remotes.is_empty(),
         unpushed_commits,
-        other_branch_commits: count_unpushed(repo, &["HEAD", "--branches"])? - unpushed_commits,
+        other_branch_commits: all_unpushed.saturating_sub(unpushed_commits),
         stashes: git(repo, &["stash", "list", "--format=%H"]).map_or(0, |list| list.lines().count() as u64),
         ..RepoState::default()
     })
 }
 
-pub fn inspect_repo(location: &RepoLocation) -> Result<RepoState, String> {
-    let repo = location.path.as_path();
-    let history = if location.is_linked {
-        RepoState { has_commits: has_commits(repo), has_remote: true, ..RepoState::default() }
-    } else {
-        inspect_history(repo)?
-    };
+fn add_files(repo: &Path, history: RepoState) -> Result<RepoState, String> {
+    let status_args = ["status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=dirty"];
     let (status, ignored) = rayon::join(
-        || git(repo, &["status", "--porcelain=v1", "-z"]),
+        || git(repo, &status_args),
         || git(repo, &["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]),
     );
-    Ok(RepoState {
-        uncommitted_files: count_status_entries(&status?),
-        ignored_data: pick_ignored_data(&ignored?),
-        ..history
-    })
+    Ok(RepoState { uncommitted_files: count_status_entries(&status?), ignored: sort_ignored(&ignored?), ..history })
+}
+
+pub fn inspect_repo(repo: &Path) -> Result<RepoState, String> {
+    add_files(repo, inspect_history(repo)?)
+}
+
+/// The commits of a worktree are counted in the repository that it belongs to.
+pub fn inspect_worktree(repo: &Path) -> Result<RepoState, String> {
+    add_files(repo, RepoState { has_commits: true, has_remote: true, ..RepoState::default() })
 }

@@ -25,6 +25,10 @@ pub struct TreeFindings {
 }
 
 impl TreeFindings {
+    pub fn is_root_repo(&self, path: &Path) -> bool {
+        self.root_repos.iter().any(|repo| is_same_path(&repo.path, path))
+    }
+
     fn merge(mut self, other: Self) -> Self {
         self.repos.extend(other.repos);
         self.root_repos.extend(other.root_repos);

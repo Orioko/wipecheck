@@ -10,6 +10,7 @@ mod loose_folders;
 mod mozilla_profiles;
 mod obsidian_vaults;
 mod personal_folders;
+mod repo_summary;
 mod repos;
 mod root_repos;
 mod ssh_keys;

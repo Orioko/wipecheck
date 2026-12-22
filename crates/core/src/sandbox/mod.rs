@@ -1,68 +1,21 @@
 //! A made-up Windows profile for tests, demos and screenshots.
 
+pub mod repos;
+
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
-use rayon::prelude::*;
 use serde_json::json;
 
 use crate::system::{InstalledApp, NamedPath, SystemInfo};
+use repos::create_repos;
 
-const IDENTITY: [&str; 6] = ["-c", "user.name=Demo", "-c", "user.email=demo@example.com", "-c", "commit.gpgsign=false"];
 const DUMMY_KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY-----\nnot-a-real-key\n-----END OPENSSH PRIVATE KEY-----\n";
 
 fn put(file: PathBuf, content: impl AsRef<[u8]>) -> io::Result<()> {
     fs::create_dir_all(file.parent().unwrap_or(&file))?;
     fs::write(file, content)
-}
-
-fn git(repo: &Path, args: &[&str]) -> io::Result<()> {
-    let output = Command::new("git").args(IDENTITY).arg("-C").arg(repo).args(args).output()?;
-    if output.status.success() {
-        return Ok(());
-    }
-    Err(io::Error::other(String::from_utf8_lossy(&output.stderr).into_owned()))
-}
-
-fn commit(repo: &Path, file: &str) -> io::Result<()> {
-    put(repo.join(file), "demo\n")?;
-    git(repo, &["add", "--all"])?;
-    git(repo, &["commit", "--quiet", "--message", &format!("Add {file}")])
-}
-
-fn create_repo(repo: &Path) -> io::Result<()> {
-    fs::create_dir_all(repo)?;
-    git(repo, &["init", "--quiet", "--initial-branch=main"])?;
-    put(repo.join(".gitignore"), ".env\nnode_modules\ndata/\n")?;
-    commit(repo, "README.md")
-}
-
-fn push_to_fake_remote(repo: &Path, name: &str, remotes: &Path) -> io::Result<()> {
-    let bare = remotes.join(format!("{name}.git"));
-    fs::create_dir_all(&bare)?;
-    git(&bare, &["init", "--quiet", "--bare"])?;
-    git(repo, &["remote", "add", "origin", &bare.to_string_lossy()])?;
-    git(repo, &["push", "--quiet", "origin", "main"])?;
-    git(repo, &["remote", "set-url", "origin", &format!("https://example.com/demo/{name}.git")])
-}
-
-fn create_repos(projects: &Path, remotes: &Path) -> io::Result<()> {
-    ["shop-api", "notes-app", "tiny-game", "landing-page"].par_iter().try_for_each(|name| {
-        let repo = projects.join(name);
-        create_repo(&repo)?;
-        if *name == "tiny-game" { Ok(()) } else { push_to_fake_remote(&repo, name, remotes) }
-    })?;
-    let shop = projects.join("shop-api");
-    commit(&shop, "src/checkout.ts")?;
-    commit(&shop, "src/refunds.ts")?;
-    put(shop.join(".env"), "STRIPE_KEY=demo\n")?;
-    put(shop.join(r"data\orders.sqlite"), vec![0; 180_000])?;
-    put(shop.join(r"node_modules\left-pad\index.js"), "demo\n")?;
-    let notes = projects.join("notes-app");
-    put(notes.join(r"src\draft.ts"), "demo\n")?;
-    put(notes.join(".env.local"), "API_URL=demo\n")
 }
 
 pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {

@@ -37,6 +37,16 @@ pub fn measure_folder(folder: &Path, exclude: &[PathBuf]) -> io::Result<FolderSi
     Ok(measure_entries(fs::read_dir(folder)?, &ExcludedFolders::new(exclude)))
 }
 
+/// Files that disappeared since they were listed count as unreadable.
+pub fn measure_paths(paths: &[PathBuf], exclude: &[PathBuf]) -> FolderSize {
+    let measure = |path: &PathBuf| match fs::metadata(path) {
+        Ok(info) if info.is_file() => FolderSize { files: 1, bytes: info.len(), ..FolderSize::default() },
+        Ok(_) => measure_folder(path, exclude).unwrap_or(UNREADABLE),
+        Err(_) => UNREADABLE,
+    };
+    paths.par_iter().map(measure).reduce(FolderSize::default, Add::add)
+}
+
 fn measure_entries(entries: ReadDir, excluded: &ExcludedFolders) -> FolderSize {
     let mut size = FolderSize::default();
     let mut folders = Vec::new();

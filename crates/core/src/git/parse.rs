@@ -1,7 +1,4 @@
-use crate::files::skipped::is_regenerable;
-use crate::tree::is_env_file;
-
-const TOOL_FOLDERS: [&str; 4] = [".husky", ".idea", ".vs", ".godot"];
+use std::collections::BTreeMap;
 
 pub fn count_status_entries(output: &str) -> u64 {
     let mut entries = output.split('\0').filter(|entry| !entry.is_empty());
@@ -16,23 +13,35 @@ pub fn count_status_entries(output: &str) -> u64 {
     count
 }
 
+fn host_of(url: &str) -> &str {
+    let address = url.split_once("://").map_or(url, |(_, address)| address);
+    let authority = address.split('/').next().unwrap_or_default();
+    let host = authority.rsplit('@').next().unwrap_or_default();
+    host.split(':').next().unwrap_or_default()
+}
+
 fn is_local_url(url: &str) -> bool {
     let starts_with_drive = matches!(url.as_bytes(), [letter, b':', b'\\' | b'/', ..] if letter.is_ascii_alphabetic());
-    starts_with_drive || url.starts_with(['\\', '/', '.']) || url.to_lowercase().starts_with("file:")
+    starts_with_drive
+        || url.starts_with(['\\', '/', '.'])
+        || url.to_lowercase().starts_with("file:")
+        || matches!(host_of(url), "localhost" | "127.0.0.1")
 }
 
-pub fn has_offsite_remote(output: &str) -> bool {
-    output.lines().filter_map(|line| line.split('\t').nth(1)).any(|url| !url.trim().is_empty() && !is_local_url(url))
+/// Names of the remotes that are not on this PC, from the output of `git remote -v`.
+pub fn offsite_remotes(output: &str) -> Vec<String> {
+    let mut remotes: BTreeMap<&str, bool> = BTreeMap::new();
+    for (name, url) in output.lines().filter_map(|line| line.split_once('\t')) {
+        let is_offsite = !url.trim().is_empty() && !is_local_url(url);
+        *remotes.entry(name).or_insert(true) &= is_offsite;
+    }
+    remotes.into_iter().filter(|(_, is_offsite)| *is_offsite).map(|(name, _)| name.to_owned()).collect()
 }
 
-pub fn pick_ignored_data(output: &str) -> Vec<String> {
-    output.split('\0').filter(|entry| is_ignored_data(entry)).map(str::to_owned).collect()
-}
-
-fn is_ignored_data(entry: &str) -> bool {
-    let (folders, name) = entry.rsplit_once('/').unwrap_or(("", entry));
-    let is_rebuilt = folders.split('/').any(|folder| is_regenerable(folder) || TOOL_FOLDERS.contains(&folder));
-    !entry.is_empty() && !is_rebuilt && !is_env_file(name)
+/// Commits checked out in the worktrees, from the output of `git worktree list --porcelain`.
+pub fn worktree_heads(output: &str) -> Vec<String> {
+    let commits = output.lines().filter_map(|line| line.strip_prefix("HEAD "));
+    commits.filter(|commit| commit.chars().any(|digit| digit != '0')).map(str::to_owned).collect()
 }
 
 #[cfg(test)]
@@ -47,16 +56,27 @@ mod tests {
 
     #[test]
     fn a_remote_on_the_same_machine_is_not_a_backup() {
-        assert!(has_offsite_remote("origin\thttps://example.com/a.git (fetch)"));
-        assert!(has_offsite_remote("origin\tgit@example.com:a.git (fetch)"));
-        assert!(!has_offsite_remote("origin\tD:\\git\\a.git (fetch)"));
-        assert!(!has_offsite_remote("origin\t../a.git (fetch)"));
-        assert!(!has_offsite_remote(""));
+        for url in ["https://example.com/a.git", "git@example.com:a.git", "ssh://git@example.com:22/a.git"] {
+            assert_eq!(offsite_remotes(&format!("origin\t{url} (fetch)")), ["origin"], "{url}");
+        }
+        for url in
+            [r"D:\git\a.git", "../a.git", "file:///D:/a.git", "http://localhost:3000/a.git", "git@127.0.0.1:a.git"]
+        {
+            assert!(offsite_remotes(&format!("origin\t{url} (fetch)")).is_empty(), "{url}");
+        }
+        assert!(offsite_remotes("").is_empty());
     }
 
     #[test]
-    fn ignored_data_skips_what_can_be_rebuilt() {
-        let output = "node_modules/\0data/\0web/node_modules/\0.idea/a.xml\0.env\0db.sqlite\0";
-        assert_eq!(pick_ignored_data(output), ["data/", "db.sqlite"]);
+    fn a_remote_that_pushes_to_this_pc_does_not_count() {
+        let output =
+            "origin\thttps://example.com/a.git (fetch)\norigin\tD:\\a.git (push)\nfork\tgit@example.com:b.git (push)";
+        assert_eq!(offsite_remotes(output), ["fork"]);
+    }
+
+    #[test]
+    fn an_empty_worktree_has_no_commit() {
+        let output = "worktree D:/a\nHEAD 0000000000\n\nworktree D:/b\nHEAD 1f00ab\ndetached\n";
+        assert_eq!(worktree_heads(output), ["1f00ab"]);
     }
 }

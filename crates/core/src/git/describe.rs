@@ -29,10 +29,18 @@ pub fn describe_repo(state: &RepoState) -> String {
     if state.stashes > 0 {
         parts.push(plural_as(state.stashes, "stash", "stashes"));
     }
-    if parts.is_empty() { "Everything is pushed, clone it again".to_owned() } else { parts.join(", ") }
+    if parts.is_empty() { "Everything looks pushed, clone it again".to_owned() } else { parts.join(", ") }
 }
 
 pub fn describe_ignored(names: &[String]) -> Option<String> {
+    list_names("Ignored by git, so not online", names)
+}
+
+pub fn describe_builds(names: &[String]) -> Option<String> {
+    list_names("Ignored by git, looks like build output", names)
+}
+
+fn list_names(label: &str, names: &[String]) -> Option<String> {
     if names.is_empty() {
         return None;
     }
@@ -41,7 +49,7 @@ pub fn describe_ignored(names: &[String]) -> Option<String> {
         0 => String::new(),
         count => format!(" and {count} more"),
     };
-    Some(format!("Ignored by git, so not online: {shown}{rest}"))
+    Some(format!("{label}: {shown}{rest}"))
 }
 
 #[cfg(test)]

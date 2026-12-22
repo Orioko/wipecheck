@@ -2,79 +2,72 @@ use std::path::{Path, PathBuf};
 
 use rayon::prelude::*;
 
+use super::repo_summary::{RepoSummary, summarize};
 use crate::context::ScanContext;
-use crate::files::measure::measure_folder;
-use crate::files::paths::{base_name, is_inside};
+use crate::files::measure::{measure_folder, measure_paths};
+use crate::files::paths::{base_name, is_inside, is_same_path};
 use crate::finding::Finding;
-use crate::git::{describe_ignored, describe_repo, inspect_repo, is_at_risk};
+use crate::git::{RepoRole, describe_ignored, find_role};
 use crate::model::{Category, Fate};
-use crate::tree::RepoLocation;
 
-const OLD_BRANCHES_HINT: &str = "These may be old branches that were squashed when merged.";
-const OTHER_OWNER: &str = "dubious ownership";
-
-struct RepoSummary {
-    needs_care: bool,
-    reason: String,
-    detail: Option<String>,
-    manual_step: Option<&'static str>,
-}
-
-fn summarize_failure(repo: &Path, error: String) -> RepoSummary {
-    if !error.contains(OTHER_OWNER) {
-        return RepoSummary {
-            needs_care: true,
-            reason: "Git could not check this repository, so treat it as at risk".to_owned(),
-            detail: Some(error),
-            manual_step: None,
-        };
-    }
-    let folder = repo.to_string_lossy().replace('\\', "/");
-    RepoSummary {
-        needs_care: true,
-        reason: "Not checked: the folder belongs to another Windows account, often from an older install".to_owned(),
-        detail: Some(format!("git config --global --add safe.directory \"{folder}\"")),
-        manual_step: Some("If it is yours, run the command above and scan again."),
-    }
-}
-
-fn summarize(repo: &RepoLocation) -> RepoSummary {
-    let state = match inspect_repo(repo) {
-        Ok(state) => state,
-        Err(error) => return summarize_failure(&repo.path, error),
-    };
-    let prefix = if repo.is_linked { "Worktree or submodule: " } else { "" };
-    RepoSummary {
-        needs_care: is_at_risk(&state),
-        reason: format!("{prefix}{}", describe_repo(&state)),
-        detail: describe_ignored(&state.ignored_data),
-        manual_step: (state.has_remote && state.other_branch_commits > 0).then_some(OLD_BRANCHES_HINT),
-    }
-}
-
-fn to_finding(repo: &RepoLocation, context: &ScanContext) -> Option<Finding> {
-    let summary = summarize(repo);
-    if repo.is_linked && !summary.needs_care {
-        return None;
-    }
-    let path = repo.path.as_path();
-    let all_repos = context.tree.repos.iter().map(|other| &other.path);
-    let nested: Vec<PathBuf> = all_repos.filter(|other| is_inside(other, path)).cloned().collect();
+fn repo_finding(path: &Path, summary: RepoSummary, nested: Vec<PathBuf>, context: &ScanContext) -> Finding {
     let fate = if summary.needs_care { context.fate_of(path) } else { Fate::Redownload };
     let reason = match context.cloud_of(path) {
         Some(cloud) if summary.needs_care => format!("In {cloud}. {}", summary.reason),
         _ => summary.reason,
     };
+    Finding::new(Category::Code, base_name(path), path, fate, reason)
+        .private_title()
+        .detail(summary.detail)
+        .manual_step(summary.manual_step)
+        .size(measure_folder(path, &nested).ok().map(|size| size.bytes))
+        .copy_folder(path, nested)
+}
+
+/// A repository can be cloned again without the files that Git ignores, so they are listed on their own.
+fn ignored_finding(path: &Path, ignored: &[PathBuf], nested: &[PathBuf], context: &ScanContext) -> Option<Finding> {
+    let size = measure_paths(ignored, nested);
+    if size.files == 0 {
+        return None;
+    }
+    let relative = |file: &PathBuf| file.strip_prefix(path).unwrap_or(file).to_string_lossy().replace('\\', "/");
+    let title = format!("{} (ignored files)", base_name(path));
+    let reason = "The code is online, but these files are not: Git ignores them";
     Some(
-        Finding::new(Category::Code, base_name(path), path, fate, reason)
+        Finding::new(Category::Code, title, path, context.fate_of(path), reason)
             .private_title()
-            .detail(summary.detail)
-            .manual_step(summary.manual_step)
-            .size(measure_folder(path, &nested).ok().map(|size| size.bytes))
-            .copy_folder(path, nested),
+            .detail(describe_ignored(&ignored.iter().map(relative).collect::<Vec<_>>()))
+            .size(Some(size.bytes))
+            .copy_paths(path, ignored.to_vec(), nested.to_vec()),
     )
 }
 
+fn to_findings(path: &Path, role: &RepoRole, submodules: &[&Path], context: &ScanContext) -> Vec<Finding> {
+    let is_submodule = |other: &Path| submodules.iter().any(|submodule| is_same_path(submodule, other));
+    let all_repos = context.tree.repos.iter().map(|repo| &repo.path);
+    let nested: Vec<PathBuf> =
+        all_repos.filter(|other| is_inside(other, path) && !is_submodule(other)).cloned().collect();
+
+    let summary = summarize(path, role, submodules);
+    if summary.needs_care {
+        return vec![repo_finding(path, summary, nested, context)];
+    }
+    let ignored = ignored_finding(path, &summary.ignored_data, &nested, context);
+    let repo = (*role != RepoRole::Worktree).then(|| repo_finding(path, summary, nested, context));
+    repo.into_iter().chain(ignored).collect()
+}
+
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
-    context.tree.repos.par_iter().filter_map(|repo| to_finding(repo, context)).collect()
+    let repos = &context.tree.repos;
+    let roles: Vec<_> = repos.par_iter().map(|repo| find_role(repo, context.tree)).collect();
+    let submodules_of = |path: &Path| -> Vec<&Path> {
+        let is_owned = |role: &RepoRole| matches!(role, RepoRole::Submodule { owner } if is_same_path(owner, path));
+        repos.iter().zip(&roles).filter(|(_, role)| is_owned(role)).map(|(repo, _)| repo.path.as_path()).collect()
+    };
+    repos
+        .par_iter()
+        .zip(&roles)
+        .filter(|(_, role)| !matches!(role, RepoRole::Submodule { .. }))
+        .flat_map_iter(|(repo, role)| to_findings(&repo.path, role, &submodules_of(&repo.path), context))
+        .collect()
 }
