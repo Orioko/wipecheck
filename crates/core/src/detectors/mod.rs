@@ -1,17 +1,23 @@
+mod ai_models;
+mod app_settings;
+mod chromium_browsers;
 mod env_files;
 mod folder_finding;
 mod game_saves;
+mod installed_apps;
 mod key_files;
 mod loose_folders;
+mod mozilla_profiles;
 mod obsidian_vaults;
 mod personal_folders;
 mod repos;
 mod root_repos;
 mod ssh_keys;
+mod virtual_disks;
 
 use crate::context::Detector;
 
-pub const SPECIFIC_DETECTORS: [Detector; 7] = [
+pub const SPECIFIC_DETECTORS: [Detector; 13] = [
     Detector { label: "SSH keys", detect: ssh_keys::detect },
     Detector { label: ".env files", detect: env_files::detect },
     Detector { label: "Password databases and certificates", detect: key_files::detect },
@@ -19,6 +25,12 @@ pub const SPECIFIC_DETECTORS: [Detector; 7] = [
     Detector { label: "Home folder repository", detect: root_repos::detect },
     Detector { label: "Obsidian vaults", detect: obsidian_vaults::detect },
     Detector { label: "Game saves", detect: game_saves::detect },
+    Detector { label: "Browsers", detect: chromium_browsers::detect },
+    Detector { label: "Firefox and Thunderbird", detect: mozilla_profiles::detect },
+    Detector { label: "App settings", detect: app_settings::detect },
+    Detector { label: "WSL and Docker", detect: virtual_disks::detect },
+    Detector { label: "AI model caches", detect: ai_models::detect },
+    Detector { label: "Installed programs", detect: installed_apps::detect },
 ];
 
 /// These run last, because they leave out everything the specific detectors have listed.
