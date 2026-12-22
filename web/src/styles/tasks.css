@@ -1,0 +1,153 @@
+.task__header {
+  display: flex;
+  align-items: center;
+  padding-right: 0.75rem;
+  border-radius: inherit;
+  transition: background var(--fast);
+}
+
+.task__header:hover {
+  background: var(--panel-hover);
+}
+
+.task h3 {
+  flex: 1;
+  min-width: 0;
+}
+
+.task__title {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.9rem 1.1rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--normal);
+}
+
+.task[data-done='true'] .task__title {
+  color: var(--muted);
+}
+
+.task__arrow {
+  margin-left: auto;
+  color: var(--muted);
+  transition: rotate 360ms var(--spring);
+}
+
+.task[data-open='true'] .task__arrow {
+  rotate: 180deg;
+}
+
+/* The text starts under the title, not under the icon. */
+.task__body {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  padding: 0 1.1rem 1.2rem 4.7rem;
+}
+
+.task__text {
+  max-width: 38rem;
+  color: var(--muted);
+}
+
+.task__folders {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  width: 100%;
+  max-height: 11rem;
+  overflow-y: auto;
+}
+
+.task > .notice {
+  margin: 0 1.1rem 1.1rem 4.7rem;
+  animation: appear 360ms var(--ease-out);
+}
+
+.task__done {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.6rem;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.93rem;
+  cursor: pointer;
+  transition: background var(--fast);
+}
+
+.task__done:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.task__done[aria-pressed='true'] {
+  color: var(--safe);
+  font-weight: 600;
+}
+
+.task__tick {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1.5px solid var(--control-line);
+  border-radius: 50%;
+  transition:
+    background var(--fast),
+    border-color var(--fast);
+}
+
+.task__tick svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--panel);
+  stroke-width: 3;
+  scale: 0;
+  transition: scale 320ms var(--spring);
+}
+
+[aria-pressed='true'] > .task__tick {
+  border-color: var(--safe);
+  background: var(--safe);
+}
+
+[aria-pressed='true'] > .task__tick svg {
+  scale: 1;
+}
+
+@media (width < 40rem) {
+  .task__header {
+    flex-wrap: wrap;
+  }
+
+  .task h3 {
+    flex-basis: 100%;
+  }
+
+  .task__title {
+    gap: 0.75rem;
+    padding: 0.85rem 0.9rem 0.25rem;
+  }
+
+  .task__done {
+    margin: 0 0 0.5rem 3.6rem;
+  }
+
+  .task__body {
+    padding: 0.25rem 0.9rem 1rem 4.2rem;
+  }
+
+  .task > .notice {
+    margin: 0 0.9rem 0.9rem;
+  }
+}
