@@ -5,7 +5,11 @@ const SHOWN_NAMES: usize = 3;
 
 pub fn is_at_risk(state: &RepoState) -> bool {
     let is_only_copy = state.has_commits && !state.has_remote;
-    let unsaved = state.unpushed_commits + state.other_branch_commits + state.uncommitted_files + state.stashes;
+    let unsaved = state.unpushed_commits
+        + state.other_branch_commits
+        + state.tagged_commits
+        + state.uncommitted_files
+        + state.stashes;
     is_only_copy || unsaved > 0
 }
 
@@ -21,6 +25,9 @@ pub fn describe_repo(state: &RepoState) -> Message {
         }
         if state.other_branch_commits > 0 {
             parts.push(Message::OtherBranchCommits { count: state.other_branch_commits });
+        }
+        if state.tagged_commits > 0 {
+            parts.push(Message::TaggedCommits { count: state.tagged_commits });
         }
     }
     if state.uncommitted_files > 0 {

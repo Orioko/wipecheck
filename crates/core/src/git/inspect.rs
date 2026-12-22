@@ -1,8 +1,11 @@
 use std::path::Path;
 
 use super::command::git;
+use super::hidden_changes::count_hidden_changes;
 use super::ignored::{IgnoredFiles, sort_ignored};
-use super::parse::{count_status_entries, offsite_remotes, worktree_heads};
+use super::parse::{count_status_entries, worktree_heads};
+use super::remotes::offsite_remotes;
+use super::tags::count_tagged;
 use crate::message::Message;
 
 #[derive(Clone, Debug, Default)]
@@ -11,6 +14,7 @@ pub struct RepoState {
     pub has_remote: bool,
     pub unpushed_commits: u64,
     pub other_branch_commits: u64,
+    pub tagged_commits: u64,
     pub uncommitted_files: u64,
     pub stashes: u64,
     pub ignored: IgnoredFiles,
@@ -45,6 +49,7 @@ pub fn inspect_history(repo: &Path) -> Result<RepoState, Message> {
         has_remote: !remotes.is_empty(),
         unpushed_commits,
         other_branch_commits: all_unpushed.saturating_sub(unpushed_commits),
+        tagged_commits: if remotes.is_empty() { 0 } else { count_tagged(repo, &everything, &remotes)? },
         stashes: git(repo, &["stash", "list", "--format=%H"]).map_or(0, |list| list.lines().count() as u64),
         ..RepoState::default()
     })
@@ -52,11 +57,12 @@ pub fn inspect_history(repo: &Path) -> Result<RepoState, Message> {
 
 fn add_files(repo: &Path, history: RepoState) -> Result<RepoState, Message> {
     let status_args = ["status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=dirty"];
-    let (status, ignored) = rayon::join(
-        || git(repo, &status_args),
+    let ((status, hidden), ignored) = rayon::join(
+        || rayon::join(|| git(repo, &status_args), || count_hidden_changes(repo)),
         || git(repo, &["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]),
     );
-    Ok(RepoState { uncommitted_files: count_status_entries(&status?), ignored: sort_ignored(&ignored?), ..history })
+    let uncommitted_files = count_status_entries(&status?) + hidden?;
+    Ok(RepoState { uncommitted_files, ignored: sort_ignored(&ignored?), ..history })
 }
 
 pub fn inspect_repo(repo: &Path) -> Result<RepoState, Message> {

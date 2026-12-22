@@ -26,6 +26,12 @@ fn git_folders(repo: &Path) -> Option<(PathBuf, PathBuf)> {
     Some((folders.next()?, folders.next()?))
 }
 
+/// The folder with the commits. `.git` can be a file that only points to it.
+pub fn find_history(repo: &RepoLocation) -> PathBuf {
+    let linked = if repo.is_linked { git_folders(&repo.path) } else { None };
+    linked.map_or_else(|| repo.path.join(".git"), |(_, history)| history)
+}
+
 pub fn find_role<'a>(repo: &RepoLocation, tree: &'a TreeFindings) -> RepoRole<'a> {
     if !repo.is_linked {
         return RepoRole::Standalone;

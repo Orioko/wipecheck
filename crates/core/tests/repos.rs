@@ -1,6 +1,8 @@
 //! Work that looks saved online but is not.
 
 mod common;
+#[path = "common/scan_all.rs"]
+mod scan_all;
 
 use std::fs;
 use std::io;
@@ -9,11 +11,12 @@ use std::process::Command;
 use std::sync::LazyLock;
 
 use common::{long_path, save};
+use scan_all::scan_all;
 use tempfile::TempDir;
+use wipecheck_core::Finding;
 use wipecheck_core::model::Fate;
 use wipecheck_core::sandbox::create_sandbox;
 use wipecheck_core::sandbox::repos::{commit, create_repo, git, push_to_fake_remote};
-use wipecheck_core::{Finding, SkippedFolders, scan};
 
 struct Scanned {
     _guard: TempDir,
@@ -31,7 +34,7 @@ static SCANNED: LazyLock<Scanned> = LazyLock::new(|| {
     add_worktrees(&projects, &root).unwrap();
     add_ignored_data(&projects).unwrap();
     add_separate_history(&projects, &root).unwrap();
-    Scanned { _guard: guard, findings: scan(&system, &SkippedFolders::default(), &|_| {}).findings, root }
+    Scanned { _guard: guard, findings: scan_all(&system).findings, root }
 });
 
 fn add_submodule(projects: &Path, root: &Path) -> io::Result<()> {
