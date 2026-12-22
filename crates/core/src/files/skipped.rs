@@ -12,24 +12,20 @@ const REGENERABLE: [&str; 11] = [
     ".pnpm-store",
 ];
 
-const SYSTEM: [&str; 16] = [
-    "amd",
+const SYSTEM: [&str; 8] = [
     "config.msi",
-    "documents and settings",
-    "intel",
     "msocache",
-    "nvidia",
-    "onedrivetemp",
-    "perflogs",
     "program files",
     "program files (x86)",
     "programdata",
-    "recovery",
     "system volume information",
     "windows",
     "windows.old",
-    "inetpub",
 ];
+
+/// On other drives these are ordinary names that anyone can give to a folder.
+const ON_WINDOWS_DRIVE: [&str; 8] =
+    ["amd", "documents and settings", "inetpub", "intel", "nvidia", "onedrivetemp", "perflogs", "recovery"];
 
 const GAME_LIBRARIES: [&str; 7] =
     ["battle.net", "epic games", "gog games", "riot games", "steamlibrary", "windowsapps", "xboxgames"];
@@ -66,8 +62,13 @@ pub fn is_regenerable(name: &str) -> bool {
     is_listed(name, &REGENERABLE)
 }
 
-pub fn is_system_folder(name: &str) -> bool {
-    name.starts_with('$') || is_listed(name, &SYSTEM)
+pub fn is_system_folder(name: &str, is_windows_drive: bool) -> bool {
+    name.starts_with('$') || is_listed(name, &SYSTEM) || (is_windows_drive && is_listed(name, &ON_WINDOWS_DRIVE))
+}
+
+/// Windows puts these files into folders by itself, so a folder with nothing else is empty.
+pub fn is_made_by_windows(name: &str) -> bool {
+    is_listed(name, &["desktop.ini", "thumbs.db"])
 }
 
 pub fn is_tool_cache(name: &str) -> bool {
@@ -84,9 +85,11 @@ mod tests {
 
     #[test]
     fn service_folders_are_recognised_in_any_case() {
-        assert!(is_system_folder("$WINDOWS.~TMP"));
-        assert!(is_system_folder("Program Files"));
-        assert!(!is_system_folder("Projects"));
+        assert!(is_system_folder("$WINDOWS.~TMP", false));
+        assert!(is_system_folder("Program Files", false));
+        assert!(is_system_folder("Recovery", true));
+        assert!(!is_system_folder("Recovery", false));
+        assert!(!is_system_folder("Projects", true));
         assert!(is_regenerable("Node_Modules"));
         assert!(is_game_library("SteamLibrary"));
     }

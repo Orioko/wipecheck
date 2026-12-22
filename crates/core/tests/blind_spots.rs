@@ -1,17 +1,20 @@
 //! Places that are easy to forget: hidden folders, loose files and `LocalLow`.
 
 mod common;
+#[path = "common/scan_all.rs"]
+mod scan_all;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 use common::{long_path, save};
+use scan_all::scan_all;
 use tempfile::TempDir;
+use wipecheck_core::Finding;
 use wipecheck_core::model::{Category, Fate};
 use wipecheck_core::sandbox::create_sandbox;
 use wipecheck_core::sandbox::repos::create_repo;
-use wipecheck_core::{Finding, SkippedFolders, scan};
 
 struct Scanned {
     _guard: TempDir,
@@ -35,6 +38,7 @@ static SCANNED: LazyLock<Scanned> = LazyLock::new(|| {
     put(home, r".config\tool\.env", 7);
     put(home, r".cursor\mcp.json", 50);
     put(home, r".cursor\extensions\theme\package.json", 9_000);
+    put(home, r".cursor\extensions\extensions.json", 9_000);
     put(home, r".nuget\packages\library.dll", 9_000);
     put(home, r".gnupg\private-keys-v1.d\one.key", 300);
     put(home, "todo.txt", 20);
@@ -43,7 +47,7 @@ static SCANNED: LazyLock<Scanned> = LazyLock::new(|| {
     put(home, r"AppData\LocalLow\Studio\Lantern\Unity\analytics.json", 9_000);
     put(home, r"AppData\LocalLow\Studio\Only Logs\Player.log", 9_000);
     put(home, r"AppData\LocalLow\Microsoft\Cache\one.bin", 9_000);
-    Scanned { _guard: guard, findings: scan(&system, &SkippedFolders::default(), &|_| {}).findings, root }
+    Scanned { _guard: guard, findings: scan_all(&system).findings, root }
 });
 
 fn find(category: Category, title: &str) -> &'static Finding {

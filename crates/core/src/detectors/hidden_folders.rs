@@ -1,9 +1,8 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use rayon::prelude::*;
 
 use crate::context::ScanContext;
-use crate::files::measure::measure_folder;
 use crate::files::paths::{base_name, is_inside, is_same_or_inside};
 use crate::files::probe::list_folders;
 use crate::files::skipped::{is_regenerable, is_tool_cache};
@@ -25,16 +24,22 @@ fn list_hidden(context: &ScanContext) -> Vec<PathBuf> {
     folders
 }
 
+/// Editors made from VS Code download their extensions again and keep a list of them. Extensions of other tools can be
+/// written by hand.
+fn is_downloaded(extensions: &Path) -> bool {
+    extensions.join("extensions.json").is_file()
+}
+
 /// Dozens of tools keep a small folder in the home folder, so they make one item instead of dozens.
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
     let home = &context.system.home;
     let hidden = list_hidden(context);
     let listed_inside = context.claimed_paths.iter().filter(|path| hidden.iter().any(|folder| is_inside(path, folder)));
-    let mut exclude: Vec<PathBuf> = listed_inside.chain(context.skipped.inside(home)).cloned().collect();
-    exclude.extend(hidden.iter().map(|folder| folder.join("extensions")));
+    let mut exclude: Vec<PathBuf> = listed_inside.cloned().collect();
+    exclude.extend(hidden.iter().map(|folder| folder.join("extensions")).filter(|folder| is_downloaded(folder)));
 
     let measure = |folder: PathBuf| {
-        let size = measure_folder(&folder, &exclude).ok().filter(|size| size.files > 0)?;
+        let size = context.measure_folder(&folder, &exclude).ok().filter(|size| size.files > 0)?;
         Some((folder, size.bytes))
     };
     let (folders, sizes): (Vec<_>, Vec<_>) = hidden.into_par_iter().filter_map(measure).unzip();

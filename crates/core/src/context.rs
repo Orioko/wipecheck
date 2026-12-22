@@ -1,6 +1,9 @@
+use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
+use crate::files::measure::{FolderSize, measure_folder, measure_paths};
 use crate::files::paths::find_cloud;
 use crate::finding::Finding;
 use crate::message::Message;
@@ -15,9 +18,26 @@ pub struct ScanContext<'a> {
     pub skipped: &'a SkippedFolders,
     pub claimed_paths: Vec<PathBuf>,
     pub problems: &'a Mutex<Vec<Problem>>,
+    pub is_cancelled: &'a AtomicBool,
 }
 
 impl ScanContext<'_> {
+    pub fn is_cancelled(&self) -> bool {
+        self.is_cancelled.load(Ordering::Relaxed)
+    }
+
+    /// Leaves out what `exclude` names and what the user asked to skip, just as a copy does.
+    pub fn measure_folder(&self, folder: &Path, exclude: &[PathBuf]) -> io::Result<FolderSize> {
+        let exclude: Vec<_> = exclude.iter().chain(self.skipped.inside(folder)).cloned().collect();
+        measure_folder(folder, &exclude, self.is_cancelled)
+    }
+
+    pub fn measure_paths(&self, paths: &[PathBuf], exclude: &[PathBuf]) -> FolderSize {
+        let skipped = paths.iter().flat_map(|path| self.skipped.inside(path));
+        let exclude: Vec<_> = exclude.iter().chain(skipped).cloned().collect();
+        measure_paths(paths, &exclude, self.is_cancelled)
+    }
+
     pub fn cloud_of(&self, path: &Path) -> Option<&str> {
         find_cloud(path, &self.system.cloud_roots)
     }

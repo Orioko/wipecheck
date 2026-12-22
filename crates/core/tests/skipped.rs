@@ -5,6 +5,7 @@ mod common;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::LazyLock;
+use std::sync::atomic::AtomicBool;
 
 use common::{long_path, save};
 use tempfile::TempDir;
@@ -29,7 +30,7 @@ static SCANNED: LazyLock<Scanned> = LazyLock::new(|| {
     let skipped = SkippedFolders::new(skipped.map(|folder| home.join(folder)).to_vec());
     fs::create_dir_all(home.join(r"projects\notes-app\src")).unwrap();
     fs::write(home.join(r"projects\notes-app\src\big.bin"), vec![0; 700_000]).unwrap();
-    Scanned { _guard: guard, result: scan(&system, &skipped, &|_| {}), root }
+    Scanned { _guard: guard, result: scan(&system, &skipped, &AtomicBool::new(false), &|_| {}).unwrap(), root }
 });
 
 fn find(title: &str) -> Option<&'static Finding> {

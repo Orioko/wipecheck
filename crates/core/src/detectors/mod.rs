@@ -1,6 +1,7 @@
 mod ai_models;
 mod app_settings;
 mod chromium_browsers;
+mod earlier_copies;
 mod env_files;
 mod folder_finding;
 mod game_saves;
@@ -13,8 +14,10 @@ mod loose_files;
 mod loose_folders;
 mod mozilla_profiles;
 mod obsidian_vaults;
+mod other_accounts;
 mod personal_folders;
 mod profile_names;
+mod recovery_keys;
 mod repo_summary;
 mod repos;
 mod root_repos;
@@ -24,11 +27,12 @@ mod virtual_disks;
 use crate::context::Detector;
 use crate::message::Message;
 
-pub const SPECIFIC_DETECTORS: [Detector; 15] = [
+pub const SPECIFIC_DETECTORS: [Detector; 17] = [
     Detector { label: Message::CheckSshKeys, detect: ssh_keys::detect },
     Detector { label: Message::CheckGpgKeys, detect: gpg_keys::detect },
     Detector { label: Message::CheckEnvFiles, detect: env_files::detect },
     Detector { label: Message::CheckKeyFiles, detect: key_files::detect },
+    Detector { label: Message::CheckEncryption, detect: recovery_keys::detect },
     Detector { label: Message::CheckRepos, detect: repos::detect },
     Detector { label: Message::CheckHomeRepo, detect: root_repos::detect },
     Detector { label: Message::CheckObsidian, detect: obsidian_vaults::detect },
@@ -39,13 +43,15 @@ pub const SPECIFIC_DETECTORS: [Detector; 15] = [
     Detector { label: Message::CheckAppSettings, detect: app_settings::detect },
     Detector { label: Message::CheckVirtualDisks, detect: virtual_disks::detect },
     Detector { label: Message::CheckModels, detect: ai_models::detect },
+    Detector { label: Message::CheckEarlierCopies, detect: earlier_copies::detect },
     Detector { label: Message::CheckPrograms, detect: installed_apps::detect },
 ];
 
 /// These run last, because they leave out everything the specific detectors have listed.
-pub const FOLDER_DETECTORS: [Detector; 4] = [
+pub const FOLDER_DETECTORS: [Detector; 5] = [
     Detector { label: Message::CheckPersonalFolders, detect: personal_folders::detect },
     Detector { label: Message::CheckOtherFolders, detect: loose_folders::detect },
+    Detector { label: Message::CheckOtherAccounts, detect: other_accounts::detect },
     Detector { label: Message::CheckLooseFiles, detect: loose_files::detect },
     Detector { label: Message::CheckHiddenFolders, detect: hidden_folders::detect },
 ];
