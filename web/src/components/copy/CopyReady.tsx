@@ -1,11 +1,14 @@
 import { FolderOutput } from 'lucide-react';
 import type { Destination } from '../../hooks/useDestination.ts';
+import type { CopyPassword } from '../../hooks/usePassword.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
+import type { CopyFolder } from '../../lib/copy.ts';
 import { letterOf } from '../../lib/destination.ts';
 import { iconOfDrive } from '../../lib/icons.ts';
 import type { Scenario } from '../../lib/places.ts';
 import { totalBytes } from '../../lib/totalBytes.ts';
 import type { Message, ReportItem } from '../../types.ts';
+import { PasswordAdvice } from '../password/PasswordAdvice.tsx';
 import { FilePath } from '../ui/FilePath.tsx';
 import { IconTile } from '../ui/IconTile.tsx';
 import { CopyAdvice } from './CopyAdvice.tsx';
@@ -15,6 +18,9 @@ interface CopyReadyProps {
   openApps: Message[];
   scenario: Scenario;
   destination: Destination;
+  password: CopyPassword;
+  /** What was copied before. */
+  folders: CopyFolder[];
   areNamesHidden: boolean;
   /** A copy exists already, and this one adds to it. */
   isRepeated: boolean;
@@ -24,6 +30,7 @@ interface CopyReadyProps {
 
 export function CopyReady(props: CopyReadyProps) {
   const { pending, openApps, scenario, destination, areNamesHidden, isRepeated, isBusy, onStart } = props;
+  const { password, folders } = props;
   const { t, formatBytes } = useTranslation();
   const { folder, drive, isUnsafe, setIsChoosing } = destination;
   const isEmpty = pending.length === 0;
@@ -49,7 +56,10 @@ export function CopyReady(props: CopyReadyProps) {
             </button>
           </p>
         )}
-        <CopyAdvice pending={pending} openApps={openApps} scenario={scenario} destination={destination} />
+        <CopyAdvice openApps={openApps} scenario={scenario} destination={destination} />
+        {!isEmpty && (
+          <PasswordAdvice pending={pending} password={password} folders={folders} isBusy={isBusy} />
+        )}
       </div>
       {needsDrive ? (
         <button className="button" type="button" disabled={isBusy} onClick={() => setIsChoosing(true)}>

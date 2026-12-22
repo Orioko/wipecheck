@@ -63,7 +63,7 @@
   overflow-wrap: anywhere;
 }
 
-.item__lock {
+.item__private {
   width: 0.9rem;
   height: 0.9rem;
   margin-left: 0.4rem;

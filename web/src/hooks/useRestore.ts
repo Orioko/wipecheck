@@ -1,7 +1,15 @@
 import { useState } from 'react';
-import { checkCopyAgain, pickDriveFolder, runRestore, stopCopying, toMessage } from '../lib/backend.ts';
+import {
+  checkCopyAgain,
+  pickDriveFolder,
+  pickItemFolder,
+  runRestore,
+  stopCopying,
+  toMessage,
+  unlockCopies,
+} from '../lib/backend.ts';
 import { pause } from '../lib/pause.ts';
-import { addResults, canPutBack, forgetMoved, keepFiles, type RestoreResults } from '../lib/restore.ts';
+import { addResults, canPutBack, forgetChanged, keepFiles, type RestoreResults } from '../lib/restore.ts';
 import type { BackupProgress, Message, RestoreReport } from '../types.ts';
 import { SHORTEST_COPY_MS, startCopying, type Copying } from './useBackup.ts';
 import { useIdSet } from './useIdSet.ts';
@@ -50,7 +58,7 @@ export function useRestore(opened: RestoreReport, isInstalling: boolean) {
     try {
       const next = await look();
       if (!next) return;
-      setResults((known) => forgetMoved(known, report.items, next.items));
+      setResults((known) => forgetChanged(known, report.items, next.items));
       setReport(next);
     } finally {
       setIsLooking(false);
@@ -64,6 +72,7 @@ export function useRestore(opened: RestoreReport, isInstalling: boolean) {
     replaced,
     pending,
     isBusy,
+    isInstalling,
     unticked: unticked.ids,
     tick: (ids: string[], isTicked: boolean) => unticked.toggle(ids, !isTicked),
     start: () => void putBack(pending.map((item) => item.id), false),
@@ -71,6 +80,8 @@ export function useRestore(opened: RestoreReport, isInstalling: boolean) {
     keep: (id: string) => setResults((known) => keepFiles(known, id)),
     stop,
     moveDrive: (drive: string) => update(() => pickDriveFolder(drive)),
+    moveItem: (id: string) => update(() => pickItemFolder(id)),
+    unlock: (password: string) => update(() => unlockCopies(password)),
     checkAgain: () => update(checkCopyAgain),
   };
 }

@@ -1,4 +1,4 @@
-import { FolderOpen, RefreshCw } from 'lucide-react';
+import { FolderInput, FolderOpen, RefreshCw } from 'lucide-react';
 import { useAction } from '../../hooks/useAction.ts';
 import type { Restore } from '../../hooks/useRestore.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
@@ -17,9 +17,10 @@ interface RowAttentionProps {
 /** Why an item is not back yet, and what to do about it. */
 export function RowAttention({ item, restore, areNamesHidden, onDecide }: RowAttentionProps) {
   const { t, say } = useTranslation();
-  const { results, isBusy, replace, keep, checkAgain } = restore;
+  const { results, isBusy, replace, keep, checkAgain, moveItem } = restore;
   const result = results.get(item.id);
   const checking = useAction(checkAgain);
+  const moving = useAction(() => moveItem(item.id));
   const opening = useAction(() => showSaved(item.id));
 
   function decide(action: (id: string) => void): void {
@@ -33,7 +34,10 @@ export function RowAttention({ item, restore, areNamesHidden, onDecide }: RowAtt
         <>
           <p>{say(result.failure.message, areNamesHidden)}</p>
           <FileList {...result.failure} areNamesHidden={areNamesHidden} />
-          {result.failure.isFinal && (
+          {result.failure.isFinal && item.isEncrypted && (
+            <p className="attention__note">{t('restore.damagedLockedNote')}</p>
+          )}
+          {result.failure.isFinal && !item.isEncrypted && (
             <>
               <p className="attention__note">{t('restore.damagedNote')}</p>
               <div className="attention__buttons">
@@ -65,15 +69,19 @@ export function RowAttention({ item, restore, areNamesHidden, onDecide }: RowAtt
       {!result && item.obstacle && (
         <>
           <p>{say(item.obstacle, areNamesHidden)}</p>
-          {item.obstacle.key !== 'placeUnknown' && (
-            <div className="attention__buttons">
+          <div className="attention__buttons">
+            {item.obstacle.key !== 'placeUnknown' && (
               <button className="button button--soft" type="button" disabled={isBusy} onClick={() => checking.run()}>
                 <RefreshCw aria-hidden="true" />
                 {t('restore.checkAgain')}
               </button>
-            </div>
-          )}
-          <ErrorNote error={checking.error} isHidden={areNamesHidden} />
+            )}
+            <button className="button button--soft" type="button" disabled={isBusy} onClick={() => moving.run()}>
+              <FolderInput aria-hidden="true" />
+              {t('restore.chooseFolder')}
+            </button>
+          </div>
+          <ErrorNote error={checking.error ?? moving.error} isHidden={areNamesHidden} />
         </>
       )}
     </div>

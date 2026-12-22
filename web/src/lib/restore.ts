@@ -54,11 +54,20 @@ export function keepFiles(results: RestoreResults, id: string): RestoreResults {
   return result ? new Map(results).set(id, { ...result, isKept: true }) : results;
 }
 
-/** What came out for an item says nothing any more once its files go to another folder. */
-export function forgetMoved(results: RestoreResults, before: RestoreItem[], after: RestoreItem[]): RestoreResults {
-  const places = new Map(before.map((item) => [item.id, item.path]));
-  const stayed = after.filter((item) => places.get(item.id) === item.path).map((item) => item.id);
-  return new Map([...results].filter(([id]) => stayed.includes(id)));
+/** The same place and the same files. A copy that was just opened can have a newer version or what was missing before. */
+const isSameJob = (one: RestoreItem, other: RestoreItem) =>
+  one.path === other.path &&
+  one.copiedAt === other.copiedAt &&
+  one.sizeBytes === other.sizeBytes &&
+  one.olderFiles === other.olderFiles &&
+  one.isComplete === other.isComplete;
+
+/** What came out for an item says nothing any more once its files go to another folder or come from another copy. */
+export function forgetChanged(results: RestoreResults, before: RestoreItem[], after: RestoreItem[]): RestoreResults {
+  const known = new Map(before.map((item) => [item.id, item]));
+  const isKnown = (item: RestoreItem) => known.has(item.id) && isSameJob(known.get(item.id)!, item);
+  const unchanged = new Set(after.filter(isKnown).map((item) => item.id));
+  return new Map([...results].filter(([id]) => unchanged.has(id)));
 }
 
 /** Items that are not completely in the copy, or not at all. */

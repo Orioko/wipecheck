@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addResults, canPutBack, countLacking, forgetMoved, keepFiles, stateOf } from '../src/lib/restore.ts';
+import { addResults, canPutBack, countLacking, forgetChanged, keepFiles, stateOf } from '../src/lib/restore.ts';
 import { describeRestore } from '../src/lib/restoreProgress.ts';
 import type { RestoreItem, RestoreReport, RestoreSummary } from '../src/types.ts';
 
@@ -17,6 +17,7 @@ const sample = (changes: Partial<RestoreItem> = {}): RestoreItem => ({
   obstacle: null,
   openApp: null,
   isComplete: true,
+  isEncrypted: false,
   olderFiles: 0,
   ...changes,
 });
@@ -36,6 +37,7 @@ const sampleReport = (items: RestoreItem[], changes: Partial<RestoreReport> = {}
     createdAt: '2026-12-20T10:00:00',
     itemCount: items.length,
     isFromOtherWindows: true,
+    password: 'nothing',
   },
   items,
   drives: [],
@@ -44,6 +46,7 @@ const sampleReport = (items: RestoreItem[], changes: Partial<RestoreReport> = {}
   hasProgramList: false,
   programs: null,
   hasChecksums: true,
+  lockedCopies: 0,
   ...changes,
 });
 const finished = { status: 'finished' } as const;
@@ -94,9 +97,17 @@ test('a failure is not hidden by the answer about other files', () => {
 test('a new folder for a drive makes its items wait again', () => {
   const other = sample({ id: 'other' });
   const results = addResults(nothing, summary({ returned: ['notes', 'other'] }));
-  const known = forgetMoved(results, [item, other], [sample({ path: 'E:\\Notes' }), other]);
+  const known = forgetChanged(results, [item, other], [sample({ path: 'E:\\Notes' }), other]);
   assert.equal(stateOf(item, known), 'ready');
   assert.equal(stateOf(other, known), 'returned');
+});
+
+test('an item is not called returned when a copy that was unlocked later has a newer version', () => {
+  const results = addResults(nothing, summary({ returned: ['notes'] }));
+  const newer = sample({ copiedAt: '2027-01-01T10:00:00' });
+  assert.equal(stateOf(newer, forgetChanged(results, [item], [newer])), 'ready');
+  const filled = sample({ olderFiles: 1 });
+  assert.equal(stateOf(filled, forgetChanged(results, [item], [filled])), 'ready');
 });
 
 test('everything that the copy lacks is counted', () => {
@@ -116,6 +127,7 @@ test('the return is called complete only when nothing at all is left', () => {
   assert.equal(describe(['notes', 'other']), 'complete');
   assert.equal(describe(['notes']), 'stopped');
   assert.equal(describe(['notes'], ['other']), 'ticked');
+  assert.equal(describe(['notes', 'other'], [], { ...report, lockedCopies: 1 }), 'ticked');
   assert.equal(describe(['notes', 'other'], [], { ...report, absent: [item.title] }), 'emptied');
   assert.equal(describe(['notes', 'other'], [], sampleReport([item, sample({ id: 'other', isComplete: false })])), 'emptied');
   assert.equal(describe(['notes'], [], sampleReport([item, sample({ id: 'other', obstacle: { key: 'driveNotOpen' } })])), 'waiting');

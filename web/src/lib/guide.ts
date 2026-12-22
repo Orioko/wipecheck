@@ -23,6 +23,9 @@ const linkTo = (place: string) => `./${place.split('\\').map(encodeURIComponent)
 const tag = (name: string, text: string, className = '') =>
   `<${name}${className && ` class="${className}"`}>${escapeHtml(text)}</${name}>`;
 
+/** An example for one file. The result does not go to the drive with the copy, where anybody could read it. */
+const OPEN_BY_HAND = 'age -d -i wipecheck-key.age -o "$HOME\\notes.txt" "files\\Documents\\notes.txt.age"';
+
 export interface CopyOrder {
   items: ReportItem[];
   /** What would be lost as well, but no copy can hold it. */
@@ -50,6 +53,14 @@ export function composeGuide({ items, byHand }: CopyOrder, summary: BackupSummar
     return `<section>${heading}<ul>${group.map(showItem).join('')}</ul></section>`;
   }
 
+  function showSecrecy(): string {
+    if (summary.isEncrypted) {
+      const command = `<pre>${tag('code', OPEN_BY_HAND)}</pre>`;
+      return `<div class="warning">${tag('p', t('guide.encrypted'))}${tag('p', t('guide.encryptedByHand'))}${command}</div>`;
+    }
+    return copied.some((item) => item.sensitive) ? tag('p', t('guide.private'), 'warning') : '';
+  }
+
   function showMissing(): string {
     const list = byHand.map(({ title, reason }) => `<li>${tag('b', say(title))}${tag('small', say(reason))}</li>`);
     const heading = tag('h2', t('guide.missingTitle')) + tag('p', t('guide.missing'));
@@ -69,7 +80,7 @@ ${tag('h1', t('guide.open'))}
 ${tag('p', t('guide.saved', { date: formatDate(new Date()) }))}
 ${tag('p', t('guide.auto', { button: t('plan.restore') }), 'quick')}
 ${tag('p', t('guide.about'))}
-${copied.some((item) => item.sensitive) ? tag('p', t('guide.private'), 'warning') : ''}
+${showSecrecy()}
 ${showMissing()}
 ${groupByCategory(copied).map(showGroup).join('\n')}
 </body>

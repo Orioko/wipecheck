@@ -2,7 +2,7 @@ import { ArrowDown, Plus, TriangleAlert } from 'lucide-react';
 import type { BackupState } from '../../hooks/useBackup.ts';
 import type { InterfaceKey } from '../../i18n/locales.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
-import type { Copy } from '../../lib/copy.ts';
+import { findSecrecy, type Copy } from '../../lib/copy.ts';
 import { showPart } from '../../lib/motion.ts';
 import type { Part } from '../../lib/reportProgress.ts';
 import type { BackupSummary, ReportItem } from '../../types.ts';
@@ -38,6 +38,7 @@ export function CopyResult({ state, copy, nextParts, leftOut, onAdd, areNamesHid
     );
   }
   const { summary } = state;
+  const secrecy = findSecrecy(copy.folders);
   const title = titleOf(summary);
   const [nextPart] = nextParts;
   const stepsLeft = nextParts.reduce((sum, { left }) => sum + left, 0);
@@ -47,6 +48,7 @@ export function CopyResult({ state, copy, nextParts, leftOut, onAdd, areNamesHid
         <IconTile icon={TriangleAlert} tone="caution" isDone={title === 'backup.done' && leftOut.length === 0} />
         <div className="dock__text">
           <p className="dock__title">{t(title, { items: t('backup.items', { count: copy.saved.size }) })}</p>
+          {secrecy !== 'open' && <p>{t(secrecy === 'partly' ? 'backup.partlyEncrypted' : 'backup.encrypted')}</p>}
           {leftOut.length > 0 && (
             <button
               className="button button--link folders__guide"
@@ -57,6 +59,7 @@ export function CopyResult({ state, copy, nextParts, leftOut, onAdd, areNamesHid
               {t('backup.addLeftOut', { count: leftOut.length })}
             </button>
           )}
+          {copy.folders.length > 1 && <p>{t('backup.keepAll')}</p>}
           <CopyFolders folders={copy.folders} areNamesHidden={areNamesHidden} />
         </div>
         {nextPart && (

@@ -62,6 +62,12 @@
   align-items: center;
 }
 
+.folder__lock {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: none;
+}
+
 .folder .button {
   flex: none;
 }

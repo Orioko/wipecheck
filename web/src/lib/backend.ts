@@ -37,6 +37,14 @@ export const runScan = (onProgress: (progress: ScanProgress) => void) =>
 export const runBackup = (ids: string[], destination: string, onProgress: (progress: BackupProgress) => void) =>
   invokeWithProgress<BackupSummary, BackupProgress>('backup', { ids, destination }, onProgress);
 
+/** The same letter can be typed in two ways, and a password must not depend on that. */
+const toPassword = (text: string) => text.normalize('NFC');
+
+/** The next copies open only with this password. With `null` they are not encrypted. */
+export const setPassword = (password: string | null) =>
+  invoke<void>('set_password', { password: password && toPassword(password) });
+export const hasPassword = () => invoke<boolean>('has_password');
+
 export const stopScan = () => invoke<void>('stop_scan');
 /** Stops a backup or a restore. */
 export const stopCopying = () => invoke<void>('stop_copying');
@@ -70,10 +78,17 @@ export const stopAndClose = () => invoke<void>('stop_and_close');
 export const findCopies = () => invoke<FoundCopy[]>('find_copies');
 /** Resolves to `null` if the dialog was closed. */
 export const browseCopies = () => invoke<FoundCopy[] | null>('browse_copies');
-export const openCopy = (id: string) => invoke<RestoreReport>('open_copy', { id });
+/** Without a password the encrypted copies stay locked. */
+export const openCopy = (id: string, password?: string) =>
+  invoke<RestoreReport>('open_copy', { id, password: password === undefined ? null : toPassword(password) });
+/** Opens more copies of the same PC with another password. */
+export const unlockCopies = (password: string) =>
+  invoke<RestoreReport>('unlock_copies', { password: toPassword(password) });
 export const checkCopyAgain = () => invoke<RestoreReport>('check_copy_again');
 /** Resolves to `null` if the dialog was closed. */
 export const pickDriveFolder = (drive: string) => invoke<RestoreReport | null>('pick_drive_folder', { drive });
+/** Resolves to `null` if the dialog was closed. */
+export const pickItemFolder = (id: string) => invoke<RestoreReport | null>('pick_item_folder', { id });
 export const runRestore = (ids: string[], replaces: boolean, onProgress: (progress: BackupProgress) => void) =>
   invokeWithProgress<RestoreSummary, BackupProgress>('restore', { ids, replaces }, onProgress);
 /** Installs programs of the old Windows, one after another. */

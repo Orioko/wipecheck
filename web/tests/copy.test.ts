@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addSummary, NO_COPY, withoutIncomplete } from '../src/lib/copy.ts';
+import { addSummary, findSecrecy, NO_COPY, withoutIncomplete } from '../src/lib/copy.ts';
 import { listCopyTasks } from '../src/lib/copyTasks.ts';
 import type { BackupSummary } from '../src/types.ts';
 import { sampleDrive } from './samples.ts';
@@ -11,6 +11,7 @@ const summary = (changes: Partial<BackupSummary>): BackupSummary => ({
   failed: [],
   places: { documents: 'files\\Documents' },
   links: [],
+  isEncrypted: false,
   cancelled: false,
   ...changes,
 });
@@ -22,6 +23,13 @@ const link = { path: 'C:\\Users\\sam\\Documents\\photos', target: 'C:\\photos' }
 test('files of an open program do not count as saved', () => {
   const result = withoutIncomplete(summary({ saved: ['documents', 'firefox'] }), new Set(['firefox']));
   assert.deepEqual([...addSummary(NO_COPY, result, TO, true).saved], ['documents']);
+});
+
+test('a copy with one open folder is not called encrypted', () => {
+  const locked = addSummary(NO_COPY, summary({ isEncrypted: true }), TO, true);
+  assert.equal(findSecrecy(NO_COPY.folders), 'open');
+  assert.equal(findSecrecy(locked.folders), 'encrypted');
+  assert.equal(findSecrecy(addSummary(locked, summary({ folder: 'D:\\second' }), TO, true).folders), 'partly');
 });
 
 test('several attempts make one copy, also when one of them saved no item completely', () => {
@@ -36,7 +44,7 @@ test('several attempts make one copy, also when one of them saved no item comple
 test('a copy on a disk inside the old PC has to be taken out', () => {
   const copy = addSummary(NO_COPY, summary({}), TO, true);
   const kinds = (scenario: 'reinstall' | 'newPc', destination = 'D:\\copy') =>
-    listCopyTasks({ ...copy, folders: [{ path: 'any', destination, hasGuide: true }] }, [inside, stick], scenario).map(({ id }) => id);
+    listCopyTasks({ ...copy, folders: [{ path: 'any', destination, hasGuide: true, isEncrypted: false }] }, [inside, stick], scenario).map(({ id }) => id);
   assert.deepEqual(kinds('newPc'), ['take D: any']);
   assert.deepEqual(kinds('newPc', 'F:\\copy'), []);
   assert.deepEqual(kinds('reinstall'), []);

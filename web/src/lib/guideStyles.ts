@@ -14,6 +14,8 @@ li small { display: block; color: var(--muted); font-size: 0.85rem; overflow-wra
 li code { font-size: 1em; user-select: all; }
 li strong { margin-left: 0.5rem; color: light-dark(#a14400, #ffb27a); font-size: 0.85rem; }
 .warning { padding: 0.9rem 1.1rem; border-radius: 0.75rem; background: light-dark(#fff1dc, #40301a); }
+.warning p { margin: 0 0 0.6rem; }
+pre { margin: 0; overflow-x: auto; }
 @media print {
   body { max-width: none; padding: 0; font-size: 0.85rem; }
   li { break-inside: avoid; }

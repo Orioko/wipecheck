@@ -9,7 +9,7 @@ import { DestinationDialog } from './DestinationDialog.tsx';
 
 /** Stays at the bottom of the window: what to copy, how it goes, and what came out of it. */
 export function CopyDock({ state, session }: { state: ReportState; session: Session }) {
-  const { places, pending, inUse, openApps, destination, backup, progress, selection, isBusy } = state;
+  const { places, pending, inUse, openApps, destination, password, backup, progress, selection, isBusy } = state;
   const { scenario, areNamesHidden, setFolder } = session;
   const { t, say } = useTranslation();
   const { status } = backup.state;
@@ -60,6 +60,8 @@ export function CopyDock({ state, session }: { state: ReportState; session: Sess
             openApps={openApps}
             scenario={scenario}
             destination={destination}
+            password={password}
+            folders={backup.copy.folders}
             areNamesHidden={areNamesHidden}
             isRepeated={status === 'finished'}
             isBusy={isBusy}

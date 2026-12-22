@@ -33,7 +33,7 @@ export function InstallBar({ programs, chosen, install, restore }: InstallBarPro
         {chosen.length > 0 && <p>{t('programs.agree')}</p>}
       </div>
       {chosen.length > 0 && (
-        <button className="button" type="button" disabled={restore.isBusy} onClick={start}>
+        <button className="button button--soft" type="button" disabled={restore.isBusy} onClick={start}>
           {t('programs.start', { count: chosen.length })}
         </button>
       )}

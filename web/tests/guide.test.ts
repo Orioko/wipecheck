@@ -12,6 +12,7 @@ const summary: BackupSummary = {
   failed: [],
   places: { keys: 'secrets\\SSH keys (1a2b3c)', notes: 'files\\50% & more #1 (4d5e6f)' },
   links: [],
+  isEncrypted: false,
   cancelled: false,
 };
 const items = [
@@ -43,9 +44,16 @@ test('keys that are not encrypted get a warning only when there are any', () => 
   assert.ok(!composeGuide({ items: [notes!], byHand: [] }, summary, createTranslator('en')).includes('not encrypted'));
 });
 
+test('a copy with a password explains how to open it and is not called open', () => {
+  const page = composeGuide({ items, byHand: [] }, { ...summary, isEncrypted: true }, createTranslator('en'));
+  assert.ok(page.includes('age -d -i wipecheck-key.age'));
+  assert.ok(!page.includes('not encrypted'));
+  assert.ok(page.includes('-o &quot;$HOME'), 'an opened file must not stay on the drive with the copy');
+});
+
 test('the page speaks every language', () => {
-  for (const language of LANGUAGES) {
-    const page = composeGuide({ items, byHand: [] }, summary, createTranslator(language));
+  for (const [language, isEncrypted] of LANGUAGES.flatMap((name) => [[name, false] as const, [name, true] as const])) {
+    const page = composeGuide({ items, byHand: [] }, { ...summary, isEncrypted }, createTranslator(language));
     assert.ok(page.includes(`<html lang="${language}">`));
     assert.ok(page.includes(LOCALES[language].interface['guide.secrets']), language);
     assert.ok(!/\{\w+\}/.test(page.replace(/<style>.*<\/style>/s, '')), language);

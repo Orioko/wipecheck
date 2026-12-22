@@ -14,8 +14,14 @@ interface CopyFoldersProps {
 export function CopyFolders({ folders, areNamesHidden, withGuide }: CopyFoldersProps) {
   return (
     <ul className="folders">
-      {folders.map(({ path, hasGuide }) => (
-        <FolderRow key={path} path={path} areNamesHidden={areNamesHidden} onOpen={() => openBackup(path)}>
+      {folders.map(({ path, hasGuide, isEncrypted }) => (
+        <FolderRow
+          key={path}
+          path={path}
+          isEncrypted={isEncrypted}
+          areNamesHidden={areNamesHidden}
+          onOpen={() => openBackup(path)}
+        >
           {withGuide && hasGuide && <GuideButton folder={path} />}
         </FolderRow>
       ))}

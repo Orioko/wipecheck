@@ -1,4 +1,4 @@
-import { FolderOpen, Lock } from 'lucide-react';
+import { FolderInput, FolderOpen, ShieldAlert } from 'lucide-react';
 import { useId, useRef } from 'react';
 import { useAction } from '../../hooks/useAction.ts';
 import type { Restore } from '../../hooks/useRestore.ts';
@@ -31,13 +31,14 @@ interface RestoreRowProps {
 
 export function RestoreRow({ item, restore, areNamesHidden }: RestoreRowProps) {
   const { t, say, formatBytes, formatDate } = useTranslation();
-  const { report, results } = restore;
+  const { report, results, isBusy, moveItem } = restore;
   const row = useRef<HTMLLIElement>(null);
   const titleId = useId();
   const title = say(item.title, areNamesHidden && item.titleIsPrivate);
   const state = stateOf(item, results);
   const isDone = isSettled(state);
   const showing = useAction(() => (isDone ? showRestored(item.id) : showSaved(item.id)));
+  const moving = useAction(() => moveItem(item.id));
   const isEarlier = item.copiedAt.slice(0, DAY_LENGTH) !== report.copy.createdAt.slice(0, DAY_LENGTH);
 
   function describe(): string {
@@ -55,7 +56,7 @@ export function RestoreRow({ item, restore, areNamesHidden }: RestoreRowProps) {
         <span className="item__text">
           <span className="item__title" id={titleId}>
             {title}
-            {item.sensitive && <Lock className="item__lock" aria-label={t('item.private')} />}
+            {item.sensitive && <ShieldAlert className="item__private" aria-label={t('item.private')} />}
           </span>
           {!item.isComplete && <span className="item__caution">{t('restore.incomplete')}</span>}
           {item.olderFiles > 0 && (
@@ -70,12 +71,22 @@ export function RestoreRow({ item, restore, areNamesHidden }: RestoreRowProps) {
         </span>
       </label>
       <span className="item__size">{describe()}</span>
-      <IconButton
-        icon={FolderOpen}
-        label={t(isDone ? 'item.show' : 'restore.openSaved')}
-        about={title}
-        onClick={() => showing.run()}
-      />
+      {item.isEncrypted && !isDone ? (
+        <IconButton
+          icon={FolderInput}
+          label={t('restore.chooseFolder')}
+          about={title}
+          isDisabled={isBusy}
+          onClick={() => moving.run()}
+        />
+      ) : (
+        <IconButton
+          icon={FolderOpen}
+          label={t(isDone ? 'item.show' : 'restore.openSaved')}
+          about={title}
+          onClick={() => showing.run()}
+        />
+      )}
       {(state === 'attention' || results.get(item.id)?.failure) && (
         <RowAttention
           item={item}
@@ -85,7 +96,7 @@ export function RestoreRow({ item, restore, areNamesHidden }: RestoreRowProps) {
           onDecide={() => row.current?.focus()}
         />
       )}
-      <ErrorNote error={showing.error} isHidden={areNamesHidden} />
+      <ErrorNote error={showing.error ?? moving.error} isHidden={areNamesHidden} />
     </li>
   );
 }

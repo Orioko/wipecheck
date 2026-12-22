@@ -7,6 +7,7 @@ import { totalBytes } from '../lib/totalBytes.ts';
 import type { ReportItem, ScanReport } from '../types.ts';
 import type { Backup } from './useBackup.ts';
 import { useDestination } from './useDestination.ts';
+import { usePassword } from './usePassword.ts';
 import type { Session } from './useSession.ts';
 
 /** The list of programs weighs nothing and helps after both plans. */
@@ -20,6 +21,7 @@ export function useReport(report: ScanReport, session: Session, backup: Backup) 
   const { scenario, doneTasks, ticks, tick, folder } = session;
   const { saved } = backup.copy;
   const [isTaskRunning, setIsTaskRunning] = useState(false);
+  const password = usePassword();
 
   const places = useMemo(() => sortIntoPlaces(report.items, scenario, report.systemDrive), [report, scenario]);
   const foundTasks = useMemo(() => listTasks(places), [places]);
@@ -45,6 +47,7 @@ export function useReport(report: ScanReport, session: Session, backup: Backup) 
     pending,
     backup,
     destination,
+    password,
     progress: measureProgress(places, tasks, saved, doneTasks.ids),
     selection: { ids: ticked, toggle: tick },
     /** Copied without the passwords, which the user has to export. */
@@ -58,7 +61,7 @@ export function useReport(report: ScanReport, session: Session, backup: Backup) 
     /** Files of open programs, which cannot be copied completely. */
     inUse: openItems(tasks, 'close', doneTasks.ids),
     openApps: tasks.flatMap(({ id, kind, name }) => (kind === 'close' && name && !doneTasks.ids.has(id) ? [name] : [])),
-    isBusy: backup.isBusy || isTaskRunning,
+    isBusy: backup.isBusy || isTaskRunning || password.isChanging,
     setIsTaskRunning,
   };
 }

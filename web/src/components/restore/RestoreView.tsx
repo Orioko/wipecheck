@@ -11,6 +11,7 @@ import { ProgramsCard } from '../programs/ProgramsCard.tsx';
 import { CloseQuestion } from '../report/CloseQuestion.tsx';
 import { Section } from '../ui/Section.tsx';
 import { AbsentCard } from './AbsentCard.tsx';
+import { LockedCard } from './LockedCard.tsx';
 import { MovedDriveCard } from './MovedDriveCard.tsx';
 import { NoChecksumsCard } from './NoChecksumsCard.tsx';
 import { ReplacedCard } from './ReplacedCard.tsx';
@@ -40,6 +41,7 @@ export function RestoreView({ opened, session, onLeave }: RestoreViewProps) {
       <main className="report">
         <RestoreSummary restore={restore} areNamesHidden={areNamesHidden} />
         <Section title={t('restore.listTitle')} note={hasMore ? t('restore.listNote') : undefined}>
+          {report.lockedCopies > 0 && <LockedCard restore={restore} areNamesHidden={areNamesHidden} />}
           {!report.hasChecksums && <NoChecksumsCard />}
           {report.programs && <ProgramsCard report={report.programs} install={install} restore={restore} />}
           {report.hasProgramList && !report.programs && <NamesCard />}

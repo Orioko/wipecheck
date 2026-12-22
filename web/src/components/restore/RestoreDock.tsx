@@ -13,7 +13,7 @@ import { SUMMARY } from './RestoreSummary.tsx';
 /** Stays at the bottom of the window until there is nothing left to put back. */
 export function RestoreDock({ restore, areNamesHidden }: { restore: Restore; areNamesHidden: boolean }) {
   const { t, say, formatBytes, formatList } = useTranslation();
-  const { report, results, run, pending, isBusy } = restore;
+  const { report, results, run, pending, isBusy, isInstalling } = restore;
   const isMoving = run.status === 'copying' || run.status === 'stopping';
   const openApps = [...new Set(pending.flatMap((item) => item.openApp ?? []))];
   const checking = useAction(restore.checkAgain);
@@ -57,6 +57,7 @@ export function RestoreDock({ restore, areNamesHidden }: { restore: Restore; are
             <div className="dock__text">
               <p className="dock__title">{describePending()}</p>
               {run.status === 'finished' && run.isStopped && <p role="status">{t('restore.stopped')}</p>}
+              {isInstalling && <p>{t('restore.afterInstall')}</p>}
               {openApps.length > 0 && (
                 <p className="dock__caution">
                   {t('restore.closeFirst', { names: formatList(openApps) })}

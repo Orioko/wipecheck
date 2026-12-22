@@ -94,8 +94,13 @@ export interface BackupSummary {
   /** Where the files of every item are inside the folder. */
   places: Record<string, string>;
   links: SkippedLink[];
+  /** The files open only with a password. */
+  isEncrypted: boolean;
   cancelled: boolean;
 }
+
+/** What of a copy cannot be read without a password. */
+export type PasswordNeed = 'nothing' | 'some' | 'all';
 
 /** A copy to choose from. Times are local and have no zone. */
 export interface FoundCopy {
@@ -107,6 +112,7 @@ export interface FoundCopy {
   itemCount: number;
   /** Windows was installed again after this copy, or it is a copy of another PC. */
   isFromOtherWindows: boolean;
+  password: PasswordNeed;
 }
 
 export interface RestoreItem {
@@ -125,6 +131,8 @@ export interface RestoreItem {
   openApp: string | null;
   /** Everything of it is in the copies. */
   isComplete: boolean;
+  /** Other programs cannot open its files in the copy. */
+  isEncrypted: boolean;
   /** How many files come from an earlier copy, because the last one lacks them. */
   olderFiles: number;
 }
@@ -173,6 +181,8 @@ export interface RestoreReport {
   programs: ProgramsReport | null;
   /** The copy can tell of every file whether it is still intact. */
   hasChecksums: boolean;
+  /** Copies that need another password. What is in them is not in this report. */
+  lockedCopies: number;
 }
 
 /** Files that are on this PC and are not the same as in the copy. */

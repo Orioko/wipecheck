@@ -8,7 +8,7 @@ import { canPutBack, countLacking, isSettled, stateOf, type RestoreResults } fro
  * - `working`: files are on their way.
  * - `waiting`: some items need the user.
  * - `stopped`: some items are left, and the common button puts them back.
- * - `ticked`: everything that was ticked is back, and there is more in the copy.
+ * - `ticked`: everything that was ticked is back, and there is more in the copy or in one that is still locked.
  * - `settled`: the rest is back, and the user has kept some files of the PC.
  * - `emptied`: everything that the copy has is back, but it does not have everything.
  * - `complete`: everything is back.
@@ -45,7 +45,7 @@ export function describeRestore({ report, results, unticked, run }: Known): Rest
     if (results.size === 0) return 'asking';
     if (waitingIn) return 'waiting';
     if (done < wanted.length) return 'stopped';
-    if (report.items.some((item) => canPutBack(item, results))) return 'ticked';
+    if (report.lockedCopies > 0 || report.items.some((item) => canPutBack(item, results))) return 'ticked';
     if (kept > 0) return 'settled';
     return lacking > 0 ? 'emptied' : 'complete';
   }

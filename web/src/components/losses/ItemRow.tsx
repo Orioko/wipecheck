@@ -1,4 +1,4 @@
-import { FolderOpen, Lock } from 'lucide-react';
+import { FolderOpen, ShieldAlert } from 'lucide-react';
 import { useId } from 'react';
 import { useAction } from '../../hooks/useAction.ts';
 import type { MessageKey } from '../../i18n/locales.ts';
@@ -53,7 +53,7 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
         <span className="item__text">
           <span className="item__title" id={titleId}>
             {title}
-            {item.sensitive && <Lock className="item__lock" aria-label={t('item.private')} />}
+            {item.sensitive && <ShieldAlert className="item__private" aria-label={t('item.private')} />}
           </span>
           {!isReasonKnown && <span>{say(item.reason, areNamesHidden)}</span>}
           {item.detail && !needsTrust && <span className="item__detail">{say(item.detail, areNamesHidden)}</span>}
