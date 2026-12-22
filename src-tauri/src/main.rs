@@ -1,19 +1,37 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod drives;
 mod folders;
+mod run;
+mod settings;
 mod state;
 mod system;
+
+use tauri::{App, Manager};
+
+fn apply_settings(app: &App) -> tauri::Result<()> {
+    let settings = settings::read_settings(app.handle());
+    if let Some(window) = app.get_webview_window("main") {
+        window.set_theme(settings.theme.to_window_theme())?;
+    }
+    app.state::<state::AppState>().set_settings(settings);
+    Ok(())
+}
 
 fn main() {
     tauri::Builder::default()
         .manage(state::AppState::default())
+        .setup(|app| Ok(apply_settings(app)?))
         .invoke_handler(tauri::generate_handler![
             commands::scan,
             commands::backup,
             commands::stop_backup,
+            drives::list_drives,
             folders::pick_folder,
             folders::open_backup,
+            settings::load_settings,
+            settings::save_settings,
         ])
         .run(tauri::generate_context!())
         .expect("Wipecheck could not start");

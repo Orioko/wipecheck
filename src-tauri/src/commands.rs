@@ -1,30 +1,26 @@
-use std::path::PathBuf;
-use std::sync::PoisonError;
+use std::path::Path;
 use std::sync::atomic::Ordering;
 
-use tauri::async_runtime::spawn_blocking;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
-use wipecheck_core::Finding;
-use wipecheck_core::backup::create_backup;
+use wipecheck_core::backup::{check_drive, create_backup};
 use wipecheck_core::model::{BackupProgress, BackupSummary, Progress, ScanReport};
+use wipecheck_core::{Finding, Message, SkippedFolders};
 
+use crate::run::run;
 use crate::state::AppState;
-use crate::system::load_system;
-
-async fn run<T: Send + 'static>(work: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
-    spawn_blocking(work).await.map_err(|error| error.to_string())?
-}
+use crate::system::{load_system, place_copy};
 
 #[tauri::command]
-pub async fn scan(app: AppHandle, on_progress: Channel<Progress>) -> Result<ScanReport, String> {
+pub async fn scan(app: AppHandle, on_progress: Channel<Progress>) -> Result<ScanReport, Message> {
     run(move || {
         let state = app.state::<AppState>();
-        let mut findings = state.lock()?;
-        let result = wipecheck_core::scan(&load_system()?, &|progress| {
+        let _guard = state.start_long_work()?;
+        let skipped = SkippedFolders::new(state.settings().skipped_folders);
+        let result = wipecheck_core::scan(&load_system()?, &skipped, &|progress| {
             let _ = on_progress.send(progress);
         });
-        *findings = result.findings;
+        state.set_scan(&result);
         Ok(result.report)
     })
     .await
@@ -36,20 +32,22 @@ pub async fn backup(
     ids: Vec<String>,
     destination: String,
     on_progress: Channel<BackupProgress>,
-) -> Result<BackupSummary, String> {
+) -> Result<BackupSummary, Message> {
     run(move || {
         let state = app.state::<AppState>();
-        let findings = state.lock()?;
+        let _guard = state.start_long_work()?;
+        check_drive(Path::new(&destination), &state.system_drive())?;
+        let findings = state.findings();
         let is_selected = |finding: &&Finding| finding.copy.is_some() && ids.contains(&finding.item.id);
         let selected: Vec<_> = findings.iter().filter(is_selected).collect();
         if selected.is_empty() {
-            return Err("Nothing is selected. Run the scan again.".to_owned());
+            return Err(Message::NothingSelected);
         }
         state.is_backup_cancelled.store(false, Ordering::Relaxed);
-        let summary = create_backup(&selected, &destination, &state.is_backup_cancelled, &|progress| {
+        let summary = create_backup(&selected, &place_copy(destination), &state.is_backup_cancelled, &|progress| {
             let _ = on_progress.send(progress);
         })?;
-        *state.last_backup.lock().unwrap_or_else(PoisonError::into_inner) = Some(PathBuf::from(&summary.folder));
+        state.add_backup(&summary);
         Ok(summary)
     })
     .await

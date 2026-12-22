@@ -1,23 +1,64 @@
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Mutex, MutexGuard, TryLockError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 
-use wipecheck_core::Finding;
+use wipecheck_core::model::BackupSummary;
+use wipecheck_core::{Finding, Message, ScanResult};
+
+use crate::settings::Settings;
+
+fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+    value.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 #[derive(Default)]
 pub struct AppState {
-    /// Holding the findings also means that a scan or a copy is running.
-    findings: Mutex<Vec<Finding>>,
+    /// Held while a scan or a copy runs, because only one of them can run at a time.
+    long_work: Mutex<()>,
+    findings: Mutex<Arc<Vec<Finding>>>,
+    system_drive: Mutex<String>,
     pub is_backup_cancelled: AtomicBool,
-    pub last_backup: Mutex<Option<PathBuf>>,
+    backups: Mutex<Vec<PathBuf>>,
+    settings: Mutex<Settings>,
 }
 
 impl AppState {
-    pub fn lock(&self) -> Result<MutexGuard<'_, Vec<Finding>>, String> {
-        match self.findings.try_lock() {
-            Ok(findings) => Ok(findings),
+    pub fn start_long_work(&self) -> Result<MutexGuard<'_, ()>, Message> {
+        match self.long_work.try_lock() {
+            Ok(guard) => Ok(guard),
             Err(TryLockError::Poisoned(poisoned)) => Ok(poisoned.into_inner()),
-            Err(TryLockError::WouldBlock) => Err("Another scan or copy is still running".to_owned()),
+            Err(TryLockError::WouldBlock) => Err(Message::StillRunning),
         }
+    }
+
+    pub fn findings(&self) -> Arc<Vec<Finding>> {
+        lock(&self.findings).clone()
+    }
+
+    pub fn system_drive(&self) -> String {
+        lock(&self.system_drive).clone()
+    }
+
+    pub fn set_scan(&self, scan: &ScanResult) {
+        *lock(&self.findings) = Arc::new(scan.findings.clone());
+        lock(&self.system_drive).clone_from(&scan.report.system_drive);
+    }
+
+    /// Finds a copy that this run of the program has made, so no other folder can be opened.
+    pub fn find_backup(&self, folder: &str) -> Result<PathBuf, Message> {
+        let is_wanted = |backup: &&PathBuf| backup.as_os_str() == folder;
+        lock(&self.backups).iter().find(is_wanted).cloned().ok_or(Message::NoCopyYet)
+    }
+
+    pub fn add_backup(&self, summary: &BackupSummary) {
+        lock(&self.backups).push(PathBuf::from(&summary.folder));
+    }
+
+    pub fn settings(&self) -> Settings {
+        lock(&self.settings).clone()
+    }
+
+    pub fn set_settings(&self, settings: Settings) {
+        *lock(&self.settings) = settings;
     }
 }
