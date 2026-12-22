@@ -4,8 +4,9 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::files::copy::CopyOutcome;
 use crate::message::Message;
-use crate::model::{FailedFile, ReportItem};
+use crate::model::{FailedFile, ReportItem, SkippedLink};
 
 const FILE_NAME: &str = "manifest.json";
 const FORBIDDEN_CHARACTERS: [char; 9] = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
@@ -25,6 +26,7 @@ struct Entry {
     saved_in: PathBuf,
     complete: bool,
     not_copied: Vec<NotCopied>,
+    links_not_followed: Vec<SkippedLink>,
 }
 
 /// Lists every item from the start, so an interrupted copy still shows what is complete.
@@ -46,6 +48,7 @@ impl Manifest {
             saved_in: folder_for(item),
             complete: false,
             not_copied: Vec::new(),
+            links_not_followed: Vec::new(),
         };
         let manifest = Self { folder: folder.to_owned(), entries: items.map(to_entry).collect() };
         manifest.save()?;
@@ -56,11 +59,12 @@ impl Manifest {
         self.folder.join(&self.entries[index].saved_in)
     }
 
-    pub fn finish(&mut self, index: usize, failed: Vec<FailedFile>) -> Result<(), Message> {
+    pub fn finish(&mut self, index: usize, outcome: CopyOutcome) -> Result<(), Message> {
         let entry = &mut self.entries[index];
-        entry.complete = failed.is_empty();
+        entry.complete = outcome.failed.is_empty();
         let to_text = |file: FailedFile| NotCopied { path: file.path, error: file.error.to_string() };
-        entry.not_copied = failed.into_iter().map(to_text).collect();
+        entry.not_copied = outcome.failed.into_iter().map(to_text).collect();
+        entry.links_not_followed = outcome.links;
         self.save()
     }
 

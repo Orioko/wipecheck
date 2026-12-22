@@ -90,6 +90,32 @@ fn the_drive_with_windows_is_refused_in_any_spelling() {
 }
 
 #[test]
+fn links_to_other_folders_are_reported_because_their_content_is_not_copied() {
+    let root = TempDir::new().unwrap();
+    let system = create_sandbox(root.path()).unwrap();
+    let desktop_folder = system.home.join("Desktop");
+    let outside = root.path().join("outside");
+    fs::create_dir_all(&outside).unwrap();
+    fs::write(outside.join("only-here.txt"), "demo").unwrap();
+    fs::create_dir_all(desktop_folder.join("inside")).unwrap();
+    for (link, target) in [("to-outside", &outside), ("to-inside", &desktop_folder.join("inside"))] {
+        let link = desktop_folder.join(link);
+        assert!(
+            Command::new("cmd").args(["/c", "mklink", "/J"]).arg(link).arg(target).output().unwrap().status.success()
+        );
+    }
+
+    let findings = scan(&system, &SkippedFolders::default(), &|_| {}).findings;
+    let desktop = findings.iter().find(|finding| finding.item.title.to_string() == "Desktop").unwrap();
+    let destination = root.path().join("backup");
+    let summary = create_backup(&[desktop], &destination.to_string_lossy(), &NOT_CANCELLED, &|_| {}).unwrap();
+    let [link] = summary.links.as_slice() else { panic!("{:?}", summary.links) };
+    assert!(link.path.ends_with("to-outside") && link.target.ends_with("outside"));
+    let manifest = fs::read_to_string(Path::new(&summary.folder).join("manifest.json")).unwrap();
+    assert!(manifest.contains("to-outside"));
+}
+
+#[test]
 fn a_linked_file_is_saved_with_its_content() {
     let root = TempDir::new().unwrap();
     let system = create_sandbox(root.path()).unwrap();

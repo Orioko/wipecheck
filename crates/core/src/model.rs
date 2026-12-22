@@ -99,6 +99,13 @@ pub struct FailedFile {
     pub error: Message,
 }
 
+/// A link to a folder that the copy does not contain.
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct SkippedLink {
+    pub path: String,
+    pub target: String,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FailedCopy {
@@ -114,5 +121,6 @@ pub struct BackupSummary {
     /// Items that were copied completely.
     pub saved: Vec<String>,
     pub failed: Vec<FailedCopy>,
+    pub links: Vec<SkippedLink>,
     pub cancelled: bool,
 }

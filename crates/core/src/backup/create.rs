@@ -6,7 +6,7 @@ use chrono::Local;
 
 use super::destination::check_destination;
 use super::manifest::Manifest;
-use crate::files::copy::copy_paths;
+use crate::files::copy::{CopyOutcome, copy_paths};
 use crate::files::monitor::CopyMonitor;
 use crate::finding::{CopyPlan, Finding};
 use crate::message::Message;
@@ -14,15 +14,15 @@ use crate::model::{BackupProgress, BackupSummary, FailedCopy, FailedFile};
 
 const SHOWN_FILES: usize = 5;
 
-fn save_text(content: &str, target: &Path, file_name: &str) -> Vec<FailedFile> {
+fn save_text(content: &str, target: &Path, file_name: &str) -> CopyOutcome {
     let file = target.join(file_name);
     let written = fs::create_dir_all(target).and_then(|()| fs::write(&file, content));
     let failed =
         written.err().map(|error| FailedFile { path: file.to_string_lossy().into_owned(), error: error.into() });
-    failed.into_iter().collect()
+    CopyOutcome { failed: failed.into_iter().collect(), ..CopyOutcome::default() }
 }
 
-fn run_plan(plan: &CopyPlan, target: &Path, monitor: &CopyMonitor) -> Vec<FailedFile> {
+fn run_plan(plan: &CopyPlan, target: &Path, monitor: &CopyMonitor) -> CopyOutcome {
     match plan {
         CopyPlan::Paths { root, paths, exclude } => copy_paths(root, paths, exclude, target, monitor),
         CopyPlan::Text { file_name, content } => save_text(content, target, file_name),
@@ -54,6 +54,7 @@ pub fn create_backup(
     let total_bytes = planned.iter().filter_map(|(item, _)| item.size_bytes).sum();
     let mut copied_bytes = 0;
     let mut failed = Vec::new();
+    let mut links = Vec::new();
     let mut saved = Vec::new();
     for (done, (item, plan)) in planned.iter().enumerate() {
         let report = |copied_bytes| {
@@ -62,13 +63,14 @@ pub fn create_backup(
         };
         report(copied_bytes);
         let monitor = CopyMonitor::new(copied_bytes, is_cancelled, &report);
-        let not_copied = run_plan(plan, &manifest.target(done), &monitor);
+        let outcome = run_plan(plan, &manifest.target(done), &monitor);
         if monitor.is_cancelled() {
             break;
         }
         copied_bytes = monitor.copied();
-        let failure = describe_failure(&item.title, &not_copied);
-        manifest.finish(done, not_copied)?;
+        let failure = describe_failure(&item.title, &outcome.failed);
+        links.extend(outcome.links.iter().cloned());
+        manifest.finish(done, outcome)?;
         match failure {
             Some(failure) => failed.push(failure),
             None => saved.push(item.id.clone()),
@@ -78,6 +80,7 @@ pub fn create_backup(
         folder: folder.to_string_lossy().into_owned(),
         saved,
         failed,
+        links,
         cancelled: is_cancelled.load(Ordering::Relaxed),
     })
 }
