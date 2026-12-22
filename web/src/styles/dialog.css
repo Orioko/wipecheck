@@ -1,0 +1,172 @@
+.dialog {
+  width: min(38rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 3rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--page);
+  color: inherit;
+  box-shadow: var(--shadow-high);
+  opacity: 0;
+  scale: 0.96;
+  translate: 0 14px;
+  overscroll-behavior: contain;
+  transition:
+    opacity var(--fast) var(--ease-in),
+    scale var(--fast) var(--ease-in),
+    translate var(--fast) var(--ease-in),
+    display var(--normal) allow-discrete,
+    overlay var(--normal) allow-discrete;
+}
+
+.dialog[open] {
+  opacity: 1;
+  scale: 1;
+  translate: 0;
+  transition-duration: 120ms, 420ms, 420ms, 420ms, 420ms;
+  transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 14px;
+  }
+}
+
+.dialog::backdrop {
+  background: rgb(8 16 23 / 45%);
+  backdrop-filter: blur(5px);
+  opacity: 0;
+  transition:
+    opacity var(--normal),
+    display var(--normal) allow-discrete,
+    overlay var(--normal) allow-discrete;
+}
+
+.dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.dialog__body {
+  display: grid;
+  gap: 1.25rem;
+  padding: 0 1.5rem 1.5rem;
+}
+
+.dialog__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -1.5rem -0.75rem;
+  padding: 1.1rem 1rem 0.75rem 1.5rem;
+  background: var(--page);
+}
+
+.dialog__note {
+  color: var(--muted);
+}
+
+.dialog__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: end;
+}
+
+.drives {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.drive {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    translate var(--fast) var(--ease-out);
+}
+
+.drive:hover:enabled {
+  border-color: var(--accent);
+  translate: 0 -2px;
+}
+
+.drive:disabled {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+}
+
+.drive__text {
+  display: grid;
+  flex: 1;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.drive__name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  font-weight: 600;
+}
+
+.drive__tag {
+  padding: 0.1rem 0.6rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--safe) 14%, transparent);
+  color: var(--safe);
+  font-size: 0.82rem;
+}
+
+.drive__bar {
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  overflow: hidden;
+}
+
+.drive__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.drive:disabled .drive__bar span {
+  background: var(--muted);
+}
+
+.drive__note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (width < 34rem) {
+  .dialog__body {
+    padding: 0 1rem 1rem;
+  }
+
+  .dialog__header {
+    margin: 0 -1rem -0.75rem;
+    padding: 0.9rem 0.6rem 0.6rem 1rem;
+  }
+}

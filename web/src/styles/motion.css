@@ -1,0 +1,85 @@
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes pop {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+@keyframes ripple {
+  from {
+    opacity: 0.8;
+    scale: 1;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+
+::view-transition-new(.screen-in) {
+  animation: rise 480ms 140ms var(--ease-out) backwards;
+}
+
+::view-transition-old(.screen-out) {
+  animation: leave 180ms var(--ease-in) forwards;
+}
+
+::view-transition-group(.travel) {
+  z-index: 1;
+  animation-duration: 620ms;
+  animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

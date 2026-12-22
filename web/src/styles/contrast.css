@@ -1,0 +1,49 @@
+/* Contrast themes replace all backgrounds, so whatever is told by a background needs system colours. */
+@media (forced-colors: active) {
+  .checkbox:is(:checked, :indeterminate),
+  .toggle:checked {
+    border-color: Highlight;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .checkbox::after,
+  .toggle:checked::after {
+    background: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .toggle::after {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .switch__thumb,
+  .button,
+  .icon-button[aria-pressed='true'],
+  .tile {
+    border: 1px solid;
+  }
+
+  .switch__option:has(:checked) {
+    color: Highlight;
+  }
+
+  .ring__value,
+  .ring__track {
+    stroke: CanvasText;
+  }
+
+  .ring__track {
+    opacity: 0.3;
+  }
+
+  .drive__bar {
+    border: 1px solid;
+  }
+
+  .drive__bar span {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

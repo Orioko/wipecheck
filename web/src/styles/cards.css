@@ -1,0 +1,184 @@
+@property --turn {
+  syntax: '<time>';
+  inherits: true;
+  initial-value: 0ms;
+}
+
+.cards {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.cards > .card {
+  animation: rise 520ms var(--ease-out) backwards;
+}
+
+/* A card that was saved turns green after its neighbour above. */
+@supports (animation-delay: calc(sibling-index() * 1ms)) {
+  .cards > .card {
+    animation-delay: calc(min(sibling-index(), 12) * 45ms);
+  }
+
+  .cards > .card {
+    --turn: calc(min(sibling-index(), 12) * 70ms);
+  }
+}
+
+.tile {
+  --tone: var(--muted);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  color: var(--tone);
+  transition:
+    background var(--normal),
+    color var(--normal);
+}
+
+.tile--accent {
+  --tone: var(--accent);
+}
+
+.tile--risk {
+  --tone: var(--risk);
+}
+
+.tile--safe {
+  --tone: var(--safe);
+}
+
+.tile--caution {
+  --tone: var(--caution);
+}
+
+.tile .drawn-check {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.expander__header {
+  display: flex;
+  align-items: center;
+  border-radius: inherit;
+  transition: background var(--fast);
+}
+
+.expander__header:hover {
+  background: var(--panel-hover);
+}
+
+/* A long list keeps its title in sight. */
+.expander[data-open='true'] > .expander__header {
+  position: sticky;
+  top: var(--header);
+  z-index: 1;
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--panel);
+}
+
+.expander[data-open='true'] > .expander__header:hover {
+  background: var(--panel-hover);
+}
+
+.expander__header > .checkbox {
+  margin-left: 1.1rem;
+}
+
+.expander__button {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 1rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.9rem 1.1rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.expander__text {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.expander__title {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.expander__note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.expander__aside {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.expander__aside b {
+  font-size: 1.05rem;
+}
+
+.expander__aside span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.expander__arrow {
+  color: var(--muted);
+  transition: rotate 360ms var(--spring);
+}
+
+.expander[data-open='true'] .expander__arrow {
+  rotate: 180deg;
+}
+
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 320ms var(--ease-out),
+    opacity var(--normal);
+}
+
+.collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.collapse__content {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (width < 34rem) {
+  .expander__button {
+    gap: 0.75rem;
+    padding: 0.85rem 0.9rem;
+  }
+
+  .expander__header > .checkbox {
+    margin-left: 0.9rem;
+  }
+}

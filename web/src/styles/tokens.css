@@ -1,0 +1,60 @@
+:root {
+  --page: #edf1f4;
+  --panel: #ffffff;
+  --panel-hover: #f7f9fb;
+  --raised: #ffffff;
+  --ink: #13222f;
+  --muted: #566572;
+  --line: rgb(19 34 47 / 11%);
+  --control-line: #8a99a6;
+  --accent: #1d5fa8;
+  --accent-hover: #184f8c;
+  --on-accent: #ffffff;
+  --risk: #c93a20;
+  --safe: #0b7d73;
+  --caution: #966000;
+  --glow-risk: rgb(214 122 46 / 14%);
+  --glow-safe: rgb(15 148 136 / 20%);
+  --shadow: 0 1px 2px rgb(19 34 47 / 6%), 0 4px 16px rgb(19 34 47 / 5%);
+  --shadow-high: 0 2px 6px rgb(19 34 47 / 10%), 0 18px 48px rgb(19 34 47 / 20%);
+
+  /* What the sticky header and the dock take from the window. */
+  --header: 4.25rem;
+  --dock: 9rem;
+
+  --radius: 14px;
+  --radius-small: 8px;
+
+  --fast: 160ms;
+  --normal: 260ms;
+  --slow: 620ms;
+  --ease-in: cubic-bezier(0.7, 0, 1, 0.5);
+  --ease-out: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --spring: linear(0, 0.36 14%, 0.86 30%, 1.07 42%, 1.09 50%, 1.02 66%, 0.995 80%, 1);
+
+  --display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Cascadia Mono', Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0e171e;
+    --panel: #18242d;
+    --panel-hover: #1d2b35;
+    --raised: #33454f;
+    --ink: #e6edf2;
+    --muted: #9fb0bc;
+    --line: rgb(214 228 238 / 12%);
+    --control-line: #7a8c9a;
+    --accent: #7db4ee;
+    --accent-hover: #9cc6f3;
+    --on-accent: #0b1822;
+    --risk: #ff8168;
+    --safe: #3cc4b5;
+    --caution: #e5b054;
+    --glow-risk: rgb(229 128 60 / 11%);
+    --glow-safe: rgb(35 170 156 / 16%);
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 18%);
+    --shadow-high: 0 2px 6px rgb(0 0 0 / 40%), 0 18px 48px rgb(0 0 0 / 50%);
+  }
+}

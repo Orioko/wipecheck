@@ -1,0 +1,121 @@
+.ring {
+  --tone: var(--accent);
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+}
+
+.ring--small {
+  --size: 3.4rem;
+}
+
+.ring--medium {
+  --size: 9.5rem;
+}
+
+.ring--large {
+  --size: 14rem;
+}
+
+.ring--risk {
+  --tone: var(--risk);
+}
+
+.ring--safe {
+  --tone: var(--safe);
+}
+
+.ring--steps {
+  --tone: var(--risk);
+}
+
+.ring > * {
+  grid-area: 1 / 1;
+}
+
+.ring__drawing {
+  width: 100%;
+  height: 100%;
+}
+
+.ring__face {
+  fill: color-mix(in srgb, var(--panel) 65%, transparent);
+}
+
+/* Starts at the top together with the value. */
+.ring__cut {
+  stroke: white;
+  stroke-width: 7;
+  rotate: -90deg;
+  transform-origin: center;
+}
+
+.ring__track {
+  stroke: color-mix(in srgb, var(--tone) 16%, transparent);
+  stroke-width: 7;
+  transition: stroke var(--slow);
+}
+
+.ring__groove {
+  stroke: var(--line);
+  stroke-width: 0.6;
+}
+
+.ring__value {
+  stroke: var(--tone);
+  stroke-width: 7;
+  rotate: -90deg;
+  transform-origin: center;
+  transition: stroke var(--slow);
+}
+
+.ring--steps .ring__value {
+  stroke: var(--safe);
+}
+
+.ring__beam {
+  position: relative;
+  z-index: 1;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  background: conic-gradient(transparent 62%, color-mix(in srgb, var(--tone) 42%, transparent));
+  animation: turn 1.8s linear infinite;
+}
+
+.ring__center {
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  max-width: 74%;
+  text-align: center;
+}
+
+.ring--small :is(.ring__groove, .ring__beam) {
+  display: none;
+}
+
+.ring--small :is(.ring__track, .ring__value) {
+  stroke-width: 9;
+}
+
+.ring:not(.ring--small) .drawn-check {
+  width: 4.5rem;
+  height: 4.5rem;
+  color: var(--safe);
+  animation: pop 560ms var(--spring) backwards;
+}
+
+.ring:has(.drawn-check)::after {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border: 2px solid var(--safe);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ripple 1.1s var(--ease-out);
+}
