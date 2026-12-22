@@ -23,7 +23,12 @@ pub fn guard_closing(window: &Window, event: &WindowEvent) {
 /// The interface hears through the channel that the user wants to close the window during a copy.
 #[tauri::command]
 pub fn watch_closing(state: State<AppState>, on_attempt: Channel<()>) {
-    state.set_close_question(on_attempt);
+    state.set_close_question(Some(on_attempt));
+}
+
+#[tauri::command]
+pub fn unwatch_closing(state: State<AppState>) {
+    state.set_close_question(None);
 }
 
 #[tauri::command]

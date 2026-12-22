@@ -1,6 +1,7 @@
 //! The buttons next to the findings.
 
 use std::path::Path;
+use std::sync::atomic::Ordering;
 
 use arboard::Clipboard;
 use serde::Deserialize;
@@ -61,7 +62,9 @@ pub async fn export_wsl(app: AppHandle, id: String, destination: String) -> Resu
         let _guard = state.start_saving()?;
         check_drive(Path::new(&destination), &state.system_drive())?;
         let finding = state.find(&id)?;
-        let archive = actions::export_wsl(&finding, Path::new(&place_copy(destination)))?;
+        state.is_backup_cancelled.store(false, Ordering::Relaxed);
+        let folder = place_copy(destination);
+        let archive = actions::export_wsl(&finding, Path::new(&folder), &state.is_backup_cancelled)?;
         Ok(archive.to_string_lossy().into_owned())
     })
     .await
@@ -70,6 +73,11 @@ pub async fn export_wsl(app: AppHandle, id: String, destination: String) -> Resu
 #[tauri::command]
 pub fn open_docker() -> Result<(), Message> {
     actions::open_docker()
+}
+
+#[tauri::command]
+pub fn find_recovery_key() -> Result<(), Message> {
+    actions::find_recovery_key()
 }
 
 #[tauri::command]

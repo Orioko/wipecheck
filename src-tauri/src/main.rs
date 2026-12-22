@@ -1,10 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod actions;
+mod awake;
 mod closing;
 mod commands;
 mod drives;
 mod folders;
+mod guides;
 mod run;
 mod settings;
 mod state;
@@ -29,13 +31,17 @@ fn main() {
         .on_window_event(closing::guard_closing)
         .invoke_handler(tauri::generate_handler![
             commands::scan,
+            commands::stop_scan,
             commands::backup,
             commands::stop_backup,
             closing::watch_closing,
+            closing::unwatch_closing,
             closing::stop_and_close,
             drives::list_drives,
             folders::pick_folder,
             folders::open_backup,
+            guides::save_guide,
+            guides::open_guide,
             actions::show_item,
             actions::show_link,
             actions::open_browser,
@@ -43,6 +49,7 @@ fn main() {
             actions::trust_repos,
             actions::export_wsl,
             actions::open_docker,
+            actions::find_recovery_key,
             actions::open_page,
             settings::load_settings,
             settings::save_settings,

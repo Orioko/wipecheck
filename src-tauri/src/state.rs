@@ -8,15 +8,22 @@ use tauri::ipc::Channel;
 use wipecheck_core::model::{BackupSummary, SkippedLink};
 use wipecheck_core::{Finding, Message, ScanResult};
 
+use crate::awake::Awake;
 use crate::settings::Settings;
 
 fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Nothing else can start and the PC stays awake until this is dropped.
+pub struct LongWork<'a> {
+    _only_one: MutexGuard<'a, ()>,
+    _awake: Awake,
+}
+
 /// Something is being written to a copy until this is dropped.
 pub struct Saving<'a> {
-    _long_work: MutexGuard<'a, ()>,
+    _long_work: LongWork<'a>,
     is_saving: &'a AtomicBool,
 }
 
@@ -34,19 +41,22 @@ pub struct AppState {
     close_question: Mutex<Option<Channel<()>>>,
     findings: Mutex<Arc<Vec<Finding>>>,
     system_drive: Mutex<String>,
+    pub is_scan_cancelled: AtomicBool,
     pub is_backup_cancelled: AtomicBool,
     backups: Mutex<Vec<PathBuf>>,
+    guides: Mutex<Vec<PathBuf>>,
     links: Mutex<Vec<SkippedLink>>,
     settings: Mutex<Settings>,
 }
 
 impl AppState {
-    pub fn start_long_work(&self) -> Result<MutexGuard<'_, ()>, Message> {
-        match self.long_work.try_lock() {
-            Ok(guard) => Ok(guard),
-            Err(TryLockError::Poisoned(poisoned)) => Ok(poisoned.into_inner()),
-            Err(TryLockError::WouldBlock) => Err(Message::StillRunning),
-        }
+    pub fn start_long_work(&self) -> Result<LongWork<'_>, Message> {
+        let only_one = match self.long_work.try_lock() {
+            Ok(guard) => guard,
+            Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+            Err(TryLockError::WouldBlock) => return Err(Message::StillRunning),
+        };
+        Ok(LongWork { _only_one: only_one, _awake: Awake::start() })
     }
 
     pub fn start_saving(&self) -> Result<Saving<'_>, Message> {
@@ -62,8 +72,9 @@ impl AppState {
         }
     }
 
-    pub fn set_close_question(&self, channel: Channel<()>) {
-        *lock(&self.close_question) = Some(channel);
+    /// Nobody is there to answer without a channel, and then the window closes at once.
+    pub fn set_close_question(&self, channel: Option<Channel<()>>) {
+        *lock(&self.close_question) = channel;
     }
 
     /// Returns `false` if nothing can be cut short or nobody can answer.
@@ -94,6 +105,16 @@ impl AppState {
     pub fn find_backup(&self, folder: &str) -> Result<PathBuf, Message> {
         let is_wanted = |backup: &&PathBuf| backup.as_os_str() == folder;
         lock(&self.backups).iter().find(is_wanted).cloned().ok_or(Message::NoCopyYet)
+    }
+
+    /// Finds the page that explains how to put a copy back.
+    pub fn find_guide(&self, folder: &str) -> Result<PathBuf, Message> {
+        let is_wanted = |guide: &&PathBuf| guide.parent().is_some_and(|parent| parent.as_os_str() == folder);
+        lock(&self.guides).iter().find(is_wanted).cloned().ok_or(Message::NoCopyYet)
+    }
+
+    pub fn add_guide(&self, guide: PathBuf) {
+        lock(&self.guides).push(guide);
     }
 
     /// Finds the folder behind a link that a copy has left out.

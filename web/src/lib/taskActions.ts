@@ -3,7 +3,7 @@ import type { Values } from '../i18n/translator.ts';
 import {
   closeApp,
   exportWsl,
-  openBackup,
+  findRecoveryKey,
   openBrowser,
   openDocker,
   openPage,
@@ -25,8 +25,8 @@ export interface TaskOutcome {
 }
 
 type Action = (task: Task, context: TaskContext) => Promise<TaskOutcome>;
-/** Every link has a button of its own instead. */
-export type ActionKind = Exclude<TaskKind, 'links'>;
+/** Every link and every folder of a copy has a button of its own instead. */
+export type ActionKind = Exclude<TaskKind, 'links' | 'take'>;
 
 const firstId = (task: Task) => task.items[0]?.id ?? '';
 
@@ -53,6 +53,7 @@ async function saveWsl(task: Task, { destination }: TaskContext): Promise<TaskOu
 }
 
 const ACTIONS: Record<ActionKind, Action> = {
+  recoveryKey: opening(findRecoveryKey),
   passwords: openSettingsOfBrowser,
   sync: openSettingsOfBrowser,
   close: async (task) => {
@@ -70,7 +71,6 @@ const ACTIONS: Record<ActionKind, Action> = {
   cloud: showFirstItem,
   licences: opening(() => openPage('installedPrograms')),
   byHand: showFirstItem,
-  take: opening((task) => openBackup(task.folder ?? '')),
 };
 
 export const runTask = (kind: ActionKind, task: Task, context: TaskContext) => ACTIONS[kind](task, context);

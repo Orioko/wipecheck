@@ -19,14 +19,20 @@ async function invokeWithProgress<Result, Progress>(
   }
 }
 
+/** Resolves to `null` if the scan was stopped. */
 export const runScan = (onProgress: (progress: ScanProgress) => void) =>
-  invokeWithProgress<ScanReport, ScanProgress>('scan', {}, onProgress);
+  invokeWithProgress<ScanReport | null, ScanProgress>('scan', {}, onProgress);
 
 export const runBackup = (ids: string[], destination: string, onProgress: (progress: BackupProgress) => void) =>
   invokeWithProgress<BackupSummary, BackupProgress>('backup', { ids, destination }, onProgress);
 
+export const stopScan = () => invoke<void>('stop_scan');
 export const stopBackup = () => invoke<void>('stop_backup');
 export const pickFolder = () => invoke<string | null>('pick_folder');
+/** Puts a page into a copy. `title` becomes the name of the file. */
+export const saveGuide = (folder: string, title: string, page: string) =>
+  invoke<void>('save_guide', { folder, title, page });
+export const openGuide = (folder: string) => invoke<void>('open_guide', { folder });
 export const openBackup = (folder: string) => invoke<void>('open_backup', { folder });
 export const showItem = (id: string) => invoke<void>('show_item', { id });
 /** Shows the folder behind a link that a copy has left out. */
@@ -38,12 +44,14 @@ export const trustRepos = (ids: string[]) => invoke<void>('trust_repos', { ids }
 /** Resolves to the path of the archive. */
 export const exportWsl = (id: string, destination: string) => invoke<string>('export_wsl', { id, destination });
 export const openDocker = () => invoke<void>('open_docker');
+export const findRecoveryKey = () => invoke<void>('find_recovery_key');
 export const openPage = (page: 'installedPrograms' | 'gitDownload') => invoke<void>('open_page', { page });
 /** Calls back when the user wants to close the window while something is being saved. */
-export function watchClosing(onAttempt: () => void): void {
+export function watchClosing(onAttempt: () => void): () => void {
   const channel = new Channel<null>();
   channel.onmessage = onAttempt;
   void invoke('watch_closing', { onAttempt: channel });
+  return () => void invoke('unwatch_closing');
 }
 export const stopAndClose = () => invoke<void>('stop_and_close');
 export const listDrives = () => invoke<DriveChoice[]>('list_drives');
