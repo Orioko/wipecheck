@@ -39,6 +39,7 @@ pub enum Message {
     CheckGpgKeys,
     CheckEnvFiles,
     CheckKeyFiles,
+    CheckEncryption,
     CheckRepos,
     CheckHomeRepo,
     CheckObsidian,
@@ -52,6 +53,8 @@ pub enum Message {
     CheckPrograms,
     CheckPersonalFolders,
     CheckOtherFolders,
+    CheckOtherAccounts,
+    CheckEarlierCopies,
     CheckLooseFiles,
     CheckHiddenFolders,
 
@@ -70,6 +73,13 @@ pub enum Message {
     },
     KeepassDatabase,
     Certificate,
+    RecoveryKey {
+        drive: String,
+    },
+    RecoveryKeyNeeded,
+    RecoveryKeyHint {
+        name: String,
+    },
 
     // Code.
     IgnoredFilesOf {
@@ -84,6 +94,9 @@ pub enum Message {
         count: u64,
     },
     OtherBranchCommits {
+        count: u64,
+    },
+    TaggedCommits {
         count: u64,
     },
     UncommittedFiles {
@@ -147,7 +160,14 @@ pub enum Message {
     ObsidianVault,
     ObsidianSyncHint,
     FolderDenied,
+    DriveClosed,
+    OtherAccount,
+    EarlierCopy,
+    MadeByWipecheck,
     UnreadableEntries {
+        count: u64,
+    },
+    LinkedFolders {
         count: u64,
     },
 
@@ -159,6 +179,7 @@ pub enum Message {
     // Browsers and mail.
     BrowserSignedIn,
     BrowserWithoutAccount,
+    BrowserPartlyInAccount,
     MozillaSignedIn,
     MozillaWithoutAccount,
     CheckSyncHint,
@@ -261,6 +282,7 @@ pub enum Message {
     OnWindowsDrive {
         drive: String,
     },
+    LeadsToThisPc,
 
     // Why Windows refused.
     UsedByAnotherProgram,
