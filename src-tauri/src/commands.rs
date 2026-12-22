@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+use std::sync::PoisonError;
 use std::sync::atomic::Ordering;
 
 use tauri::async_runtime::spawn_blocking;
@@ -44,9 +46,11 @@ pub async fn backup(
             return Err("Nothing is selected. Run the scan again.".to_owned());
         }
         state.is_backup_cancelled.store(false, Ordering::Relaxed);
-        create_backup(&selected, &destination, &state.is_backup_cancelled, &|progress| {
+        let summary = create_backup(&selected, &destination, &state.is_backup_cancelled, &|progress| {
             let _ = on_progress.send(progress);
-        })
+        })?;
+        *state.last_backup.lock().unwrap_or_else(PoisonError::into_inner) = Some(PathBuf::from(&summary.folder));
+        Ok(summary)
     })
     .await
 }
