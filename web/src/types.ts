@@ -135,6 +135,31 @@ export interface MovedDrive {
   folder: string;
 }
 
+export interface ProgramChoice {
+  id: string;
+  name: string;
+  /** A part of Windows that programs bring along. */
+  isComponent: boolean;
+  isInstalled: boolean;
+}
+
+export interface ProgramsReport {
+  programs: ProgramChoice[];
+  /** Names of programs that winget does not know. */
+  byHand: string[];
+  hasWinget: boolean;
+}
+
+export type InstallOutcome =
+  | { state: 'installed' | 'alreadyThere' | 'needsRestart' }
+  | { state: 'failed'; message: Message };
+
+export interface InstallProgress {
+  id: string;
+  /** Nothing while the program is being installed. */
+  outcome: InstallOutcome | null;
+}
+
 export interface RestoreReport {
   copy: FoundCopy;
   items: RestoreItem[];
@@ -144,6 +169,8 @@ export interface RestoreReport {
   /** Folders with files that were replaced before the copy was opened again. */
   replaced: string[];
   hasProgramList: boolean;
+  /** Nothing if the copy has only the names of the programs. */
+  programs: ProgramsReport | null;
   /** The copy can tell of every file whether it is still intact. */
   hasChecksums: boolean;
 }

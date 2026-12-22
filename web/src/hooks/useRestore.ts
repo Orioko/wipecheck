@@ -15,14 +15,14 @@ export type RestoreRun =
 export type Restore = ReturnType<typeof useRestore>;
 
 /** Everything about one copy: what the user has ticked, how the return goes and what came out of it. */
-export function useRestore(opened: RestoreReport) {
+export function useRestore(opened: RestoreReport, isInstalling: boolean) {
   const [report, setReport] = useState(opened);
   const [run, setRun] = useState<RestoreRun>({ status: 'idle' });
   const [results, setResults] = useState<RestoreResults>(new Map());
   const [replaced, setReplaced] = useState(opened.replaced);
   const unticked = useIdSet();
   const [isLooking, setIsLooking] = useState(false);
-  const isBusy = run.status === 'copying' || run.status === 'stopping' || isLooking;
+  const isBusy = run.status === 'copying' || run.status === 'stopping' || isLooking || isInstalling;
   const pending = report.items.filter((item) => !unticked.ids.has(item.id) && canPutBack(item, results));
 
   async function putBack(ids: string[], replaces: boolean): Promise<void> {

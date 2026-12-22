@@ -18,6 +18,7 @@ use crate::system::place_copy;
 pub enum Page {
     InstalledPrograms,
     GitDownload,
+    AppInstaller,
 }
 
 #[tauri::command]
@@ -85,5 +86,6 @@ pub fn open_page(page: Page) -> Result<(), Message> {
     actions::open_page(match page {
         Page::InstalledPrograms => "ms-settings:appsfeatures",
         Page::GitDownload => "https://git-scm.com/downloads/win",
+        Page::AppInstaller => "ms-windows-store://pdp/?ProductId=9NBLGGH4NNS1",
     })
 }

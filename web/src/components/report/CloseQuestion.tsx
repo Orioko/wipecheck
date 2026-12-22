@@ -7,7 +7,7 @@ import { ErrorNote } from '../ui/ErrorNote.tsx';
 
 interface CloseQuestionProps {
   /** What would be cut short. */
-  work: 'backup' | 'restore';
+  work: 'backup' | 'restore' | 'install';
   isOpen: boolean;
   onStay: () => void;
 }
@@ -15,6 +15,7 @@ interface CloseQuestionProps {
 const TEXTS = {
   backup: { title: 'closing.title', text: 'closing.text', stay: 'closing.stay' },
   restore: { title: 'closing.restoreTitle', text: 'closing.restoreText', stay: 'closing.restoreStay' },
+  install: { title: 'closing.installTitle', text: 'closing.installText', stay: 'closing.installStay' },
 } as const;
 
 export function CloseQuestion({ work, isOpen, onStay }: CloseQuestionProps) {

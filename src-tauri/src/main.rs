@@ -7,6 +7,7 @@ mod commands;
 mod drives;
 mod folders;
 mod guides;
+mod programs;
 mod restore;
 mod restoring;
 mod run;
@@ -50,6 +51,7 @@ fn main() {
             restore::open_copy_folder,
             restore::open_replaced,
             restore::open_program_list,
+            programs::install_programs,
             drives::list_drives,
             folders::pick_folder,
             folders::open_backup,

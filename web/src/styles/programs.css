@@ -1,0 +1,105 @@
+.install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.9rem 1.1rem;
+  animation: appear 380ms var(--ease-out);
+}
+
+/* The list or the end of the card follows. */
+.expander__header + .install {
+  border-top: 1px solid var(--line);
+}
+
+.expander[data-open='true'] > .install {
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.items > ul + .item {
+  border-top: 1px solid var(--line);
+}
+
+.install--running {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.install > .notice {
+  grid-column: 1 / -1;
+}
+
+.install__text {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.install__title {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.install__restart {
+  color: var(--caution);
+}
+
+.install__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.by-hand {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.35rem 1.1rem 1.1rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  font-size: 0.93rem;
+}
+
+.by-hand h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.by-hand__note {
+  margin-bottom: 0.35rem;
+  color: var(--muted);
+}
+
+.by-hand ul {
+  columns: 16rem;
+  column-gap: 1.5rem;
+}
+
+.by-hand li {
+  padding: 0.15rem 0;
+  break-inside: avoid;
+  overflow-wrap: anywhere;
+}
+
+.by-hand > .button {
+  justify-self: start;
+  margin-left: -0.5rem;
+}
+
+@media (width < 34rem) {
+  .install:not(.install--running) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .install--running {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .install--running > .button {
+    grid-column: 1 / -1;
+  }
+}

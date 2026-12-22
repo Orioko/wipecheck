@@ -5,6 +5,7 @@ import type {
   BackupSummary,
   DriveChoice,
   FoundCopy,
+  InstallProgress,
   Message,
   RestoreReport,
   RestoreSummary,
@@ -56,7 +57,8 @@ export const trustRepos = (ids: string[]) => invoke<void>('trust_repos', { ids }
 export const exportWsl = (id: string, destination: string) => invoke<string>('export_wsl', { id, destination });
 export const openDocker = () => invoke<void>('open_docker');
 export const findRecoveryKey = () => invoke<void>('find_recovery_key');
-export const openPage = (page: 'installedPrograms' | 'gitDownload') => invoke<void>('open_page', { page });
+export const openPage = (page: 'installedPrograms' | 'gitDownload' | 'appInstaller') =>
+  invoke<void>('open_page', { page });
 /** Calls back when the user wants to close the window while something is being saved. */
 export function watchClosing(onAttempt: () => void): () => void {
   const channel = new Channel<null>();
@@ -74,6 +76,9 @@ export const checkCopyAgain = () => invoke<RestoreReport>('check_copy_again');
 export const pickDriveFolder = (drive: string) => invoke<RestoreReport | null>('pick_drive_folder', { drive });
 export const runRestore = (ids: string[], replaces: boolean, onProgress: (progress: BackupProgress) => void) =>
   invokeWithProgress<RestoreSummary, BackupProgress>('restore', { ids, replaces }, onProgress);
+/** Installs programs of the old Windows, one after another. */
+export const runInstall = (ids: string[], onProgress: (progress: InstallProgress) => void) =>
+  invokeWithProgress<void, InstallProgress>('install_programs', { ids }, onProgress);
 export const showRestored = (id: string) => invoke<void>('show_restored', { id });
 export const showSaved = (id: string) => invoke<void>('show_saved', { id });
 export const openCopyFolder = () => invoke<void>('open_copy_folder');

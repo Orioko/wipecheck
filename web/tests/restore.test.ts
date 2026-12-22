@@ -42,6 +42,7 @@ const sampleReport = (items: RestoreItem[], changes: Partial<RestoreReport> = {}
   absent: [],
   replaced: [],
   hasProgramList: false,
+  programs: null,
   hasChecksums: true,
   ...changes,
 });

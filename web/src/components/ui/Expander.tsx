@@ -16,10 +16,13 @@ interface ExpanderProps {
   lead?: ReactNode;
   /** Opens the card when it becomes true. */
   needsUser?: boolean;
+  /** Stands under the title and stays in sight also when the card is closed. */
+  bar?: ReactNode;
   children: ReactNode;
 }
 
-export function Expander({ id, icon, tone, title, note, aside, isDone, lead, needsUser = false, children }: ExpanderProps) {
+export function Expander(props: ExpanderProps) {
+  const { id, icon, tone, title, note, aside, isDone, lead, needsUser = false, bar, children } = props;
   const [isOpen, setIsOpen] = useState(needsUser);
   const [neededUser, setNeededUser] = useState(needsUser);
   const contentId = useId();
@@ -47,6 +50,7 @@ export function Expander({ id, icon, tone, title, note, aside, isDone, lead, nee
           <ChevronDown className="expander__arrow" aria-hidden="true" />
         </button>
       </div>
+      {bar}
       <Collapse isOpen={isOpen} id={contentId}>
         {children}
       </Collapse>

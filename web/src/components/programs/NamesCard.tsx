@@ -3,9 +3,10 @@ import { useAction } from '../../hooks/useAction.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
 import { openProgramList } from '../../lib/backend.ts';
 import { ErrorNote } from '../ui/ErrorNote.tsx';
-import { NoteCard } from './NoteCard.tsx';
+import { NoteCard } from '../restore/NoteCard.tsx';
 
-export function ProgramsCard() {
+/** For copies that have only the names of the programs. */
+export function NamesCard() {
   const { t } = useTranslation();
   const opening = useAction(openProgramList);
   return (
