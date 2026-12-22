@@ -1,3 +1,4 @@
+pub mod backup;
 mod context;
 mod detectors;
 mod files;

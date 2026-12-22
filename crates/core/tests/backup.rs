@@ -1,0 +1,117 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::LazyLock;
+
+use tempfile::TempDir;
+use wipecheck_core::backup::create_backup;
+use wipecheck_core::model::{BackupSummary, Fate};
+use wipecheck_core::sandbox::create_sandbox;
+use wipecheck_core::{Finding, scan};
+
+struct Saved {
+    root: TempDir,
+    findings: Vec<Finding>,
+    summary: BackupSummary,
+}
+
+static SAVED: LazyLock<Saved> = LazyLock::new(|| {
+    let root = TempDir::new().unwrap();
+    let findings = scan(&create_sandbox(root.path()).unwrap(), &|_| {}).findings;
+    let at_risk: Vec<_> = findings.iter().filter(|finding| finding.item.fate == Fate::Lost).collect();
+    let destination = root.path().join("backup");
+    let summary = create_backup(&at_risk, &destination.to_string_lossy(), &|_| {}).unwrap();
+    Saved { root, findings, summary }
+});
+
+fn saved_folder(category: &str, title: &str) -> PathBuf {
+    let entries = fs::read_dir(Path::new(&SAVED.summary.folder).join(category)).unwrap();
+    let mut folders = entries.map(|entry| entry.unwrap().path());
+    folders.find(|folder| folder.file_name().unwrap().to_string_lossy().starts_with(title)).unwrap()
+}
+
+fn finding(title: &str) -> &'static Finding {
+    SAVED.findings.iter().find(|finding| finding.item.title == title).unwrap()
+}
+
+#[test]
+fn every_item_is_copied_and_listed_in_the_manifest() {
+    assert!(SAVED.summary.failed.is_empty(), "{:?}", SAVED.summary.failed);
+    let manifest = fs::read_to_string(Path::new(&SAVED.summary.folder).join("manifest.json")).unwrap();
+    let manifest: Vec<serde_json::Value> = serde_json::from_str(&manifest).unwrap();
+    assert_eq!(manifest.len(), SAVED.summary.copied);
+    assert!(manifest.iter().all(|entry| entry["complete"] == true && entry["originalPath"].is_string()));
+}
+
+#[test]
+fn a_saved_repository_keeps_its_history_and_ignored_data() {
+    let repo = saved_folder("code", "shop-api");
+    let git = |args: &[&str]| Command::new("git").arg("-C").arg(&repo).args(args).output().unwrap();
+    let log = git(&["log", "--oneline", "origin/main..main"]);
+    assert_eq!(String::from_utf8_lossy(&log.stdout).lines().count(), 2);
+    assert!(git(&["fsck", "--strict"]).status.success());
+    assert!(repo.join(r"data\orders.sqlite").is_file());
+    assert!(!repo.join("node_modules").exists());
+}
+
+#[test]
+fn secrets_are_copied_byte_for_byte() {
+    let original = Path::new(&finding("SSH key").item.path).join("id_ed25519");
+    let copy = saved_folder("secrets", "SSH key").join("id_ed25519");
+    assert_eq!(fs::read(copy).unwrap(), fs::read(original).unwrap());
+}
+
+#[test]
+fn bad_destinations_are_rejected_before_anything_is_written() {
+    let desktop = finding("Desktop");
+    let try_saving = |destination: &str| create_backup(&[desktop], destination, &|_| {}).unwrap_err();
+    assert!(try_saving("backup").contains("full path"));
+
+    let inside = Path::new(&desktop.item.path).join("copy");
+    assert!(try_saving(&inside.to_string_lossy()).contains("inside"));
+    let sneaky = SAVED.root.path().join(r"other\..\home\Desktop\copy");
+    assert!(try_saving(&sneaky.to_string_lossy()).contains("inside"));
+    assert!(!inside.exists());
+}
+
+#[test]
+fn a_linked_file_is_saved_with_its_content() {
+    let root = TempDir::new().unwrap();
+    let system = create_sandbox(root.path()).unwrap();
+    let outside = root.path().join("outside.txt");
+    fs::write(&outside, "linked").unwrap();
+    let desktop_folder = system.home.join("Desktop");
+    if std::os::windows::fs::symlink_file(&outside, desktop_folder.join("link.txt")).is_err() {
+        eprintln!("skipped: this Windows account may not create links");
+        return;
+    }
+    std::os::windows::fs::symlink_file(root.path().join("gone"), desktop_folder.join("broken.txt")).unwrap();
+
+    let findings = scan(&system, &|_| {}).findings;
+    let desktop = findings.iter().find(|finding| finding.item.title == "Desktop").unwrap();
+    assert_eq!(desktop.item.size_bytes, Some(320_006));
+    let summary = create_backup(&[desktop], &root.path().join("backup").to_string_lossy(), &|_| {}).unwrap();
+    assert!(summary.failed.is_empty(), "{:?}", summary.failed);
+    let copy = fs::read_dir(Path::new(&summary.folder).join("files")).unwrap().next().unwrap().unwrap();
+    assert_eq!(fs::read_to_string(copy.path().join("link.txt")).unwrap(), "linked");
+}
+
+#[test]
+fn a_locked_file_is_reported_and_the_rest_is_copied() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let root = TempDir::new().unwrap();
+    let system = create_sandbox(root.path()).unwrap();
+    fs::write(system.home.join(r"Desktop\notes.txt"), "demo").unwrap();
+    let findings = scan(&system, &|_| {}).findings;
+    let desktop = findings.iter().find(|finding| finding.item.title == "Desktop").unwrap();
+    let locked = system.home.join(r"Desktop\tax-2026.pdf");
+    let _lock = fs::OpenOptions::new().read(true).share_mode(0).open(locked).unwrap();
+
+    let destination = root.path().join("backup");
+    let summary = create_backup(&[desktop], &destination.to_string_lossy(), &|_| {}).unwrap();
+    assert_eq!(summary.copied, 0);
+    assert!(summary.failed[0].message.starts_with("1 file could not be copied"));
+    let category = fs::read_dir(Path::new(&summary.folder).join("files")).unwrap().next().unwrap().unwrap();
+    assert!(category.path().join("notes.txt").is_file());
+}
