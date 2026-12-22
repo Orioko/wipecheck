@@ -38,7 +38,7 @@ export function describeRestore({ report, results, unticked, run }: Known): Rest
   const done = wanted.filter((item) => isSettled(stateOf(item, results))).length;
   const waitingIn = groupByCategory(report.items).find((group) => group.items.some(needsUser))?.id ?? null;
   const kept = report.items.filter((item) => stateOf(item, results) === 'kept').length;
-  const lacking = countLacking(report);
+  const lacking = countLacking(report, results);
 
   function findStage(): RestoreStage {
     if (run.status === 'copying' || run.status === 'stopping') return 'working';

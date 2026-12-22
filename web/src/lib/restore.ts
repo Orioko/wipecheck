@@ -1,4 +1,4 @@
-import type { DifferentFiles, FailedCopy, RestoreItem, RestoreReport, RestoreSummary } from '../types.ts';
+import type { DifferentFiles, FailedItem, RestoreItem, RestoreReport, RestoreSummary } from '../types.ts';
 
 /** What came out of an attempt to put an item back. */
 export interface RestoreResult {
@@ -7,7 +7,7 @@ export interface RestoreResult {
   different: DifferentFiles | null;
   /** The user has decided for the files on the PC. */
   isKept: boolean;
-  failure: FailedCopy | null;
+  failure: FailedItem | null;
 }
 
 export type RestoreResults = ReadonlyMap<string, RestoreResult>;
@@ -22,7 +22,8 @@ export type RestoreState = 'ready' | 'attention' | 'partly' | 'returned' | 'kept
 export function stateOf(item: RestoreItem, results: RestoreResults): RestoreState {
   const result = results.get(item.id);
   if (result?.isReturned) return item.isComplete ? 'returned' : 'partly';
-  if (result?.failure || (result?.different && !result.isKept)) return 'attention';
+  if (result?.different && !result.isKept) return 'attention';
+  if (result?.failure) return result.failure.isFinal ? 'partly' : 'attention';
   if (result?.isKept) return 'kept';
   return item.obstacle ? 'attention' : 'ready';
 }
@@ -31,7 +32,7 @@ export const isSettled = (state: RestoreState) => state !== 'ready' && state !==
 
 /** Another attempt helps after a failure, but not against files that differ. */
 export const canPutBack = (item: RestoreItem, results: RestoreResults) =>
-  !item.obstacle && (stateOf(item, results) === 'ready' || Boolean(results.get(item.id)?.failure));
+  !item.obstacle && (stateOf(item, results) === 'ready' || results.get(item.id)?.failure?.isFinal === false);
 
 /** Items that a stopped attempt has not reached keep what is known about them. */
 export function addResults(results: RestoreResults, { returned, different, failed }: RestoreSummary): RestoreResults {
@@ -61,5 +62,5 @@ export function forgetMoved(results: RestoreResults, before: RestoreItem[], afte
 }
 
 /** Items that are not completely in the copy, or not at all. */
-export const countLacking = ({ items, absent }: RestoreReport) =>
-  absent.length + items.filter((item) => !item.isComplete).length;
+export const countLacking = ({ items, absent }: RestoreReport, results: RestoreResults) =>
+  absent.length + items.filter((item) => !item.isComplete || results.get(item.id)?.failure?.isFinal).length;

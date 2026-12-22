@@ -42,13 +42,14 @@ const sampleReport = (items: RestoreItem[], changes: Partial<RestoreReport> = {}
   absent: [],
   replaced: [],
   hasProgramList: false,
+  hasChecksums: true,
   ...changes,
 });
 const finished = { status: 'finished' } as const;
 const item = sample();
 const nothing = new Map();
 const different = { id: 'notes', files: ['C:\\Users\\new\\Notes\\a.md'], fileCount: 1 };
-const failure = { ...different, title: item.title, message: { key: 'plain', args: { text: 'in use' } } } as const;
+const failure = { ...different, isFinal: false, title: item.title, message: { key: 'plain', args: { text: 'in use' } } } as const;
 
 test('an item is returned only when the attempt says so', () => {
   assert.equal(stateOf(item, nothing), 'ready');
@@ -61,6 +62,15 @@ test('an item is returned only when the attempt says so', () => {
 test('an item that is not complete in the copy is never completely returned', () => {
   const results = addResults(nothing, summary({ returned: ['notes'] }));
   assert.equal(stateOf(sample({ isComplete: false }), results), 'partly');
+});
+
+test('an item with files that are damaged in the copy is over, but not returned', () => {
+  const results = addResults(nothing, summary({ failed: [{ ...failure, isFinal: true }] }));
+  assert.equal(stateOf(item, results), 'partly');
+  assert.ok(!canPutBack(item, results));
+  const report = sampleReport([item]);
+  assert.equal(countLacking(report, results), 1);
+  assert.equal(describeRestore({ report, results, unticked: new Set(), run: finished }).stage, 'emptied');
 });
 
 test('files of the user stay a question until the user answers it', () => {
@@ -89,7 +99,7 @@ test('a new folder for a drive makes its items wait again', () => {
 });
 
 test('everything that the copy lacks is counted', () => {
-  assert.equal(countLacking(sampleReport([item, sample({ isComplete: false })], { absent: [item.title] })), 2);
+  assert.equal(countLacking(sampleReport([item, sample({ isComplete: false })], { absent: [item.title] }), nothing), 2);
 });
 
 test('the return is called complete only when nothing at all is left', () => {

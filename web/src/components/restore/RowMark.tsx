@@ -13,7 +13,8 @@ interface RowMarkProps {
 /** A checkbox only where the common button can do something. */
 export function RowMark({ item, restore, titleId }: RowMarkProps) {
   const { results, unticked, isBusy, tick } = restore;
-  if (isSettled(stateOf(item, results))) return <DrawnCheck />;
+  const isDamaged = results.get(item.id)?.failure?.isFinal;
+  if (isSettled(stateOf(item, results)) && !isDamaged) return <DrawnCheck />;
   if (!canPutBack(item, results)) return <TriangleAlert className="item__alert" aria-hidden="true" />;
   return (
     <input

@@ -1,7 +1,8 @@
-import { RefreshCw } from 'lucide-react';
+import { FolderOpen, RefreshCw } from 'lucide-react';
 import { useAction } from '../../hooks/useAction.ts';
 import type { Restore } from '../../hooks/useRestore.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
+import { showSaved } from '../../lib/backend.ts';
 import type { RestoreItem } from '../../types.ts';
 import { ErrorNote } from '../ui/ErrorNote.tsx';
 import { FileList } from '../ui/FileList.tsx';
@@ -19,6 +20,7 @@ export function RowAttention({ item, restore, areNamesHidden, onDecide }: RowAtt
   const { results, isBusy, replace, keep, checkAgain } = restore;
   const result = results.get(item.id);
   const checking = useAction(checkAgain);
+  const opening = useAction(() => showSaved(item.id));
 
   function decide(action: (id: string) => void): void {
     onDecide();
@@ -31,6 +33,18 @@ export function RowAttention({ item, restore, areNamesHidden, onDecide }: RowAtt
         <>
           <p>{say(result.failure.message, areNamesHidden)}</p>
           <FileList {...result.failure} areNamesHidden={areNamesHidden} />
+          {result.failure.isFinal && (
+            <>
+              <p className="attention__note">{t('restore.damagedNote')}</p>
+              <div className="attention__buttons">
+                <button className="button button--soft" type="button" onClick={() => opening.run()}>
+                  <FolderOpen aria-hidden="true" />
+                  {t('restore.openSaved')}
+                </button>
+              </div>
+              <ErrorNote error={opening.error} isHidden={areNamesHidden} />
+            </>
+          )}
         </>
       )}
       {result?.different && (

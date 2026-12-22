@@ -132,6 +132,8 @@ export interface RestoreReport {
   /** Folders with files that were replaced before the copy was opened again. */
   replaced: string[];
   hasProgramList: boolean;
+  /** The copy can tell of every file whether it is still intact. */
+  hasChecksums: boolean;
 }
 
 /** Files that are on this PC and are not the same as in the copy. */
@@ -143,6 +145,8 @@ export interface DifferentFiles {
 
 export interface FailedItem extends FailedCopy {
   id: string;
+  /** The copy itself has lost these files, so another attempt cannot help. */
+  isFinal: boolean;
 }
 
 export interface RestoreSummary {

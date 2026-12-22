@@ -42,6 +42,7 @@ export function RestoreRow({ item, restore, areNamesHidden }: RestoreRowProps) {
 
   function describe(): string {
     if (state === 'kept') return t('restore.kept');
+    if (state === 'partly') return t('restore.partly');
     return isDone ? t('restore.returned') : formatBytes(item.sizeBytes);
   }
 
@@ -75,7 +76,7 @@ export function RestoreRow({ item, restore, areNamesHidden }: RestoreRowProps) {
         about={title}
         onClick={() => showing.run()}
       />
-      {state === 'attention' && (
+      {(state === 'attention' || results.get(item.id)?.failure) && (
         <RowAttention
           item={item}
           restore={restore}
