@@ -51,7 +51,7 @@ Install Wipecheck on the new Windows, connect the drive with the copy and press 
 - Every file is encrypted. The names of files, folders and programs stay readable, and so does the page that says how to put the files back.
 - **A forgotten password means a lost copy.** Keep it somewhere else than on this PC: a password manager that is only here goes away together with Windows.
 - The password counts for the copies you make from then on, until you close Wipecheck. Older copies stay as they are.
-- The files are in the open format [age](https://age-encryption.org), so you do not depend on Wipecheck. The program `age` 1.3 or newer should open them with the key from the copy, which is locked with your password: `age -d -i wipecheck-key.age -o "$HOME\notes.txt" notes.txt.age`.
+- The files are in the open format [age](https://age-encryption.org), so you do not depend on Wipecheck. The program `age` opens them with the key from the copy, which is locked with your password: `age -d -i wipecheck-key.age -o "$HOME\notes.txt" notes.txt.age`. It has to be version 1.3 or newer, and 1.4.0 is the one that was tested. The command opens one file at a time.
 - The list of files is called `manifest-encrypted.json` there. Version 0.4 does not know about passwords, so it does not see such a copy.
 - The name of a file can have 251 characters at most, because `.age` is added to it. Longer ones are reported as not saved. Marks such as "downloaded from the internet" are not kept.
 - Wipecheck asks for at least 8 characters. Someone who has the drive can try passwords as long as they like, so a sentence is better than a word.
