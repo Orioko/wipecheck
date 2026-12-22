@@ -9,6 +9,7 @@ mod run;
 mod settings;
 mod state;
 mod system;
+mod taskbar;
 
 use tauri::{App, Manager};
 

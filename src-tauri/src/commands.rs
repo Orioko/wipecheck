@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::atomic::Ordering;
 
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 use wipecheck_core::backup::{check_drive, create_backup};
 use wipecheck_core::model::{BackupProgress, BackupSummary, Progress, ScanReport};
 use wipecheck_core::{Finding, Message, SkippedFolders};
@@ -10,14 +10,21 @@ use wipecheck_core::{Finding, Message, SkippedFolders};
 use crate::run::run;
 use crate::state::AppState;
 use crate::system::{load_system, place_copy};
+use crate::taskbar::TaskbarProgress;
 
 #[tauri::command]
-pub async fn scan(app: AppHandle, on_progress: Channel<Progress>) -> Result<ScanReport, Message> {
+pub async fn scan(
+    app: AppHandle,
+    window: WebviewWindow,
+    on_progress: Channel<Progress>,
+) -> Result<ScanReport, Message> {
     run(move || {
         let state = app.state::<AppState>();
         let _guard = state.start_long_work()?;
+        let taskbar = TaskbarProgress::start(window);
         let skipped = SkippedFolders::new(state.settings().skipped_folders);
         let result = wipecheck_core::scan(&load_system()?, &skipped, &|progress| {
+            taskbar.show(progress.done as u64, progress.total as u64);
             let _ = on_progress.send(progress);
         });
         state.set_scan(&result);
@@ -29,6 +36,7 @@ pub async fn scan(app: AppHandle, on_progress: Channel<Progress>) -> Result<Scan
 #[tauri::command]
 pub async fn backup(
     app: AppHandle,
+    window: WebviewWindow,
     ids: Vec<String>,
     destination: String,
     on_progress: Channel<BackupProgress>,
@@ -44,7 +52,9 @@ pub async fn backup(
             return Err(Message::NothingSelected);
         }
         state.is_backup_cancelled.store(false, Ordering::Relaxed);
+        let taskbar = TaskbarProgress::start(window);
         let summary = create_backup(&selected, &place_copy(destination), &state.is_backup_cancelled, &|progress| {
+            taskbar.show(progress.copied_bytes, progress.total_bytes);
             let _ = on_progress.send(progress);
         })?;
         state.add_backup(&summary);
