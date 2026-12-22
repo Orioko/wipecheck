@@ -1,0 +1,154 @@
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+
+use super::fill::Filler;
+use super::model::{MovedDrive, RestoreItem, RestoreReport};
+use super::place::{MovedDrives, Relocation, drive_of, root_of, stays_in_pc};
+use super::profiles::{find_open_app, find_profile, is_whole_profile};
+use super::saved::{SavedItem, choose_newest, title_of};
+use super::source::{Source, show_time};
+use crate::backup::Entry;
+use crate::files::measure::measure_folder;
+use crate::files::paths::{is_same_or_inside, is_same_path};
+use crate::message::Message;
+use crate::model::Category;
+use crate::system::SystemInfo;
+
+const PROGRAM_LIST: &str = "installed-programs.txt";
+
+/// An item together with the folder in the copy and the folder on this PC that takes its files.
+pub struct PlannedItem {
+    pub item: RestoreItem,
+    pub source: PathBuf,
+    pub target: Option<PathBuf>,
+    /// Files that only an earlier copy has, and where they go.
+    pub fillers: Vec<(PathBuf, PathBuf)>,
+}
+
+impl PlannedItem {
+    pub fn target(&self) -> Option<&Path> {
+        self.target.as_deref()
+    }
+}
+
+/// What a copy can give back and where every file goes. The interface only names the items.
+pub struct RestorePlan {
+    pub report: RestoreReport,
+    pub(super) items: Vec<PlannedItem>,
+    pub(super) home: PathBuf,
+    /// Real paths, see `Source`.
+    pub(super) copies: Vec<PathBuf>,
+    program_list: Option<PathBuf>,
+}
+
+fn is_program_list(entry: &Entry) -> bool {
+    entry.category() == Category::Apps && entry.original_path.is_empty()
+}
+
+fn size_of(saved: &SavedItem) -> u64 {
+    let measure = || measure_folder(&saved.files, &[], &AtomicBool::new(false)).map_or(0, |size| size.bytes);
+    let of_filler = |filler: &Filler| fs::metadata(&filler.source).map_or(0, |info| info.len());
+    saved.entry.size_bytes.unwrap_or_else(measure) + saved.fillers.iter().map(of_filler).sum::<u64>()
+}
+
+/// The path of the item itself, which can be a single file in the folder.
+fn show_place(folder: &Path, root: &Path, item: &Path) -> String {
+    let inside = item.strip_prefix(root).ok().filter(|inside| !inside.as_os_str().is_empty());
+    inside.map_or_else(|| folder.to_owned(), |inside| folder.join(inside)).to_string_lossy().into_owned()
+}
+
+fn find_target(root: &Path, category: Category, relocation: &Relocation) -> Result<PathBuf, Message> {
+    let target = relocation.find(root).ok_or(Message::PlaceUnknown)?;
+    let is_closed = |drive: &PathBuf| is_same_path(drive, &target) || is_same_or_inside(&target, drive);
+    if relocation.system.closed_drives.iter().any(is_closed) {
+        return Err(Message::DriveNotOpen);
+    }
+    if category == Category::Browsers { find_profile(target) } else { Ok(target) }
+}
+
+fn plan_item(mut saved: SavedItem, relocation: &Relocation) -> PlannedItem {
+    if is_whole_profile(saved.entry.original_path.as_ref()) {
+        saved.fillers.clear();
+    }
+    let size_bytes = size_of(&saved);
+    let SavedItem { entry, files, made_at, fillers } = saved;
+    let category = entry.category();
+    let root = root_of(&entry, &files);
+    let target = find_target(&root, category, relocation);
+    let path = match &target {
+        Ok(folder) => show_place(folder, &root, entry.original_path.as_ref()),
+        Err(_) => entry.original_path.clone(),
+    };
+    let is_filled = !fillers.is_empty() && fillers.len() == entry.not_copied.len();
+    let open_app = target.as_ref().ok().filter(|_| category == Category::Browsers).and_then(|path| find_open_app(path));
+    let item = RestoreItem {
+        id: entry.saved_in.to_string_lossy().into_owned(),
+        category,
+        title: title_of(&entry),
+        title_is_private: entry.title_is_private,
+        sensitive: entry.sensitive,
+        size_bytes,
+        old_path: entry.original_path,
+        path,
+        copied_at: show_time(made_at),
+        obstacle: target.as_ref().err().cloned(),
+        open_app: open_app.map(str::to_owned),
+        is_complete: entry.complete || is_filled,
+        older_files: fillers.len(),
+    };
+    let target = target.ok();
+    let place = |filler: Filler| Some((filler.source, target.as_ref()?.join(filler.inside)));
+    let fillers = fillers.into_iter().filter_map(place).collect();
+    PlannedItem { item, source: files, target, fillers }
+}
+
+/// Drives that the items need and this PC does not have.
+fn list_moved_drives(items: &[PlannedItem], relocation: &Relocation) -> Vec<MovedDrive> {
+    let has_moved = |item: &&PlannedItem| {
+        let drive = drive_of(item.item.old_path.as_ref())?;
+        let folder = relocation.folder_for(&drive);
+        item.target.as_ref().filter(|target| is_same_or_inside(target, &folder)).map(|_| drive)
+    };
+    let drives: BTreeSet<_> = items.iter().filter_map(|item| has_moved(&item)).collect();
+    let missing = drives.into_iter().filter(|drive| !stays_in_pc(drive, relocation.system));
+    missing
+        .map(|drive| MovedDrive { folder: relocation.folder_for(&drive).to_string_lossy().into_owned(), drive })
+        .collect()
+}
+
+impl RestorePlan {
+    pub fn new(source: &Source, system: &SystemInfo, moved: &MovedDrives) -> Self {
+        let relocation = Relocation { old: &source.pc, new: &system.pc(), system, moved };
+        let saved = choose_newest(&source.copies);
+        let (lists, items): (Vec<_>, Vec<_>) = saved.items.into_iter().partition(|item| is_program_list(&item.entry));
+        let program_list = lists.into_iter().map(|item| item.files.join(PROGRAM_LIST)).find(|list| list.is_file());
+        let items: Vec<_> = items.into_iter().map(|item| plan_item(item, &relocation)).collect();
+        let report = RestoreReport {
+            copy: source.describe(system.installed_at),
+            drives: list_moved_drives(&items, &relocation),
+            items: items.iter().map(|planned| planned.item.clone()).collect(),
+            absent: saved.absent,
+            replaced: Vec::new(),
+            has_program_list: program_list.is_some(),
+        };
+        Self { report, items, home: system.home.clone(), copies: source.copy_folders(), program_list }
+    }
+
+    /// Where the files of an item go. This is the only way from the interface to a path on the PC.
+    pub fn place_of(&self, id: &str) -> Result<&Path, Message> {
+        let item = self.items.iter().find(|planned| planned.item.id == id).ok_or(Message::NothingSelected)?;
+        item.target.as_ref().map(|_| Path::new(&item.item.path)).ok_or(Message::PlaceUnknown)
+    }
+
+    /// The folder of an item in the copy, for those who want to take the files by hand.
+    pub fn saved_files_of(&self, id: &str) -> Result<&Path, Message> {
+        let item = self.items.iter().find(|planned| planned.item.id == id);
+        item.map(|item| item.source.as_path()).ok_or(Message::NothingSelected)
+    }
+
+    pub fn program_list(&self) -> Result<&Path, Message> {
+        self.program_list.as_deref().ok_or(Message::NoLongerThere)
+    }
+}

@@ -6,14 +6,7 @@ use crate::files::probe::list_folders;
 use crate::finding::Finding;
 use crate::message::Message;
 use crate::model::{Category, Fate};
-use crate::mozilla::{MOZILLA_APPS, MozillaApp, is_profile_open};
-
-/// Profiles are called `abcd1234.default-release-1796394294845`, and only the middle says something.
-fn visible_name(profile: &Path) -> String {
-    let name = profile.extension().unwrap_or(profile.as_os_str()).to_string_lossy();
-    let readable = name.trim_end_matches(|character: char| character.is_ascii_digit()).trim_end_matches('-');
-    if readable.is_empty() { name.into_owned() } else { readable.to_owned() }
-}
+use crate::mozilla::{MOZILLA_APPS, MozillaApp, is_profile_open, visible_name};
 
 fn to_finding(app: &MozillaApp, profile: &Path, context: &ScanContext) -> Finding {
     let (fate, reason, step) = if profile.join("signedInUser.json").is_file() {

@@ -10,6 +10,7 @@ mod message;
 pub mod model;
 mod mozilla;
 mod process;
+pub mod restore;
 #[cfg(feature = "demo")]
 pub mod sandbox;
 mod scan;

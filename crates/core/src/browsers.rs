@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use crate::files::probe::is_locked;
 use crate::system::SystemInfo;
 
 #[derive(Clone, Copy)]
@@ -58,6 +59,11 @@ impl Browser {
             BROWSERS.iter().find(|browser| is_data(folder, browser)).map(|browser| (browser, folder))
         })
     }
+}
+
+/// All these browsers hold a file in the folder of their data while they run, and delete it at the end.
+pub fn is_browser_open(data: &Path) -> bool {
+    is_locked(&data.join("lockfile"))
 }
 
 #[cfg(test)]

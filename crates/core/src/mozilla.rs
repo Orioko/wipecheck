@@ -1,5 +1,6 @@
-use std::fs::OpenOptions;
 use std::path::Path;
+
+use crate::files::probe::is_locked;
 
 pub struct MozillaApp {
     pub name: &'static str,
@@ -30,15 +31,21 @@ impl MozillaApp {
     }
 }
 
+/// Profiles are called `abcd1234.default-release-1796394294845`, and only the middle says something.
+pub fn visible_name(profile: &Path) -> String {
+    let name = profile.extension().unwrap_or(profile.as_os_str()).to_string_lossy();
+    let readable = name.trim_end_matches(|character: char| character.is_ascii_digit()).trim_end_matches('-');
+    if readable.is_empty() { name.into_owned() } else { readable.to_owned() }
+}
+
 /// A running app keeps the lock file of its profile open and lets nobody else write to it.
 pub fn is_profile_open(profile: &Path) -> bool {
-    let lock = profile.join("parent.lock");
-    lock.is_file() && OpenOptions::new().write(true).open(lock).is_err()
+    is_locked(&profile.join("parent.lock"))
 }
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
+    use std::fs::{self, OpenOptions};
     use std::os::windows::fs::OpenOptionsExt;
 
     use super::*;
