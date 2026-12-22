@@ -1,0 +1,149 @@
+:root {
+  --page: #e9edf1;
+  --panel: #f8fafb;
+  --ink: #13222f;
+  --muted: #54636f;
+  --line: #cbd4dc;
+  --accent: #1d5fa8;
+  --on-accent: #ffffff;
+  --lost: #d63f25;
+  --lost-text: #b52f18;
+  --cloud: #0f8a80;
+  --redownload: #8496a6;
+  --stays: #bcc8d2;
+  --empty: #d8e0e6;
+  --mono: 'Cascadia Mono', Consolas, monospace;
+  color-scheme: light dark;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--page);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f1921;
+    --panel: #17242e;
+    --ink: #e4ebf0;
+    --muted: #9badba;
+    --line: #2c3d4a;
+    --accent: #7db4ee;
+    --on-accent: #0b1822;
+    --lost: #ec5b40;
+    --lost-text: #ff8a72;
+    --cloud: #2bb3a6;
+    --redownload: #6f8394;
+    --stays: #3e5162;
+    --empty: #22323e;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+ul,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+h1 {
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font-size: clamp(1.7rem, 1.2rem + 2vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+input,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.button {
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.button--quiet {
+  background: transparent;
+  color: var(--accent);
+}
+
+.button--link {
+  padding: 0.1rem 0.3rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.message--error {
+  color: var(--lost-text);
+}
+
+.intro {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 1.25rem;
+  min-height: 100vh;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.intro__note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
