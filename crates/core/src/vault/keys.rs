@@ -8,7 +8,7 @@ use age::secrecy::SecretString;
 
 use super::key::Key;
 use super::locked_key::{read_key_files, unlock};
-use super::name::{plain_name, sealed_path};
+use super::name::{plain_folder_name, plain_name, sealed_inside};
 use crate::files::probe::{list_files, list_folders};
 use crate::message::Message;
 use crate::wide::to_verbatim;
@@ -85,9 +85,15 @@ impl Keys {
         self.of(file).and_then(|_| plain_name(name)).unwrap_or_else(|| name.to_owned())
     }
 
-    /// Where the copy has the file with this path.
-    pub fn locate(&self, file: &Path) -> PathBuf {
-        if self.of_copy(file).is_some() { sealed_path(file) } else { file.to_owned() }
+    /// The name that a folder had before it got into the copy.
+    pub fn folder_name_of(&self, folder: &Path) -> OsString {
+        let name = folder.file_name().unwrap_or_default();
+        if self.of_copy(folder).is_some() { plain_folder_name(name) } else { name.to_owned() }
+    }
+
+    /// Where a folder of the copy has a file. `inside` is the path of the file as it was on the PC.
+    pub fn locate(&self, folder: &Path, inside: &Path) -> PathBuf {
+        folder.join(if self.of_copy(folder).is_some() { sealed_inside(inside) } else { inside.to_owned() })
     }
 
     /// The size of the content.

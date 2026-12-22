@@ -19,7 +19,7 @@ pub fn list_saved(folder: &Path, keys: &Keys) -> io::Result<Vec<Saved>> {
     let read = |entry: io::Result<fs::DirEntry>| {
         let entry = entry?;
         let (path, kind) = (entry.path(), entry.file_type()?);
-        let name = if kind.is_dir() { entry.file_name() } else { keys.name_of(&path) };
+        let name = if kind.is_dir() { keys.folder_name_of(&path) } else { keys.name_of(&path) };
         Ok(Saved { name, path, kind })
     };
     let mut saved = fs::read_dir(folder)?.map(read).collect::<io::Result<Vec<_>>>()?;

@@ -10,5 +10,5 @@ mod sealed_copy;
 pub use key::Key;
 pub use keys::Keys;
 pub use locked_key::{LockedKey, has_key};
-pub use name::{plain_path, sealed_path};
+pub use name::{plain_inside, sealed_folder, sealed_path};
 pub use sealed_copy::{open_checked, seal_checked};

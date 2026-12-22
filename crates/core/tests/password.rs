@@ -192,6 +192,30 @@ fn a_file_that_the_last_copy_lacks_comes_from_an_earlier_one() {
     assert_eq!(read(&pcs.new.home.join(r"Notes\a.txt")), "old");
 }
 
+/// `notes` becomes `notes.age` in the copy, where a folder with this name is already.
+#[test]
+fn a_folder_with_the_name_of_an_encrypted_file_does_not_get_in_the_way() {
+    let pcs = TwoPcs::new();
+    let work = pcs.old.home.join("Work");
+    let files = ["notes", r"notes.AGE\deep\a.txt", r"notes.AGE\b.age", r"plain\x.age.age\c"];
+    for file in files {
+        put(&work.join(file), file);
+    }
+    let item = folder(Category::Files, &work);
+    let first = pcs.save_with(&[&item], Some(&LOCK));
+    assert!(first.failed.is_empty(), "{:?}", first.failed);
+    let back = pcs.new.home.join("Work");
+    assert_eq!(put_back(&pcs.plan_with(&[PASSWORD]), false).returned.len(), 1);
+    assert_eq!(relative(&back), relative(&work));
+    assert!(files.iter().all(|file| read(&back.join(file)) == *file));
+
+    /* A file that is gone from the copy is named as it was on the PC. */
+    fs::remove_dir_all(&back).unwrap();
+    fs::remove_file(find(first.folder.as_ref(), "a.txt.age")).unwrap();
+    let [failed] = put_back(&pcs.plan_with(&[PASSWORD]), false).failed.try_into().unwrap();
+    assert_eq!(failed.failure.files, [back.join(files[1]).to_string_lossy()]);
+}
+
 /// Version 0.4 looks for this file and knows nothing about passwords.
 #[test]
 fn an_older_version_does_not_find_an_encrypted_copy() {

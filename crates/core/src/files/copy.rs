@@ -12,7 +12,7 @@ use super::excluded::ExcludedFolders;
 use super::links::target_outside;
 use super::monitor::CopyMonitor;
 use crate::model::{FailedFile, SkippedLink};
-use crate::vault::{Key, seal_checked, sealed_path};
+use crate::vault::{Key, seal_checked, sealed_folder, sealed_path};
 use crate::wide::to_verbatim;
 
 #[derive(Default)]
@@ -61,6 +61,11 @@ impl CopyTask<'_> {
         }
     }
 
+    /// The place of a folder in the copy. `inside` is its path in the folder of the item.
+    fn place_folder(&self, target: &Path, inside: &Path) -> PathBuf {
+        target.join(if self.key.is_some() { sealed_folder(inside) } else { inside.to_owned() })
+    }
+
     fn copy_folder(&self, source: &Path, target: &Path) {
         /* Windows drops a dot at the end of a name and would read another folder. */
         let entries = fs::read_dir(to_verbatim(source));
@@ -78,8 +83,8 @@ impl CopyTask<'_> {
         if self.monitor.is_cancelled() {
             return;
         }
-        let source = folder.join(entry.file_name());
-        let target = target.join(entry.file_name());
+        let name = entry.file_name();
+        let source = folder.join(&name);
         let kind = match entry.file_type() {
             Ok(kind) => kind,
             Err(error) => return self.fail(&source, &error),
@@ -87,26 +92,28 @@ impl CopyTask<'_> {
         let is_broken_link = kind.is_symlink_file() && !source.exists();
         if kind.is_file() || kind.is_symlink_file() {
             if !is_broken_link {
-                self.copy_file(&source, &target);
+                self.copy_file(&source, &target.join(&name));
             }
             return;
         }
-        if self.excluded.contains(&entry.file_name().to_string_lossy(), &source) {
+        if self.excluded.contains(&name.to_string_lossy(), &source) {
             return;
         }
         if kind.is_dir() {
-            self.copy_folder(&source, &target);
+            self.copy_folder(&source, &self.place_folder(target, name.as_ref()));
         } else if kind.is_symlink_dir() {
             self.note_link(entry, &source);
         }
     }
 
-    fn copy_item(&self, source: &Path, target: &Path) {
+    /// `inside` is the path of the source in the folder of the item.
+    fn copy_item(&self, source: &Path, target: &Path, inside: &Path) {
         if source.is_dir() {
-            return self.copy_folder(source, target);
+            return self.copy_folder(source, &self.place_folder(target, inside));
         }
-        match fs::create_dir_all(target.parent().unwrap_or(target)) {
-            Ok(()) => self.copy_file(source, target),
+        let folder = self.place_folder(target, inside.parent().unwrap_or(Path::new("")));
+        match fs::create_dir_all(&folder) {
+            Ok(()) => self.copy_file(source, &folder.join(inside.file_name().unwrap_or_default())),
             Err(error) => self.fail(source, &error),
         }
     }
@@ -129,7 +136,7 @@ pub fn copy_paths(
         outcome: Mutex::default(),
     };
     for path in paths {
-        task.copy_item(path, &target.join(path.strip_prefix(root).unwrap_or(path)));
+        task.copy_item(path, target, path.strip_prefix(root).unwrap_or(path));
     }
     let mut outcome = task.outcome.into_inner().unwrap_or_else(PoisonError::into_inner);
     outcome.failed.sort_by(|left, right| left.path.cmp(&right.path));

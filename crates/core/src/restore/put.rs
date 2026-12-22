@@ -1,4 +1,3 @@
-use std::ffi::OsStr;
 use std::fs;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
@@ -19,7 +18,7 @@ use crate::files::excluded::is_git_history;
 use crate::files::move_file::move_file;
 use crate::message::Message;
 use crate::model::FailedFile;
-use crate::vault::{Keys, plain_path};
+use crate::vault::{Keys, plain_inside};
 use crate::wide::to_verbatim;
 
 #[derive(Default)]
@@ -198,15 +197,14 @@ impl Putting<'_> {
         let (mut folders, mut files) = (Vec::new(), Vec::new());
         for entry in saved {
             if entry.kind.is_dir() {
-                folders.push(entry.name);
+                folders.push(entry);
             } else if entry.kind.is_file() || entry.kind.is_symlink_file() {
                 files.push(entry.name);
             }
         }
-        let units = Unit::of_files(target, files, &present, |name| keys.locate(&source.join(name)));
+        let units = Unit::of_files(target, files, &present, |name| keys.locate(source, name.as_ref()));
         units.par_iter().for_each(|unit| self.put_unit(unit));
-        let put = |name: &OsStr| self.put_folder(&source.join(name), &target.join(name));
-        folders.par_iter().for_each(|name| put(name));
+        folders.par_iter().for_each(|folder| self.put_folder(&folder.path, &target.join(&folder.name)));
         Ok(())
     }
 }
@@ -251,7 +249,7 @@ pub fn find_missing(source: &Path, target: &Path, checksums: &Checksums, keys: &
         return PutOutcome::default();
     }
     let has_key = keys.of_copy(source).is_some();
-    let name_of = |inside: PathBuf| plain_path(&inside).filter(|_| has_key).unwrap_or(inside);
+    let name_of = |inside: PathBuf| if has_key { plain_inside(&inside) } else { inside };
     let fail =
         |inside: PathBuf| FailedFile { path: show(&target.join(name_of(inside))), error: Message::MissingInCopy };
     PutOutcome { failed: checksums.missing_in(source).into_iter().map(fail).collect(), ..PutOutcome::default() }

@@ -24,10 +24,10 @@ pub fn find_fillers(chosen: &SavedItem, older: &[SavedItem], keys: &Keys) -> Vec
         let inside = Path::new(missing.trim_start_matches(r"\\?\")).strip_prefix(&root).ok()?;
         let is_plain = inside.components().all(|part| matches!(part, Component::Normal(_)));
         let is_whole = |files: &Path| {
-            let file = files.join(inside);
-            stands_alone(&file, |other| keys.locate(other).exists()) && !file.ancestors().skip(1).any(is_git_history)
+            stands_alone(inside, |other| keys.locate(files, other).exists())
+                && !keys.locate(files, inside).ancestors().skip(1).any(is_git_history)
         };
-        let mut versions = older.iter().map(|item| (&item.files, keys.locate(&item.files.join(inside))));
+        let mut versions = older.iter().map(|item| (&item.files, keys.locate(&item.files, inside)));
         let (files, source) = versions.find(|(_, source)| source.is_file())?;
         (is_plain && is_whole(files) && is_whole(&chosen.files)).then(|| Filler { source, inside: inside.to_owned() })
     };
