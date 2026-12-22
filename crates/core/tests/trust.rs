@@ -23,9 +23,13 @@ fn trusted_repositories_are_checked_on_the_next_scan() {
     let system = create_sandbox(&root).unwrap();
     let config = root.join("git-config");
     fs::write(&config, "").unwrap();
+    // The system settings of a build server can trust every folder.
+    let system_config = root.join("system-git-config");
+    fs::write(&system_config, "").unwrap();
     // SAFETY: no other thread runs yet.
     unsafe {
         env::set_var("GIT_CONFIG_GLOBAL", &config);
+        env::set_var("GIT_CONFIG_SYSTEM", &system_config);
         env::set_var("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1");
     }
     let check = || scan(&system, &SkippedFolders::default(), &|_| {}).findings;
