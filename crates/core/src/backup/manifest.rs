@@ -2,15 +2,17 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
+use super::file_name::to_file_name;
 use crate::files::copy::CopyOutcome;
 use crate::message::Message;
 use crate::model::{FailedFile, ReportItem, SkippedLink};
 
-const FILE_NAME: &str = "manifest.json";
-const FORBIDDEN_CHARACTERS: [char; 9] = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
+const MANIFEST: &str = "manifest.json";
 const ID_LENGTH: usize = 6;
+/// Windows allows 255 characters in the name of a folder.
+const TITLE_LENGTH: usize = 80;
 
 #[derive(Serialize)]
 struct NotCopied {
@@ -29,6 +31,21 @@ struct Entry {
     links_not_followed: Vec<SkippedLink>,
 }
 
+/// What every version of the program has written about an item.
+#[derive(Deserialize)]
+struct KnownEntry {
+    #[serde(rename = "originalPath")]
+    _original_path: String,
+    #[serde(rename = "savedIn")]
+    _saved_in: PathBuf,
+}
+
+/// Browser extensions and web pages have a file with the same name.
+pub fn is_manifest_in(folder: &Path) -> bool {
+    let entries = fs::read(folder.join(MANIFEST)).ok().and_then(|json| serde_json::from_slice(&json).ok());
+    entries.is_some_and(|entries: Vec<KnownEntry>| !entries.is_empty())
+}
+
 /// Lists every item from the start, so an interrupted copy still shows what is complete.
 pub struct Manifest {
     folder: PathBuf,
@@ -36,8 +53,8 @@ pub struct Manifest {
 }
 
 fn folder_for(item: &ReportItem) -> PathBuf {
-    let title = item.title.to_string().replace(FORBIDDEN_CHARACTERS, "");
-    Path::new(item.category.name()).join(format!("{} ({})", title.trim(), &item.id[..ID_LENGTH]))
+    let title: String = to_file_name(&item.title.to_string()).chars().take(TITLE_LENGTH).collect();
+    Path::new(item.category.name()).join(format!("{} ({})", title.trim_end(), &item.id[..ID_LENGTH]))
 }
 
 impl Manifest {
@@ -53,6 +70,11 @@ impl Manifest {
         let manifest = Self { folder: folder.to_owned(), entries: items.map(to_entry).collect() };
         manifest.save()?;
         Ok(manifest)
+    }
+
+    /// The folder of an item inside the copy.
+    pub fn place(&self, index: usize) -> &Path {
+        &self.entries[index].saved_in
     }
 
     pub fn target(&self, index: usize) -> PathBuf {
@@ -73,7 +95,7 @@ impl Manifest {
         serde_json::to_vec_pretty(&self.entries)
             .map_err(Into::into)
             .and_then(|json| fs::write(&draft, json))
-            .and_then(|()| fs::rename(&draft, self.folder.join(FILE_NAME)))
+            .and_then(|()| fs::rename(&draft, self.folder.join(MANIFEST)))
             .map_err(|error: io::Error| Message::CannotWrite {
                 path: self.folder.to_string_lossy().into_owned(),
                 error: Box::new(error.into()),

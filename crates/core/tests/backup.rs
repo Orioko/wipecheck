@@ -1,14 +1,18 @@
+#[path = "common/scan_all.rs"]
+mod scan_all;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use scan_all::scan_all;
 use tempfile::TempDir;
 use wipecheck_core::backup::{check_drive, create_backup};
 use wipecheck_core::model::{BackupSummary, Fate};
 use wipecheck_core::sandbox::create_sandbox;
-use wipecheck_core::{Finding, Message, SkippedFolders, scan};
+use wipecheck_core::{Finding, Message};
 
 static NOT_CANCELLED: AtomicBool = AtomicBool::new(false);
 
@@ -20,7 +24,7 @@ struct Saved {
 
 static SAVED: LazyLock<Saved> = LazyLock::new(|| {
     let root = TempDir::new().unwrap();
-    let findings = scan(&create_sandbox(root.path()).unwrap(), &SkippedFolders::default(), &|_| {}).findings;
+    let findings = scan_all(&create_sandbox(root.path()).unwrap()).findings;
     let at_risk: Vec<_> = findings.iter().filter(|finding| finding.item.fate == Fate::Lost).collect();
     let destination = root.path().join("backup");
     let summary = create_backup(&at_risk, &destination.to_string_lossy(), &NOT_CANCELLED, &|_| {}).unwrap();
@@ -105,7 +109,7 @@ fn links_to_other_folders_are_reported_because_their_content_is_not_copied() {
         );
     }
 
-    let findings = scan(&system, &SkippedFolders::default(), &|_| {}).findings;
+    let findings = scan_all(&system).findings;
     let desktop = findings.iter().find(|finding| finding.item.title.to_string() == "Desktop").unwrap();
     let destination = root.path().join("backup");
     let summary = create_backup(&[desktop], &destination.to_string_lossy(), &NOT_CANCELLED, &|_| {}).unwrap();
@@ -128,7 +132,7 @@ fn a_linked_file_is_saved_with_its_content() {
     }
     std::os::windows::fs::symlink_file(root.path().join("gone"), desktop_folder.join("broken.txt")).unwrap();
 
-    let findings = scan(&system, &SkippedFolders::default(), &|_| {}).findings;
+    let findings = scan_all(&system).findings;
     let desktop = findings.iter().find(|finding| finding.item.title.to_string() == "Desktop").unwrap();
     assert_eq!(desktop.item.size_bytes, Some(320_006));
     let summary =
@@ -145,7 +149,7 @@ fn a_locked_file_is_reported_and_the_rest_is_copied() {
     let root = TempDir::new().unwrap();
     let system = create_sandbox(root.path()).unwrap();
     fs::write(system.home.join(r"Desktop\notes.txt"), "demo").unwrap();
-    let findings = scan(&system, &SkippedFolders::default(), &|_| {}).findings;
+    let findings = scan_all(&system).findings;
     let desktop = findings.iter().find(|finding| finding.item.title.to_string() == "Desktop").unwrap();
     let locked = system.home.join(r"Desktop\tax-2026.pdf");
     let _lock = fs::OpenOptions::new().read(true).share_mode(0).open(locked).unwrap();
@@ -167,7 +171,7 @@ fn one_locked_file_does_not_hold_back_its_neighbours() {
     let system = create_sandbox(root.path()).unwrap();
     let project = system.home.join(r"projects\shop-api");
     fs::write(project.join(".env.staging"), "KEY=demo").unwrap();
-    let findings = scan(&system, &SkippedFolders::default(), &|_| {}).findings;
+    let findings = scan_all(&system).findings;
     let secrets =
         findings.iter().find(|finding| finding.item.reason.to_string() == "2 .env files, kept out of git").unwrap();
     let _lock = fs::OpenOptions::new().read(true).share_mode(0).open(project.join(".env")).unwrap();
@@ -207,7 +211,7 @@ fn progress_counts_bytes_up_to_the_announced_total() {
     let root = TempDir::new().unwrap();
     let system = create_sandbox(root.path()).unwrap();
     fs::write(system.home.join(r"Desktop\video.mp4"), vec![7; 60_000_000]).unwrap();
-    let findings = scan(&system, &SkippedFolders::default(), &|_| {}).findings;
+    let findings = scan_all(&system).findings;
     let find = |title: &str| findings.iter().find(|finding| finding.item.title.to_string() == title).unwrap();
     let steps = std::sync::Mutex::new(Vec::new());
     let destination = root.path().join("backup").to_string_lossy().into_owned();
