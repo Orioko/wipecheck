@@ -1,5 +1,6 @@
+import type { Backup } from '../../hooks/useBackup.ts';
 import { useCloseQuestion } from '../../hooks/useCloseQuestion.ts';
-import { useReport } from '../../hooks/useReport.ts';
+import { isCopyOver, useReport } from '../../hooks/useReport.ts';
 import type { Session } from '../../hooks/useSession.ts';
 import type { ScanReport } from '../../types.ts';
 import { CopyDock } from '../copy/CopyDock.tsx';
@@ -15,15 +16,16 @@ import { Summary } from './Summary.tsx';
 interface ReportProps {
   report: ScanReport;
   session: Session;
+  backup: Backup;
   onRescan: () => void;
 }
 
-export function Report({ report, session, onRescan }: ReportProps) {
+export function Report({ report, session, backup, onRescan }: ReportProps) {
   const { scenario, areNamesHidden } = session;
-  const state = useReport(report, session);
-  const { places, progress, pending, backup, selection, partlySaved, isBusy } = state;
+  const state = useReport(report, session, backup);
+  const { places, progress, pending, selection, partlySaved, savedByHand, isBusy } = state;
   const closing = useCloseQuestion(isBusy);
-  const rows: RowContext = { selection, saved: backup.copy.saved, partlySaved, isBusy, areNamesHidden };
+  const rows: RowContext = { selection, saved: backup.copy.saved, partlySaved, savedByHand, isBusy, areNamesHidden };
 
   return (
     <div className="screen">
@@ -35,6 +37,7 @@ export function Report({ report, session, onRescan }: ReportProps) {
           progress={progress}
           pending={pending}
           copy={backup.copy}
+          uncheckedCount={report.problems.length}
           areNamesHidden={areNamesHidden}
         />
         <TaskSections state={state} session={session} onRescan={onRescan}>
@@ -42,7 +45,7 @@ export function Report({ report, session, onRescan }: ReportProps) {
         </TaskSections>
         <UncheckedSection report={report} areNamesHidden={areNamesHidden} />
         <SafeSection places={places} rows={rows} />
-        <CopyDock state={state} session={session} />
+        {!isCopyOver(state) && <CopyDock state={state} session={session} />}
       </main>
       <CloseQuestion isOpen={closing.isAsked} onStay={closing.dismiss} />
     </div>

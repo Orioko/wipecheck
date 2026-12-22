@@ -5,7 +5,7 @@ import { measureProgress } from '../lib/reportProgress.ts';
 import { listTasks, openItems } from '../lib/tasks.ts';
 import { totalBytes } from '../lib/totalBytes.ts';
 import type { ReportItem, ScanReport } from '../types.ts';
-import { useBackup } from './useBackup.ts';
+import type { Backup } from './useBackup.ts';
 import { useDestination } from './useDestination.ts';
 import type { Session } from './useSession.ts';
 
@@ -16,9 +16,8 @@ const isWorthSaving = (item: ReportItem, lost: ReportItem[]) =>
 export type ReportState = ReturnType<typeof useReport>;
 
 /** Joins what the scan has found with what the user has chosen and done. */
-export function useReport(report: ScanReport, session: Session) {
+export function useReport(report: ScanReport, session: Session, backup: Backup) {
   const { scenario, doneTasks, ticks, tick, folder } = session;
-  const backup = useBackup();
   const { saved } = backup.copy;
   const [isTaskRunning, setIsTaskRunning] = useState(false);
 
@@ -46,10 +45,23 @@ export function useReport(report: ScanReport, session: Session) {
     selection: { ids: ticked, toggle: tick },
     /** Copied without the passwords, which the user has to export. */
     partlySaved: openItems(tasks, 'passwords', doneTasks.ids),
+    /** What cannot be copied and belongs to a task that is done. */
+    savedByHand: new Set(
+      tasks.flatMap(({ id, items }) =>
+        doneTasks.ids.has(id) ? items.filter((item) => !item.canCopy).map((item) => item.id) : [],
+      ),
+    ),
     /** Files of open programs, which cannot be copied completely. */
     inUse: openItems(tasks, 'close', doneTasks.ids),
     openApps: tasks.flatMap(({ id, kind, name }) => (kind === 'close' && name && !doneTasks.ids.has(id) ? [name] : [])),
     isBusy: backup.isBusy || isTaskRunning,
     setIsTaskRunning,
   };
+}
+
+/** Everything is done, and the top of the page says where the copy is. */
+export function isCopyOver({ backup, pending, progress }: ReportState): boolean {
+  const { state } = backup;
+  const isComplete = state.status === 'finished' && !state.summary.cancelled && state.summary.failed.length === 0;
+  return isComplete && pending.length === 0 && progress.done === progress.total;
 }

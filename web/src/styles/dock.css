@@ -66,6 +66,11 @@
   flex: none;
 }
 
+.folders__guide {
+  justify-self: start;
+  margin-left: -0.5rem;
+}
+
 .dock__folder {
   display: flex;
   gap: 0.4rem;

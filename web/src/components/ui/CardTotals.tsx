@@ -4,10 +4,11 @@ import type { ReportItem } from '../../types.ts';
 
 export function CardTotals({ items }: { items: ReportItem[] }) {
   const { formatBytes } = useTranslation();
+  const bytes = totalBytes(items);
   return (
     <>
       <b>{items.length}</b>
-      <span>{formatBytes(totalBytes(items))}</span>
+      {bytes > 0 && <span>{formatBytes(bytes)}</span>}
     </>
   );
 }

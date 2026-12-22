@@ -67,6 +67,10 @@
   font-size: 1.05rem;
 }
 
+.summary__text > .summary__caution {
+  color: var(--caution);
+}
+
 .summary__text strong {
   color: var(--risk);
   font-weight: inherit;

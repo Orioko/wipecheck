@@ -8,7 +8,7 @@ import { DestinationDialog } from './DestinationDialog.tsx';
 
 /** Stays at the bottom of the window: what to copy, how it goes, and what came out of it. */
 export function CopyDock({ state, session }: { state: ReportState; session: Session }) {
-  const { pending, inUse, openApps, destination, backup, progress, isBusy } = state;
+  const { places, pending, inUse, openApps, destination, backup, progress, selection, isBusy } = state;
   const { scenario, areNamesHidden, setFolder } = session;
   const { status } = backup.state;
   const isOver = status === 'finished' || status === 'failed';
@@ -18,7 +18,8 @@ export function CopyDock({ state, session }: { state: ReportState; session: Sess
   function handleStart(): void {
     /* The next part of the copy goes to the same drive, even if another one has more space by then. */
     setFolder(destination.folder);
-    void backup.start(pending.map((item) => item.id), destination.folder, inUse);
+    const byHand = places.lost.filter((item) => !item.canCopy);
+    void backup.start({ items: pending, byHand }, destination.folder, inUse);
   }
 
   function handleChoose(folder: string): void {
@@ -35,8 +36,10 @@ export function CopyDock({ state, session }: { state: ReportState; session: Sess
         {(backup.state.status === 'finished' || backup.state.status === 'failed') && (
           <CopyResult
             state={backup.state}
-            folders={backup.copy.folders}
+            copy={backup.copy}
             nextParts={isReady ? [] : nextParts}
+            leftOut={isReady ? [] : progress.unsaved}
+            onAdd={(ids) => selection.toggle(ids, true)}
             areNamesHidden={areNamesHidden}
           />
         )}

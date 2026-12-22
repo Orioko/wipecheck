@@ -1,20 +1,24 @@
-import { ArrowDown, TriangleAlert } from 'lucide-react';
+import { ArrowDown, Plus, TriangleAlert } from 'lucide-react';
 import type { BackupState } from '../../hooks/useBackup.ts';
 import type { InterfaceKey } from '../../i18n/locales.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
-import type { CopyFolder } from '../../lib/copy.ts';
+import type { Copy } from '../../lib/copy.ts';
 import { showPart } from '../../lib/motion.ts';
 import type { Part } from '../../lib/reportProgress.ts';
-import type { BackupSummary } from '../../types.ts';
+import type { BackupSummary, ReportItem } from '../../types.ts';
 import { IconTile } from '../ui/IconTile.tsx';
 import { CopyFailures } from './CopyFailures.tsx';
 import { CopyFolders } from './CopyFolders.tsx';
 
 interface CopyResultProps {
   state: Extract<BackupState, { status: 'finished' | 'failed' }>;
-  folders: CopyFolder[];
+  /** All attempts together. */
+  copy: Copy;
   /** Work that the copy does not solve. */
   nextParts: Part[];
+  /** What would be lost and was not ticked. */
+  leftOut: ReportItem[];
+  onAdd: (ids: string[]) => void;
   areNamesHidden: boolean;
 }
 
@@ -23,7 +27,7 @@ function titleOf({ cancelled, failed }: BackupSummary): InterfaceKey {
   return failed.length > 0 ? 'backup.partly' : 'backup.done';
 }
 
-export function CopyResult({ state, folders, nextParts, areNamesHidden }: CopyResultProps) {
+export function CopyResult({ state, copy, nextParts, leftOut, onAdd, areNamesHidden }: CopyResultProps) {
   const { t, say } = useTranslation();
   if (state.status === 'failed') {
     return (
@@ -40,10 +44,20 @@ export function CopyResult({ state, folders, nextParts, areNamesHidden }: CopyRe
   return (
     <div role="status">
       <div className="dock__row">
-        <IconTile icon={TriangleAlert} tone="caution" isDone={title === 'backup.done'} />
+        <IconTile icon={TriangleAlert} tone="caution" isDone={title === 'backup.done' && leftOut.length === 0} />
         <div className="dock__text">
-          <p className="dock__title">{t(title, { items: t('backup.items', { count: summary.saved.length }) })}</p>
-          <CopyFolders folders={folders} areNamesHidden={areNamesHidden} />
+          <p className="dock__title">{t(title, { items: t('backup.items', { count: copy.saved.size }) })}</p>
+          {leftOut.length > 0 && (
+            <button
+              className="button button--link folders__guide"
+              type="button"
+              onClick={() => onAdd(leftOut.map((item) => item.id))}
+            >
+              <Plus aria-hidden="true" />
+              {t('backup.addLeftOut', { count: leftOut.length })}
+            </button>
+          )}
+          <CopyFolders folders={copy.folders} areNamesHidden={areNamesHidden} />
         </div>
         {nextPart && (
           <button className="button" type="button" onClick={() => showPart(nextPart.id)}>

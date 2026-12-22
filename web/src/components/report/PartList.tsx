@@ -15,13 +15,13 @@ interface PartListProps {
 /** The way through the report in the order in which it works best. Every part leads to its place on the page. */
 export function PartList({ progress, pending }: PartListProps) {
   const { t, formatBytes } = useTranslation();
-  const { parts } = progress;
+  const { parts, unsaved } = progress;
   const current = parts.find((part) => !part.isDone);
 
   function describe({ id, left, isDone }: Part): string {
     if (isDone) return t('task.isDone');
     if (id !== 'copy') return t('step.count', { count: left });
-    if (pending.length === 0) return t('backup.nothing');
+    if (pending.length === 0) return progress.copy === 'partial' ? t('backup.leftOut', { count: unsaved.length }) : t('backup.nothing');
     return `${t('backup.items', { count: pending.length })}, ${formatBytes(totalBytes(pending))}`;
   }
 

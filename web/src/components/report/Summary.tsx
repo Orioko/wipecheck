@@ -19,11 +19,13 @@ interface SummaryProps {
   progress: ReportProgress;
   pending: ReportItem[];
   copy: Copy;
+  /** Places that the scan could not look into. */
+  uncheckedCount: number;
   areNamesHidden: boolean;
 }
 
 /** Says what is wrong and what to do next. */
-export function Summary({ lost, scenario, progress, pending, copy, areNamesHidden }: SummaryProps) {
+export function Summary({ lost, scenario, progress, pending, copy, uncheckedCount, areNamesHidden }: SummaryProps) {
   const translator = useTranslation();
   const { t } = translator;
   const { unsaved, done, total } = progress;
@@ -33,8 +35,8 @@ export function Summary({ lost, scenario, progress, pending, copy, areNamesHidde
   useMood(isFinished ? 'safe' : 'risk');
 
   function renderTitle() {
-    if (lost.length === 0 && done === 0) return t(`verdict.${scenario}Nothing`);
-    if (isFinished) return t('verdict.done');
+    if (isFinished && done > 0) return t('verdict.done');
+    if (lost.length === 0) return t(`verdict.${scenario}Nothing`);
     if (progress.copy === 'done') return t('verdict.copied', { count: total - done });
     if (progress.copy === 'partial') return t('verdict.partial', { count: unsaved.length });
     const losses = <strong>{describeLosses(lost, translator)}</strong>;
@@ -60,8 +62,11 @@ export function Summary({ lost, scenario, progress, pending, copy, areNamesHidde
           {renderTitle()}
         </h1>
         {isFinished && progress.copy === 'done' && <p>{t('verdict.doneNote')}</p>}
+        {(isFinished || lost.length === 0) && uncheckedCount > 0 && (
+          <p className="summary__caution">{t('verdict.unchecked', { count: uncheckedCount })}</p>
+        )}
         {isFinished ? (
-          <CopyFolders folders={copy.folders} areNamesHidden={areNamesHidden} />
+          <CopyFolders folders={copy.folders} areNamesHidden={areNamesHidden} withGuide />
         ) : (
           <PartList progress={progress} pending={pending} />
         )}

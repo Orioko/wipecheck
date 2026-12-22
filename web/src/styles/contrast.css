@@ -25,13 +25,31 @@
     border: 1px solid;
   }
 
+  .dock {
+    background: Canvas;
+    backdrop-filter: none;
+  }
+
   .switch__option:has(:checked) {
     color: Highlight;
   }
 
-  .ring__value,
   .ring__track {
     stroke: CanvasText;
+  }
+
+  .ring .ring__value {
+    stroke: Highlight;
+  }
+
+  .ring__face {
+    fill: Canvas;
+  }
+
+  .part[aria-current] .part__mark {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
   }
 
   .ring__track {
