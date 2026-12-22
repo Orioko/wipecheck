@@ -6,11 +6,26 @@ use super::trusted::is_trusted;
 use crate::message::Message;
 use crate::process::hidden_command;
 
-const READ_ONLY_FLAGS: [&str; 5] = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false"];
+/// The settings of a repository can also name programs, so everything that starts them is off.
+const READ_ONLY_FLAGS: [&str; 10] = [
+    "--no-pager",
+    "--no-optional-locks",
+    "-c",
+    "core.fsmonitor=false",
+    "-c",
+    "core.hooksPath=NUL",
+    "-c",
+    "log.showSignature=false",
+    "-c",
+    "core.quotepath=false",
+];
+/// Git downloads missing parts of a repository by itself. No protocol has this name, so none is allowed.
+const OFFLINE: [(&str, &str); 2] = [("GIT_NO_LAZY_FETCH", "1"), ("GIT_ALLOW_PROTOCOL", "none")];
 
+/// Commands that read the content of files need the switches of `turn_filters_off`.
 pub fn git(repo: &Path, args: &[impl AsRef<OsStr>]) -> Result<String, Message> {
     let mut command = hidden_command("git");
-    command.args(READ_ONLY_FLAGS);
+    command.args(READ_ONLY_FLAGS).envs(OFFLINE);
     if is_trusted(repo) {
         command.arg("-c").arg(format!("safe.directory={}", repo.to_string_lossy().replace('\\', "/")));
     }

@@ -138,6 +138,7 @@ pub enum Message {
     TrustRepoHint,
     GitMissing,
     GitSilent,
+    RepoStartsPrograms,
     GitUnexpectedAnswer,
 
     // Files and notes.

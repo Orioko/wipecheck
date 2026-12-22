@@ -403,6 +403,7 @@
     "trustRepoHint": "If it is yours, run the command above and scan again.",
     "gitMissing": "Git is not installed",
     "gitSilent": "Git stopped without an explanation",
+    "repoStartsPrograms": "The settings of this repository start programs with unusual names, so its files were not compared",
     "gitUnexpectedAnswer": "Git gave an unexpected answer",
     "desktop": "Desktop",
     "documents": "Documents",

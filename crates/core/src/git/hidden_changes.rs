@@ -29,14 +29,16 @@ fn parse_unwatched(entry: &str) -> Option<TrackedFile<'_>> {
 }
 
 /// A sparse checkout leaves such files out of the folder, so a missing file is no change.
-pub fn count_hidden_changes(repo: &Path) -> Result<u64, Message> {
+/// `quiet` comes from `turn_filters_off`.
+pub fn count_hidden_changes(repo: &Path, quiet: &[String]) -> Result<u64, Message> {
     let tracked = git(repo, &["ls-files", "-v", "--stage", "-z"])?;
     let mut files = list_unwatched(&tracked);
     files.retain(|file| repo.join(file.name).is_file());
     let mut changed = 0;
     for files in files.chunks(FILES_AT_ONCE) {
         let names = files.iter().map(|file| file.name);
-        let output = git(repo, &["hash-object", "--"].into_iter().chain(names).collect::<Vec<_>>())?;
+        let quiet = quiet.iter().map(String::as_str);
+        let output = git(repo, &quiet.chain(["hash-object", "--"]).chain(names).collect::<Vec<_>>())?;
         let mut current = output.lines();
         changed += files.iter().filter(|file| current.next() != Some(file.content)).count() as u64;
     }

@@ -403,6 +403,7 @@
     "trustRepoHint": "Wenn es Ihres ist, führen Sie den Befehl oben aus und prüfen Sie erneut.",
     "gitMissing": "Git ist nicht installiert",
     "gitSilent": "Git wurde ohne Erklärung beendet",
+    "repoStartsPrograms": "Die Einstellungen dieses Repositorys starten Programme mit ungewöhnlichen Namen, deshalb wurden seine Dateien nicht verglichen",
     "gitUnexpectedAnswer": "Git hat unerwartet geantwortet",
     "desktop": "Desktop",
     "documents": "Dokumente",

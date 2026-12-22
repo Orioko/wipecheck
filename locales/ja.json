@@ -352,6 +352,7 @@
     "trustRepoHint": "自分のものであれば、上のコマンドを実行してもう一度スキャンしてください。",
     "gitMissing": "Git がインストールされていません",
     "gitSilent": "Git が理由を示さずに停止しました",
+    "repoStartsPrograms": "このリポジトリの設定は通常とは異なる名前のプログラムを起動するため、ファイルを比較しませんでした",
     "gitUnexpectedAnswer": "Git から予期しない応答がありました",
     "desktop": "デスクトップ",
     "documents": "ドキュメント",

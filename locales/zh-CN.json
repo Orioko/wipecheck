@@ -352,6 +352,7 @@
     "trustRepoHint": "如果它是你的，请运行上面的命令，然后重新扫描。",
     "gitMissing": "未安装 Git",
     "gitSilent": "Git 已停止，且未说明原因",
+    "repoStartsPrograms": "此仓库的设置会启动名称异常的程序，因此未比较其文件",
     "gitUnexpectedAnswer": "Git 返回了意外的结果",
     "desktop": "桌面",
     "documents": "文档",

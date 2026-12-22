@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use super::command::git;
+use super::filters::turn_filters_off;
 use super::hidden_changes::count_hidden_changes;
 use super::ignored::{IgnoredFiles, sort_ignored};
 use super::parse::{count_status_entries, worktree_heads};
@@ -56,9 +57,11 @@ pub fn inspect_history(repo: &Path) -> Result<RepoState, Message> {
 }
 
 fn add_files(repo: &Path, history: RepoState) -> Result<RepoState, Message> {
-    let status_args = ["status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=dirty"];
+    let quiet = turn_filters_off(repo)?;
+    let status = ["status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=dirty"];
+    let status_args: Vec<_> = quiet.iter().map(String::as_str).chain(status).collect();
     let ((status, hidden), ignored) = rayon::join(
-        || rayon::join(|| git(repo, &status_args), || count_hidden_changes(repo)),
+        || rayon::join(|| git(repo, &status_args), || count_hidden_changes(repo, &quiet)),
         || git(repo, &["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]),
     );
     let uncommitted_files = count_status_entries(&status?) + hidden?;

@@ -400,6 +400,7 @@
     "trustRepoHint": "S’il est à vous, exécutez la commande ci-dessus et relancez l’analyse.",
     "gitMissing": "Git n’est pas installé",
     "gitSilent": "Git s’est arrêté sans explication",
+    "repoStartsPrograms": "Les paramètres de ce dépôt lancent des programmes aux noms inhabituels, ses fichiers n’ont donc pas été comparés",
     "gitUnexpectedAnswer": "Git a donné une réponse inattendue",
     "desktop": "Bureau",
     "documents": "Documents",

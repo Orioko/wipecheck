@@ -400,6 +400,7 @@
     "trustRepoHint": "Se for seu, execute o comando acima e verifique de novo.",
     "gitMissing": "O Git não está instalado",
     "gitSilent": "O Git parou sem explicação",
+    "repoStartsPrograms": "As configurações deste repositório iniciam programas com nomes incomuns, por isso os arquivos não foram comparados",
     "gitUnexpectedAnswer": "O Git deu uma resposta inesperada",
     "desktop": "Área de Trabalho",
     "documents": "Documentos",

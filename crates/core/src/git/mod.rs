@@ -1,5 +1,6 @@
 mod command;
 mod describe;
+mod filters;
 mod hidden_changes;
 mod ignored;
 mod inspect;
