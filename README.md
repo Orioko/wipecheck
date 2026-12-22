@@ -10,21 +10,23 @@ Backup tools copy the folders you point them at. The hard part is remembering wh
 
 | | Counts as lost | Counts as safe |
 |---|---|---|
-| **Code** | Unpushed commits, uncommitted files, stashes, submodules, repositories without an online remote, files that Git ignores | Repositories that look fully pushed |
-| **Keys and passwords** | SSH and GPG keys, `.env` files, KeePass databases, certificates | |
-| **Files** | Personal folders, other folders and loose files on your drives | Folders inside OneDrive, Dropbox or Google Drive |
+| **Code** | Unpushed commits, uncommitted files, stashes, submodules, commits under your own tags, repositories without an online remote, files that Git ignores | Repositories that look fully pushed |
+| **Keys and passwords** | SSH and GPG keys, `.env` files, KeePass databases, certificates, recovery keys of drives encrypted with BitLocker | |
+| **Files** | Personal and public folders, other folders and loose files on your drives | Folders inside OneDrive, Dropbox or Google Drive |
 | **Notes and games** | Obsidian vaults, saves in `Saved Games`, `My Games`, `LocalLow` and Unreal folders | |
-| **Apps** | Browser profiles without an account, Firefox and Thunderbird, editors, OBS, Anki, hidden folders of command-line tools, WSL and Docker disks | Browsers signed in to an account, AI model caches, installed programs |
+| **Apps** | Browser profiles without sync, Firefox and Thunderbird, editors, OBS, Anki, hidden folders of command-line tools, WSL and Docker disks | Browsers that sync with an account, AI model caches, installed programs |
 
 You can look at the result in two ways: reinstalling Windows on the system drive, or moving to a new PC.
 
-The report leads you through three parts:
+A scan can be cancelled at any time. The report leads you through three parts:
 
 1. **Get ready.** Close programs that keep their files locked, and say which repositories of an older Windows are yours.
 2. **Save a copy.** Everything that would be lost is already ticked. Wipecheck suggests a drive and never copies to the one with Windows.
-3. **Finish by yourself.** Some things cannot be solved by copying files, such as browser passwords or a cloud that is still syncing. Each of them is a step with a short explanation and a button that opens the right place.
+3. **Do the rest by hand.** Some things cannot be solved by copying files, such as browser passwords or a cloud that is still syncing. Each of them is a step with a short explanation and a button that opens the right place.
 
 A copy goes into a new folder with a `manifest.json`. It records where every item came from, whether it is complete, which files could not be copied, and which links to other folders were left out.
+
+Next to it is a page called "How to put the files back". It opens in any browser, also without Wipecheck, and says for every item where it was and what to do with it after the reinstall. The PC does not go to sleep while a scan or a copy runs.
 
 ## Settings
 
@@ -49,18 +51,19 @@ Wipecheck is tested on Windows 11. [Git](https://git-scm.com) is needed to check
 ## Privacy
 
 - The scan only reads. It never fetches from Git remotes and never opens your documents.
-- It does read browser preferences (to see whether an account is signed in), the Dropbox and Obsidian folder lists, Git data and changed files in repositories, and the first 64 bytes of files in `.ssh`.
-- Wipecheck sends nothing to the internet. One button opens the website of Git in your browser if Git is missing. The window is drawn by Microsoft Edge WebView2, a part of Windows.
+- It does read browser preferences (to see whether an account syncs), the number of saved passwords but not the passwords, the Dropbox and Obsidian folder lists, Git data and changed files in repositories, and the first 64 bytes of files in `.ssh`.
+- Wipecheck sends nothing to the internet. Two buttons open a website in your browser: the one of Git if Git is missing, and your Microsoft account if a BitLocker key may be kept there. The window is drawn by Microsoft Edge WebView2, a part of Windows.
 - Saying that a repository is yours counts until you close Wipecheck. The settings of Git stay as they are.
 - **Copies are not encrypted.** They can hold keys and passwords, so keep the drive safe.
 
 ## What it does not do
 
-- Put a copy back, or move it over the network.
+- Put a copy back by itself, or move it over the network. The page in the copy explains how to do it.
 - Export browser passwords or Docker volumes. The report opens the right program and says what to do there. WSL distros can be saved with a button.
 - Check that a cloud has finished syncing, or that a Git remote still exists.
-- Look at Microsoft Store apps, other Windows accounts, or apps in `AppData` that it does not know.
-- Follow links to folders. After a copy, the report lists those that were left out.
+- Look at Microsoft Store apps, or apps in `AppData` that it does not know.
+- Look into other Windows accounts and locked drives. The report names them, so you can check them yourself.
+- Follow links to folders. The report names folders with such links, and after a copy it lists those that were left out.
 - List download caches of tools, such as `.cargo`, `.nuget`, `.vscode` and `.android`, in the home folder.
 
 ## Development
