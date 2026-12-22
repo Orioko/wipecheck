@@ -1,0 +1,43 @@
+use std::env;
+use std::process::ExitCode;
+
+use wipecheck_core::model::{Fate, ScanReport};
+use wipecheck_core::scan;
+use wipecheck_core::system::read_system_info;
+
+fn print_report(report: &ScanReport) {
+    for (heading, fate) in
+        [("YOU WOULD LOSE", Fate::Lost), ("IN THE CLOUD", Fate::Cloud), ("CAN BE DOWNLOADED AGAIN", Fate::Redownload)]
+    {
+        let items: Vec<_> = report.items.iter().filter(|item| item.fate == fate).collect();
+        println!("\n{heading} ({})", items.len());
+        for item in items {
+            println!("  {:<9} {}: {}", item.category.name(), item.title, item.reason);
+        }
+    }
+    for problem in &report.problems {
+        println!("\nNot checked: {}. {}", problem.path, problem.message);
+    }
+    println!("\nDone in {:.1} s", report.duration_ms as f64 / 1000.0);
+}
+
+fn run() -> Result<(), String> {
+    let system = read_system_info()?;
+    let report = scan(&system, &|step| eprintln!("[{}/{}] {}", step.done, step.total, step.label)).report;
+    if env::args().any(|argument| argument == "--json") {
+        println!("{}", serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?);
+    } else {
+        print_report(&report);
+    }
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Wipecheck stopped: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
