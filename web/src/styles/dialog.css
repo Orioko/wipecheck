@@ -160,6 +160,11 @@
   font-size: 0.9rem;
 }
 
+.drive__caution {
+  color: var(--caution);
+  font-size: 0.9rem;
+}
+
 @media (width < 34rem) {
   .dialog__body {
     padding: 0 1rem 1rem;

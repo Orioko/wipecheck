@@ -17,9 +17,15 @@ export function CopyAdvice({ pending, openApps, scenario, destination }: CopyAdv
   const { folder, drive, isUnsafe, isLoading } = destination;
   const names = [...new Set(openApps.map((app) => say(app)))];
   const staysInPc = scenario === 'newPc' && drive !== undefined && !leavesWithUser(drive);
+  const isBeside = scenario === 'reinstall' && !isUnsafe && drive !== undefined && drive.isBesideWindows !== false;
   return (
     <>
       {isUnsafe && <p className="dock__warning">{t(`advice.${scenario}`, { drive: folder.slice(0, 2) })}</p>}
+      {isBeside && (
+        <p className="dock__caution">
+          {t(drive.isBesideWindows ? 'advice.besideWindows' : 'advice.unknownDisk', { drive: folder.slice(0, 2) })}
+        </p>
+      )}
       {folder === '' && <p>{t(isLoading ? 'backup.searching' : 'backup.noDrive')}</p>}
       {names.length > 0 && <p className="dock__caution">{t('advice.closeFirst', { names: formatList(names) })}</p>}
       {staysInPc && !isUnsafe && <p>{t('advice.takeDrive')}</p>}

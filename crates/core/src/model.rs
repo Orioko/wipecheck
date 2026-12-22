@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::message::Message;
+use crate::system::Neighbour;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -78,6 +79,11 @@ pub struct ScanReport {
     pub created_at: String,
     pub duration_ms: u64,
     pub system_drive: String,
+    pub beside_windows: Vec<Neighbour>,
+    /// Drives that may be on the same disk as Windows. Their letters.
+    pub unknown_disks: Vec<String>,
+    /// The size of the drive with Windows, if it is known.
+    pub windows_bytes: Option<u64>,
     pub items: Vec<ReportItem>,
     pub problems: Vec<Problem>,
     pub skipped: Vec<String>,

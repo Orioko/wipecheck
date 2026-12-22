@@ -8,6 +8,7 @@ export const sampleDrive = (changes: Partial<DriveChoice>): DriveChoice => ({
   kind: 'fixed',
   isSystem: false,
   isPortable: false,
+  isBesideWindows: false,
   freeBytes: 100 * GB,
   totalBytes: 500 * GB,
   ...changes,

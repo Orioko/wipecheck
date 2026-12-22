@@ -60,6 +60,7 @@ export const TASK_ICONS: Record<TaskKind, LucideIcon> = {
   cloud: CloudCheck,
   licences: LayoutGrid,
   byHand: TriangleAlert,
+  partition: HardDrive,
   take: Usb,
   links: FolderSymlink,
 };

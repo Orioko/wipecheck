@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sortIntoPlaces } from '../src/lib/places.ts';
+import { findDiskRisk, sortIntoPlaces } from '../src/lib/places.ts';
 import { measureProgress } from '../src/lib/reportProgress.ts';
-import { isRecheckedByScan, listTasks, openItems } from '../src/lib/tasks.ts';
+import { isRecheckedByScan, listPartitionTasks, listTasks, openItems } from '../src/lib/tasks.ts';
 import type { ReportItem } from '../src/types.ts';
 import { sampleItem } from './samples.ts';
 
@@ -124,4 +124,23 @@ test('a saved copy does not finish the tasks', () => {
   const saved = new Set(['documents']);
   assert.deepEqual([measureProgress(places, tasks, saved, NONE).done, measureProgress(places, tasks, saved, NONE).total], [1, 2]);
   assert.equal(measureProgress(places, tasks, saved, new Set(['byHand disk'])).done, 2);
+});
+
+test('drives that may be wiped with Windows are not called safe', () => {
+  const stays = [sampleItem({ path: 'g:\\photos' }), sampleItem({ path: 'V:\\music' })];
+  const beside = { besideWindows: [{ drive: 'G:', totalBytes: 1 }], unknownDisks: ['V:'] };
+  assert.equal(findDiskRisk(stays, beside), 'placeNote.staysBeside');
+  assert.equal(findDiskRisk(stays.slice(1), beside), 'placeNote.staysUnknown');
+  assert.equal(findDiskRisk(stays, { besideWindows: [], unknownDisks: [] }), null);
+});
+
+test('drives on the disk of Windows get a warning only when Windows is installed again', () => {
+  const report = {
+    createdAt: '', durationMs: 0, systemDrive: 'C:', besideWindows: [{ drive: 'G:', totalBytes: 50 }, { drive: 'H:', totalBytes: null }], unknownDisks: [], windowsBytes: 100, items: [], problems: [], skipped: [],
+  };
+  const [task, ...others] = listPartitionTasks(report, 'reinstall');
+  assert.equal(others.length, 0);
+  assert.deepEqual(task?.partitions?.map(({ name, isWindows }) => [name, isWindows]), [['Windows (C:)', true], ['G:', false], ['H:', false]]);
+  assert.deepEqual(listPartitionTasks(report, 'newPc'), []);
+  assert.deepEqual(listPartitionTasks({ ...report, besideWindows: [] }, 'reinstall'), []);
 });

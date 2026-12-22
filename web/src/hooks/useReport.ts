@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { listCopyTasks } from '../lib/copyTasks.ts';
 import { sortIntoPlaces } from '../lib/places.ts';
 import { measureProgress } from '../lib/reportProgress.ts';
-import { listTasks, openItems } from '../lib/tasks.ts';
+import { listPartitionTasks, listTasks, openItems } from '../lib/tasks.ts';
 import { totalBytes } from '../lib/totalBytes.ts';
 import type { ReportItem, ScanReport } from '../types.ts';
 import type { Backup } from './useBackup.ts';
@@ -33,7 +33,11 @@ export function useReport(report: ScanReport, session: Session, backup: Backup) 
     neededBytes: totalBytes(pending),
     chosen: folder,
   });
-  const tasks = [...foundTasks, ...listCopyTasks(backup.copy, destination.drives, scenario)];
+  const tasks = [
+    ...foundTasks,
+    ...listCopyTasks(backup.copy, destination.drives, scenario),
+    ...listPartitionTasks(report, scenario),
+  ];
 
   return {
     places,

@@ -30,6 +30,11 @@ export function DestinationDialog({ destination, scenario, neededBytes, onChoose
     return drive.freeBytes < neededBytes ? t('drive.small', { size: formatBytes(neededBytes) }) : null;
   }
 
+  function findCaution({ isBesideWindows, root }: DriveChoice): string | null {
+    if (scenario !== 'reinstall' || isBesideWindows === false) return null;
+    return t(isBesideWindows ? 'drive.besideWindows' : 'advice.unknownDisk', { drive: root.slice(0, 2) });
+  }
+
   return (
     <Dialog title={t('drive.title')} isOpen={isChoosing} onClose={() => setIsChoosing(false)}>
       <p className="dialog__note">{t(`drive.${scenario}`)}</p>
@@ -40,6 +45,7 @@ export function DestinationDialog({ destination, scenario, neededBytes, onChoose
             key={drive.root}
             drive={drive}
             isSuggested={drive.root === suggested?.root}
+            caution={findCaution(drive)}
             obstacle={findObstacle(drive)}
             onChoose={() => onChoose(folderOn(drive))}
           />

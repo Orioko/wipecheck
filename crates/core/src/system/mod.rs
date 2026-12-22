@@ -1,10 +1,12 @@
 mod bitlocker;
+mod bus;
+mod device;
+mod disks;
 pub mod drives;
 mod pc;
 mod read;
 mod registry;
 pub mod this_pc;
-mod usb;
 
 use std::path::{Path, PathBuf};
 
@@ -36,6 +38,16 @@ pub struct InstalledApp {
     pub folder: Option<PathBuf>,
 }
 
+/// A drive on the same disk as Windows.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Neighbour {
+    /// A letter with a colon.
+    pub drive: String,
+    /// Nothing if the drive does not open.
+    pub total_bytes: Option<u64>,
+}
+
 #[derive(Clone, Debug)]
 pub struct SystemInfo {
     /// Tells one Windows of a PC from the next one. Seconds since 1970, if Windows says it.
@@ -48,6 +60,11 @@ pub struct SystemInfo {
     /// Drives that Windows lists but cannot open.
     pub closed_drives: Vec<PathBuf>,
     pub encrypted_drives: Vec<PathBuf>,
+    pub beside_windows: Vec<Neighbour>,
+    /// Letters of drives that may be on the same disk as Windows.
+    pub unknown_disks: Vec<String>,
+    /// The size of the drive with Windows.
+    pub windows_bytes: Option<u64>,
     pub folders: Vec<NamedPath>,
     pub cloud_roots: Vec<NamedPath>,
     pub apps: Vec<InstalledApp>,

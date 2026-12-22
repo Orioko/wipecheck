@@ -5,21 +5,25 @@ use tauri::AppHandle;
 use wipecheck_core::Message;
 use wipecheck_core::sandbox::{create_fresh_pc, create_sandbox};
 use wipecheck_core::system::drives::DriveKind;
-use wipecheck_core::system::{Drive, SystemInfo};
+use wipecheck_core::system::{Drive, Neighbour, SystemInfo};
 
 use crate::drives::DriveChoice;
 
 const GB: u64 = 1 << 30;
 /// The made-up drives are folders of the sandbox.
-const DRIVES: [(&str, &str); 2] = [(r"X:\", "drive-x"), (r"Y:\", "drive-y")];
+const DRIVES: [(&str, &str); 3] = [(r"X:\", "drive-x"), (r"Y:\", "drive-y"), (BESIDE_WINDOWS, "drive-z")];
+const BESIDE_WINDOWS: &str = r"Z:\";
+const BESIDE_BYTES: u64 = 1_700 * GB;
+const WINDOWS_BYTES: u64 = 476 * GB;
 
 fn sandbox() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).with_file_name(".sandbox")
 }
 
-fn list_made_up_drives(system_drive: &str) -> [Drive; 3] {
+fn list_made_up_drives(system_drive: &str) -> [Drive; 4] {
     let drive = |root: &str, label: &str, kind, free, total| Drive {
         is_portable: kind == DriveKind::Removable,
+        is_beside_windows: Some(root == BESIDE_WINDOWS),
         root: root.into(),
         label: label.to_owned(),
         kind,
@@ -27,8 +31,9 @@ fn list_made_up_drives(system_drive: &str) -> [Drive; 3] {
         total_bytes: total,
     };
     [
-        drive(&format!("{system_drive}\\"), "System", DriveKind::Fixed, 120 * GB, 476 * GB),
+        drive(&format!("{system_drive}\\"), "System", DriveKind::Fixed, 120 * GB, WINDOWS_BYTES),
         drive(r"X:\", "Backup", DriveKind::Fixed, 1_300 * GB, 1_863 * GB),
+        drive(BESIDE_WINDOWS, "Data", DriveKind::Fixed, 1_500 * GB, BESIDE_BYTES),
         drive(r"Y:\", "USB", DriveKind::Removable, 51 * GB, 58 * GB),
     ]
 }
@@ -40,7 +45,9 @@ pub fn load_system() -> Result<SystemInfo, Message> {
             fs::remove_dir_all(folder)?;
         }
     }
-    Ok(create_sandbox(&root)?)
+    let system = create_sandbox(&root)?;
+    let beside = Neighbour { drive: "Z:".to_owned(), total_bytes: Some(BESIDE_BYTES) };
+    Ok(SystemInfo { beside_windows: vec![beside], windows_bytes: Some(WINDOWS_BYTES), ..system })
 }
 
 pub fn load_new_system() -> Result<SystemInfo, Message> {

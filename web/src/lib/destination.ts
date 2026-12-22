@@ -22,10 +22,14 @@ export const leavesWithUser = ({ isPortable, kind }: DriveChoice) => isPortable 
 const canHold = (drive: DriveChoice, neededBytes: number) =>
   !drive.isSystem && drive.label !== GOOGLE_DRIVE && drive.freeBytes > neededBytes;
 
-/** For a new PC only a drive that can be taken along is suggested. Without one the user has to choose. */
+/** Windows Setup can delete all partitions of a disk, and then the drives next to Windows are gone as well. */
+const survives = (drive: DriveChoice, scenario: Scenario) =>
+  scenario === 'reinstall' ? drive.isBesideWindows === false : leavesWithUser(drive);
+
+/** Without a drive that is certainly safe the user has to choose. */
 export function suggestDrive(drives: DriveChoice[], scenario: Scenario, neededBytes: number): DriveChoice | undefined {
   return drives
-    .filter((drive) => canHold(drive, neededBytes) && (scenario === 'reinstall' || leavesWithUser(drive)))
+    .filter((drive) => canHold(drive, neededBytes) && survives(drive, scenario))
     .toSorted((left, right) => right.freeBytes - left.freeBytes)[0];
 }
 

@@ -10,6 +10,7 @@ use scan_all::scan_all;
 use tempfile::TempDir;
 use wipecheck_core::model::{Category, Fate};
 use wipecheck_core::sandbox::create_sandbox;
+use wipecheck_core::system::Neighbour;
 use wipecheck_core::{Message, SkippedFolders, scan};
 
 #[test]
@@ -40,4 +41,16 @@ fn a_drive_that_does_not_open_is_reported_as_not_checked() {
     let skipped = SkippedFolders::new(vec![r"Q:\".into()]);
     let result = scan(&system, &skipped, &AtomicBool::new(false), &|_| {}).unwrap();
     assert!(result.report.problems.is_empty(), "the user asked to skip this drive");
+}
+
+#[test]
+fn drives_on_the_disk_of_windows_are_named_even_if_they_are_closed() {
+    let root = TempDir::new().unwrap();
+    let mut system = create_sandbox(root.path()).unwrap();
+    assert!(scan_all(&system).report.beside_windows.is_empty());
+    let closed = Neighbour { drive: "Q:".into(), total_bytes: None };
+    system.beside_windows = vec![Neighbour { drive: "P:".into(), total_bytes: Some(1) }, closed];
+    system.closed_drives = vec![r"Q:\".into()];
+    let drives: Vec<_> = scan_all(&system).report.beside_windows.into_iter().map(|beside| beside.drive).collect();
+    assert_eq!(drives, ["P:", "Q:"]);
 }

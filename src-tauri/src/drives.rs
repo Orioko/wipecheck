@@ -14,6 +14,7 @@ pub struct DriveChoice {
     kind: DriveKind,
     is_system: bool,
     is_portable: bool,
+    is_beside_windows: Option<bool>,
     free_bytes: u64,
     total_bytes: u64,
 }
@@ -27,6 +28,7 @@ impl DriveChoice {
             label: drive.label,
             kind: drive.kind,
             is_portable: drive.is_portable,
+            is_beside_windows: drive.is_beside_windows,
             free_bytes: drive.free_bytes,
             total_bytes: drive.total_bytes,
         }

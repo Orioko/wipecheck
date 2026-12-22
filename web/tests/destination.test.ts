@@ -19,6 +19,13 @@ test('the roomiest drive that can hold the copy is suggested', () => {
   assert.equal(suggestDrive([windows, small], 'reinstall', 100), undefined);
 });
 
+test('a drive on the disk of Windows is not suggested for a reinstall', () => {
+  const beside = sampleDrive({ root: 'G:\\', isBesideWindows: true, freeBytes: 900 });
+  const unknown = sampleDrive({ root: 'V:\\', isBesideWindows: null, freeBytes: 800 });
+  assert.equal(suggestDrive([windows, beside, unknown, small], 'reinstall', 10), small);
+  assert.equal(suggestDrive([windows, beside, unknown], 'reinstall', 10), undefined);
+});
+
 test('for a new PC only a drive that can be taken along is suggested', () => {
   assert.equal(suggestDrive([windows, small, large, stick, usbDisk], 'newPc', 10), usbDisk);
   assert.equal(suggestDrive([windows, small, large], 'newPc', 10), undefined);

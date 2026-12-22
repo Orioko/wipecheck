@@ -1,6 +1,6 @@
 import type { MessageKey } from '../i18n/locales.ts';
-import type { Message, ReportItem, SkippedLink } from '../types.ts';
-import type { ItemsByPlace } from './places.ts';
+import type { Message, ReportItem, ScanReport, SkippedLink } from '../types.ts';
+import type { ItemsByPlace, Scenario } from './places.ts';
 
 export type TaskKind =
   | 'close'
@@ -14,6 +14,7 @@ export type TaskKind =
   | 'cloud'
   | 'sync'
   | 'licences'
+  | 'partition'
   | 'take'
   | 'links';
 
@@ -28,6 +29,14 @@ export interface Task {
   /** All places of the copy, if the task is about the copy. */
   folders?: string[];
   links?: SkippedLink[];
+  partitions?: Partition[];
+}
+
+/** A part of the disk with Windows, as Windows Setup shows it. */
+export interface Partition {
+  name: string;
+  bytes: number | null;
+  isWindows: boolean;
 }
 
 /** Tasks for every finding on its own, and tasks that cover all their findings at once. */
@@ -107,6 +116,16 @@ export function listTasks(places: ItemsByPlace): Task[] {
   return [...groups.values()]
     .map((group) => ({ ...group, id: idOf(group) }))
     .sort((left, right) => ORDER.indexOf(left.kind) - ORDER.indexOf(right.kind));
+}
+
+/** Drives next to Windows survive only if the user deletes nothing but the partition with Windows. */
+export function listPartitionTasks(report: ScanReport, scenario: Scenario): Task[] {
+  const { besideWindows, systemDrive, windowsBytes } = report;
+  if (scenario !== 'reinstall' || besideWindows.length === 0) return [];
+  const others = besideWindows.map(({ drive, totalBytes }) => ({ name: drive, bytes: totalBytes, isWindows: false }));
+  const partitions = [{ name: `Windows (${systemDrive})`, bytes: windowsBytes, isWindows: true }, ...others];
+  const id = ['partition', ...others.map(({ name }) => name)].join(' ');
+  return [{ id, kind: 'partition', items: [], name: null, partitions }];
 }
 
 /** Findings of tasks of one kind that are still open. */

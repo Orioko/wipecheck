@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { useTaskRun, type TaskRunner } from '../../hooks/useTaskRun.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
 import { TASK_ICONS } from '../../lib/icons.ts';
+import { hasAction } from '../../lib/taskActions.ts';
 import type { Task } from '../../lib/tasks.ts';
 import { Collapse } from '../ui/Collapse.tsx';
 import { ErrorNote } from '../ui/ErrorNote.tsx';
@@ -10,6 +11,7 @@ import { IconTile } from '../ui/IconTile.tsx';
 import { CopyPlaces } from './CopyPlaces.tsx';
 import { DoneButton } from './DoneButton.tsx';
 import { LinkList } from './LinkList.tsx';
+import { PartitionList } from './PartitionList.tsx';
 import { TaskFolders } from './TaskFolders.tsx';
 
 interface TaskCardProps {
@@ -26,7 +28,7 @@ export function TaskCard({ task, isDone, isOpen, areNamesHidden, runner, onToggl
   const { t, say } = useTranslation();
   const { run, start } = useTaskRun(task, runner, () => onDoneChange(true));
   const contentId = useId();
-  const { kind, items, links, folders, name, isNamePrivate } = task;
+  const { kind, items, links, folders, name, isNamePrivate, partitions } = task;
   const values = { name: name ? say(name, areNamesHidden && isNamePrivate) : '', count: links?.length ?? items.length };
   const isWorking = run.status === 'working';
   const isNoteFresh = run.status === 'finished' && (!isDone || run.isDone);
@@ -36,7 +38,7 @@ export function TaskCard({ task, isDone, isOpen, areNamesHidden, runner, onToggl
       <div className="task__header">
         <h3>
           <button className="task__title" type="button" aria-expanded={isOpen} aria-controls={contentId} onClick={onToggle}>
-            <IconTile icon={TASK_ICONS[kind]} tone="accent" isDone={isDone} />
+            <IconTile icon={TASK_ICONS[kind]} tone={partitions ? 'caution' : 'accent'} isDone={isDone} />
             <span>{t(`task.${kind}.title`, values)}</span>
             <ChevronDown className="task__arrow" aria-hidden="true" />
           </button>
@@ -49,7 +51,8 @@ export function TaskCard({ task, isDone, isOpen, areNamesHidden, runner, onToggl
           {kind === 'trust' && <TaskFolders items={items} areNamesHidden={areNamesHidden} />}
           {links && <LinkList links={links} areNamesHidden={areNamesHidden} />}
           {folders && <CopyPlaces paths={folders} areNamesHidden={areNamesHidden} />}
-          {kind !== 'links' && kind !== 'take' && (
+          {partitions && <PartitionList partitions={partitions} />}
+          {hasAction(kind) && (
             <button
               className="button button--soft"
               type="button"

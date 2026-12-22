@@ -1,9 +1,10 @@
 use std::path::{Path, PathBuf};
 
 use super::bitlocker::encrypted_drives;
-use super::drives::{list_fixed_roots, read_fixed_drive, system_drive};
+use super::drives::{is_beside_windows, list_fixed_roots, read_fixed_drive, system_drive};
 use super::registry::{installed_apps, one_drive_roots, windows_installed_at, wsl_distros};
-use super::{NamedPath, SystemInfo};
+use super::{NamedPath, Neighbour, SystemInfo};
+use crate::files::paths::{drive_of, is_same_path};
 use crate::files::probe::read_json;
 use crate::message::Message;
 
@@ -34,6 +35,21 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
     let roots = list_fixed_roots();
     let opened: Vec<_> = roots.iter().filter_map(|root| read_fixed_drive(root)).collect();
     let closed_drives = roots.iter().filter(|root| !opened.iter().any(|drive| drive.root == **root)).cloned().collect();
+    let system_drive = system_drive();
+    let size_of =
+        |root: &Path| opened.iter().find(|drive| is_same_path(&drive.root, root)).map(|drive| drive.total_bytes);
+    let windows_bytes = size_of(Path::new(&system_drive));
+    let is_google =
+        |root: &Path| opened.iter().any(|drive| drive.label == GOOGLE_DRIVE_LABEL && is_same_path(&drive.root, root));
+    let (mut beside_windows, mut unknown_disks) = (Vec::new(), Vec::new());
+    for root in roots.iter().filter(|root| !is_same_path(root, Path::new(&system_drive)) && !is_google(root)) {
+        let Some(drive) = drive_of(root) else { continue };
+        match is_beside_windows(root) {
+            Some(true) => beside_windows.push(Neighbour { drive, total_bytes: size_of(root) }),
+            Some(false) => {}
+            None => unknown_disks.push(drive),
+        }
+    }
     let (google_drives, drives): (Vec<_>, Vec<_>) =
         opened.into_iter().partition(|drive| drive.label == GOOGLE_DRIVE_LABEL);
 
@@ -47,10 +63,13 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
         home,
         roaming,
         local,
-        system_drive: system_drive(),
+        system_drive,
         drives,
         closed_drives,
         encrypted_drives: encrypted_drives(roots),
+        beside_windows,
+        unknown_disks,
+        windows_bytes,
         cloud_roots,
         apps: installed_apps(),
         wsl_distros: wsl_distros(),

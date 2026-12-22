@@ -57,6 +57,33 @@
   color: var(--muted);
 }
 
+.partitions {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 38rem;
+}
+
+.partition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(5.5rem, auto);
+  gap: 1rem;
+  align-items: center;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.partition__advice {
+  color: var(--safe);
+  font-weight: 600;
+  text-align: right;
+}
+
+.partition[data-windows='true'] .partition__advice {
+  color: var(--risk);
+}
+
 .task__folders {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

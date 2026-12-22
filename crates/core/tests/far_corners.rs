@@ -35,6 +35,7 @@ fn lab() -> Lab {
         label: String::new(),
         kind: DriveKind::Fixed,
         is_portable: false,
+        is_beside_windows: Some(false),
         free_bytes: 1 << 40,
         total_bytes: 1 << 41,
     }];

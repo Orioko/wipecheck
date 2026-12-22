@@ -24,6 +24,11 @@ fn print_report(report: &ScanReport) {
     for problem in &report.problems {
         println!("\nNot checked: {}. {}", problem.path, problem.message);
     }
+    if !report.beside_windows.is_empty() {
+        let drives: Vec<_> = report.beside_windows.iter().map(|beside| beside.drive.as_str()).collect();
+        let drives = drives.join(", ");
+        println!("\nOn the same disk as Windows: {drives}. Delete only the partition with Windows to keep them.");
+    }
     println!("\nDone in {:.1} s", report.duration_ms as f64 / 1000.0);
 }
 

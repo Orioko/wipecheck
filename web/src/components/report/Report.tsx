@@ -47,7 +47,7 @@ export function Report({ report, session, backup, onRescan }: ReportProps) {
           <UnknownSection items={places.unknown} rows={rows} />
         </TaskSections>
         <UncheckedSection report={report} areNamesHidden={areNamesHidden} />
-        <SafeSection places={places} rows={rows} />
+        <SafeSection places={places} report={report} rows={rows} />
         {!isCopyOver(state) && <CopyDock state={state} session={session} />}
       </main>
       <CloseQuestion work="backup" isOpen={closing.isAsked} onStay={closing.dismiss} />

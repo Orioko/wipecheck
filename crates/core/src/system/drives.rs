@@ -7,7 +7,8 @@ use windows_sys::Win32::Storage::FileSystem::{
     GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
 };
 
-use super::usb::is_on_usb;
+use super::bus::is_on_usb;
+use super::disks::share_a_disk;
 use crate::wide::to_wide;
 
 const LABEL_LENGTH: usize = 261;
@@ -27,6 +28,8 @@ pub struct Drive {
     pub kind: DriveKind,
     /// Can be unplugged and taken to another PC.
     pub is_portable: bool,
+    /// On the same disk as Windows. Nothing if it is not known.
+    pub is_beside_windows: Option<bool>,
     pub free_bytes: u64,
     pub total_bytes: u64,
 }
@@ -86,11 +89,23 @@ pub fn system_drive() -> String {
     env::var("SystemDrive").unwrap_or_else(|_| "C:".to_owned())
 }
 
+/// Nothing if Windows does not say it.
+pub fn is_beside_windows(root: &Path) -> Option<bool> {
+    share_a_disk(Path::new(&system_drive()), root)
+}
+
 fn read_drive(root: PathBuf, kind: DriveKind) -> Option<Drive> {
     let space = read_space(&root)?;
     let is_portable = kind == DriveKind::Removable || kind == DriveKind::Fixed && is_on_usb(&root);
-    let label = volume_label(&root);
-    Some(Drive { root, label, kind, is_portable, free_bytes: space.free, total_bytes: space.total })
+    Some(Drive {
+        label: volume_label(&root),
+        is_beside_windows: if kind == DriveKind::Fixed { is_beside_windows(&root) } else { Some(false) },
+        root,
+        kind,
+        is_portable,
+        free_bytes: space.free,
+        total_bytes: space.total,
+    })
 }
 
 fn list_roots() -> impl Iterator<Item = (PathBuf, DriveKind)> {

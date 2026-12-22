@@ -26,7 +26,7 @@ export interface TaskOutcome {
 
 type Action = (task: Task, context: TaskContext) => Promise<TaskOutcome>;
 /** Every link and every folder of a copy has a button of its own instead. */
-export type ActionKind = Exclude<TaskKind, 'links' | 'take'>;
+export type ActionKind = Exclude<TaskKind, 'links' | 'take' | 'partition'>;
 
 const firstId = (task: Task) => task.items[0]?.id ?? '';
 
@@ -72,5 +72,8 @@ const ACTIONS: Record<ActionKind, Action> = {
   licences: opening(() => openPage('installedPrograms')),
   byHand: showFirstItem,
 };
+
+/** Some work can only be done outside of the program. */
+export const hasAction = (kind: TaskKind): kind is ActionKind => kind in ACTIONS;
 
 export const runTask = (kind: ActionKind, task: Task, context: TaskContext) => ACTIONS[kind](task, context);

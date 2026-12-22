@@ -44,10 +44,20 @@ export interface ScanProblem {
   message: Message;
 }
 
+/** A drive on the same disk as Windows. */
+export interface Neighbour {
+  drive: string;
+  totalBytes: number | null;
+}
+
 export interface ScanReport {
   createdAt: string;
   durationMs: number;
   systemDrive: string;
+  besideWindows: Neighbour[];
+  /** Letters of drives that may be on the same disk as Windows. */
+  unknownDisks: string[];
+  windowsBytes: number | null;
   items: ReportItem[];
   problems: ScanProblem[];
   skipped: string[];
@@ -168,6 +178,8 @@ export interface DriveChoice {
   kind: DriveKind;
   isSystem: boolean;
   isPortable: boolean;
+  /** On the same disk as Windows. Nothing if it is not known. */
+  isBesideWindows: boolean | null;
   freeBytes: number;
   totalBytes: number;
 }
