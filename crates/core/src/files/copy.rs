@@ -1,6 +1,6 @@
 use std::fs::{self, DirEntry};
 use std::io;
-use std::os::windows::fs::{FileTypeExt, MetadataExt};
+use std::os::windows::fs::FileTypeExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
@@ -8,12 +8,9 @@ use rayon::prelude::*;
 
 use super::copy_file::copy_file;
 use super::excluded::ExcludedFolders;
+use super::links::target_outside;
 use super::monitor::CopyMonitor;
-use super::paths::is_same_or_inside;
 use crate::model::{FailedFile, SkippedLink};
-
-/// Old programs look for `My Music` and the like through hidden links that Windows makes itself.
-const HIDDEN_SYSTEM: u32 = 0x2 | 0x4;
 
 #[derive(Default)]
 pub struct CopyOutcome {
@@ -38,13 +35,8 @@ impl CopyTask<'_> {
     }
 
     fn note_link(&self, link: &DirEntry) {
-        let is_made_by_windows =
-            link.metadata().is_ok_and(|info| info.file_attributes() & HIDDEN_SYSTEM == HIDDEN_SYSTEM);
-        let Ok(target) = fs::canonicalize(link.path()) else { return };
-        if is_made_by_windows || self.sources.iter().any(|source| is_same_or_inside(&target, source)) {
-            return;
-        }
-        let target = target.to_string_lossy().trim_start_matches(r"\\?\").to_owned();
+        let Some(target) = target_outside(link, &self.sources) else { return };
+        let target = target.to_string_lossy().into_owned();
         let link = SkippedLink { path: link.path().to_string_lossy().into_owned(), target };
         self.outcome.lock().unwrap_or_else(PoisonError::into_inner).links.push(link);
     }

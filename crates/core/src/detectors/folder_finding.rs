@@ -1,7 +1,6 @@
 use std::path::{Path, PathBuf};
 
 use crate::context::ScanContext;
-use crate::files::measure::measure_folder;
 use crate::files::paths::{is_inside, is_same_or_inside};
 use crate::finding::Finding;
 use crate::message::Message;
@@ -15,9 +14,9 @@ fn listed_elsewhere(folder: &Path, context: &ScanContext) -> Vec<PathBuf> {
     let mut listed: Vec<PathBuf> = context
         .claimed_paths
         .iter()
+        .chain(&context.tree.copies)
         .chain(cloud_roots)
         .chain(app_folders)
-        .chain(context.skipped.inside(folder))
         .filter(|path| is_inside(path, folder))
         .cloned()
         .collect();
@@ -33,7 +32,7 @@ pub fn folder_finding(folder: &Path, title: Message, context: &ScanContext) -> O
         return None;
     }
     let exclude = listed_elsewhere(folder, context);
-    let size = match measure_folder(folder, &exclude) {
+    let size = match context.measure_folder(folder, &exclude) {
         Ok(size) => size,
         Err(_) => {
             context.report_problem(folder, Message::FolderDenied);
@@ -42,6 +41,9 @@ pub fn folder_finding(folder: &Path, title: Message, context: &ScanContext) -> O
     };
     if size.unreadable > 0 {
         context.report_problem(folder, Message::UnreadableEntries { count: size.unreadable });
+    }
+    if size.links > 0 {
+        context.report_problem(folder, Message::LinkedFolders { count: size.links });
     }
     if size.files == 0 {
         return None;
