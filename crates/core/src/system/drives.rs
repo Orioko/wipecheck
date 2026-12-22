@@ -1,11 +1,11 @@
-use std::ffi::OsStr;
-use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::ptr;
 
 use windows_sys::Win32::Storage::FileSystem::{
     GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
 };
+
+use crate::wide::to_wide;
 
 const DRIVE_FIXED: u32 = 3;
 const LABEL_LENGTH: usize = 261;
@@ -15,10 +15,6 @@ pub struct Drive {
     pub root: PathBuf,
     pub label: String,
     pub free_bytes: u64,
-}
-
-fn to_wide(text: &OsStr) -> Vec<u16> {
-    text.encode_wide().chain([0]).collect()
 }
 
 pub fn free_bytes(root: &Path) -> Option<u64> {

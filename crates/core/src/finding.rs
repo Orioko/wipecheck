@@ -5,8 +5,7 @@ use crate::model::{Category, Fate, ReportItem};
 
 #[derive(Clone, Debug)]
 pub enum CopyPlan {
-    Folder { path: PathBuf, exclude: Vec<PathBuf> },
-    Files { root: PathBuf, paths: Vec<PathBuf> },
+    Paths { root: PathBuf, paths: Vec<PathBuf>, exclude: Vec<PathBuf> },
     Text { file_name: &'static str, content: String },
 }
 
@@ -70,13 +69,25 @@ impl Finding {
         self
     }
 
-    pub fn copy(mut self, plan: CopyPlan) -> Self {
+    fn copy(mut self, plan: CopyPlan) -> Self {
         self.item.can_copy = true;
         self.copy = Some(plan);
         self
     }
 
     pub fn copy_folder(self, path: &Path, exclude: Vec<PathBuf>) -> Self {
-        self.copy(CopyPlan::Folder { path: path.to_owned(), exclude })
+        self.copy_paths(path, vec![path.to_owned()], exclude)
+    }
+
+    pub fn copy_files(self, root: &Path, files: Vec<PathBuf>) -> Self {
+        self.copy_paths(root, files, Vec::new())
+    }
+
+    pub fn copy_paths(self, root: &Path, paths: Vec<PathBuf>, exclude: Vec<PathBuf>) -> Self {
+        self.copy(CopyPlan::Paths { root: root.to_owned(), paths, exclude })
+    }
+
+    pub fn copy_text(self, file_name: &'static str, content: String) -> Self {
+        self.copy(CopyPlan::Text { file_name, content })
     }
 }

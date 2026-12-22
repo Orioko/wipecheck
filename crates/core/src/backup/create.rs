@@ -1,77 +1,78 @@
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::Local;
-use serde::Serialize;
 
 use super::destination::check_destination;
-use crate::files::copy::{copy_files, copy_folder};
+use super::manifest::Manifest;
+use crate::files::copy::copy_paths;
+use crate::files::monitor::CopyMonitor;
 use crate::finding::{CopyPlan, Finding};
-use crate::model::{BackupSummary, FailedCopy, Progress, ReportItem};
+use crate::model::{BackupProgress, BackupSummary, FailedCopy, FailedFile};
 use crate::text::plural;
 
-const FORBIDDEN_CHARACTERS: [char; 9] = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
-const ID_LENGTH: usize = 6;
+const SHOWN_FILES: usize = 5;
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ManifestEntry<'a> {
-    title: &'a str,
-    original_path: &'a str,
-    saved_in: String,
-    complete: bool,
-}
-
-fn folder_for(item: &ReportItem) -> PathBuf {
-    let title = item.title.replace(FORBIDDEN_CHARACTERS, "");
-    Path::new(item.category.name()).join(format!("{} ({})", title.trim(), &item.id[..ID_LENGTH]))
-}
-
-fn copy_plan(plan: &CopyPlan, target: &Path) -> Result<(), String> {
-    match plan {
-        CopyPlan::Folder { path, exclude } => match copy_folder(path, target, exclude) {
-            Ok(0) => Ok(()),
-            Ok(failed) => Err(format!(
-                "{} could not be copied. Close the app that uses this folder and try again.",
-                plural(failed, "file")
-            )),
-            Err(error) => Err(error.to_string()),
-        },
-        CopyPlan::Files { root, paths } => copy_files(root, paths, target).map_err(|error| error.to_string()),
-        CopyPlan::Text { file_name, content } => fs::create_dir_all(target)
-            .and_then(|()| fs::write(target.join(file_name), content))
-            .map_err(|error| error.to_string()),
+fn save_text(content: &str, target: &Path, file_name: &str) -> Vec<FailedFile> {
+    let file = target.join(file_name);
+    match fs::create_dir_all(target).and_then(|()| fs::write(&file, content)) {
+        Ok(()) => Vec::new(),
+        Err(error) => vec![FailedFile { path: file.to_string_lossy().into_owned(), error: error.to_string() }],
     }
+}
+
+fn run_plan(plan: &CopyPlan, target: &Path, monitor: &CopyMonitor) -> Vec<FailedFile> {
+    match plan {
+        CopyPlan::Paths { root, paths, exclude } => copy_paths(root, paths, exclude, target, monitor),
+        CopyPlan::Text { file_name, content } => save_text(content, target, file_name),
+    }
+}
+
+fn describe_failure(title: &str, not_copied: &[FailedFile]) -> Option<FailedCopy> {
+    let first = not_copied.first()?;
+    Some(FailedCopy {
+        title: title.to_owned(),
+        message: format!("{} could not be copied. {}", plural(not_copied.len() as u64, "file"), first.error),
+        files: not_copied.iter().take(SHOWN_FILES).map(|file| file.path.clone()).collect(),
+        file_count: not_copied.len(),
+    })
 }
 
 pub fn create_backup(
     findings: &[&Finding],
     destination: &str,
-    notify: &dyn Fn(Progress),
+    is_cancelled: &AtomicBool,
+    notify: &(dyn Fn(BackupProgress) + Sync),
 ) -> Result<BackupSummary, String> {
     let destination = check_destination(destination, findings)?;
     let folder = destination.join(format!("wipecheck-{}", Local::now().format("%Y-%m-%d-%H-%M-%S")));
     fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
 
-    let mut manifest = Vec::new();
+    let planned: Vec<_> = findings.iter().filter_map(|found| Some((&found.item, found.copy.as_ref()?))).collect();
+    let mut manifest = Manifest::start(&folder, planned.iter().map(|(item, _)| *item))?;
+    let total_bytes = planned.iter().filter_map(|(item, _)| item.size_bytes).sum();
+    let mut copied_bytes = 0;
     let mut failed = Vec::new();
-    for (done, finding) in findings.iter().enumerate() {
-        let Some(plan) = &finding.copy else { continue };
-        let item = &finding.item;
-        notify(Progress { label: item.title.clone(), done, total: findings.len() });
-        let saved_in = folder_for(item);
-        let result = copy_plan(plan, &folder.join(&saved_in));
-        manifest.push(ManifestEntry {
-            title: &item.title,
-            original_path: &item.path,
-            saved_in: saved_in.to_string_lossy().into_owned(),
-            complete: result.is_ok(),
-        });
-        if let Err(message) = result {
-            failed.push(FailedCopy { title: item.title.clone(), message });
+    for (done, (item, plan)) in planned.iter().enumerate() {
+        let report = |copied_bytes| {
+            let label = item.title.clone();
+            notify(BackupProgress { label, done, total: planned.len(), copied_bytes, total_bytes });
+        };
+        report(copied_bytes);
+        let monitor = CopyMonitor::new(copied_bytes, is_cancelled, &report);
+        let not_copied = run_plan(plan, &manifest.target(done), &monitor);
+        if monitor.is_cancelled() {
+            break;
         }
+        copied_bytes = monitor.copied();
+        failed.extend(describe_failure(&item.title, &not_copied));
+        manifest.finish(done, not_copied)?;
     }
-    let json = serde_json::to_string_pretty(&manifest).map_err(|error| error.to_string())?;
-    fs::write(folder.join("manifest.json"), json).map_err(|error| error.to_string())?;
-    Ok(BackupSummary { folder: folder.to_string_lossy().into_owned(), copied: manifest.len() - failed.len(), failed })
+    Ok(BackupSummary {
+        folder: folder.to_string_lossy().into_owned(),
+        copied: manifest.complete_count(),
+        failed,
+        cancelled: is_cancelled.load(Ordering::Relaxed),
+    })
 }

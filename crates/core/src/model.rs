@@ -82,9 +82,28 @@ pub struct Progress {
 }
 
 #[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupProgress {
+    pub label: String,
+    pub done: usize,
+    pub total: usize,
+    pub copied_bytes: u64,
+    pub total_bytes: u64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct FailedFile {
+    pub path: String,
+    pub error: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FailedCopy {
     pub title: String,
     pub message: String,
+    pub files: Vec<String>,
+    pub file_count: usize,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -92,4 +111,5 @@ pub struct BackupSummary {
     pub folder: String,
     pub copied: usize,
     pub failed: Vec<FailedCopy>,
+    pub cancelled: bool,
 }

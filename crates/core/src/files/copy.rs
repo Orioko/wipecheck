@@ -1,53 +1,89 @@
-use std::fs::{self, ReadDir};
+use std::fs::{self, DirEntry};
 use std::io;
 use std::os::windows::fs::FileTypeExt;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use rayon::prelude::*;
 
+use super::copy_file::copy_file;
 use super::excluded::ExcludedFolders;
+use super::monitor::CopyMonitor;
+use crate::model::FailedFile;
 
-/// Returns how many files and folders could not be copied.
-pub fn copy_folder(source: &Path, target: &Path, exclude: &[PathBuf]) -> io::Result<u64> {
-    let entries = fs::read_dir(source)?;
-    fs::create_dir_all(target)?;
-    Ok(copy_entries(entries, target, &ExcludedFolders::new(exclude)))
+struct CopyTask<'a> {
+    excluded: ExcludedFolders,
+    monitor: &'a CopyMonitor<'a>,
+    failed: Mutex<Vec<FailedFile>>,
 }
 
-fn copy_entries(entries: ReadDir, target: &Path, excluded: &ExcludedFolders) -> u64 {
-    let entries: Vec<_> = entries.collect();
-    entries
-        .into_par_iter()
-        .map(|entry| {
-            let Ok((entry, kind)) = entry.and_then(|entry| entry.file_type().map(|kind| (entry, kind))) else {
-                return 1;
-            };
-            let source = entry.path();
-            let copy = target.join(entry.file_name());
-            let is_broken_link = kind.is_symlink_file() && !source.exists();
-            if (kind.is_file() || kind.is_symlink_file()) && !is_broken_link {
-                u64::from(fs::copy(source, copy).is_err())
-            } else if kind.is_dir() && !excluded.contains(&entry.file_name().to_string_lossy(), &source) {
-                copy_nested(&source, &copy, excluded)
-            } else {
-                0
-            }
-        })
-        .sum()
-}
+impl CopyTask<'_> {
+    fn fail(&self, path: &Path, error: &io::Error) {
+        if !self.monitor.is_cancelled() {
+            let failed = FailedFile { path: path.to_string_lossy().into_owned(), error: error.to_string() };
+            self.failed.lock().unwrap_or_else(PoisonError::into_inner).push(failed);
+        }
+    }
 
-fn copy_nested(source: &Path, target: &Path, excluded: &ExcludedFolders) -> u64 {
-    match fs::read_dir(source).and_then(|entries| fs::create_dir(target).map(|()| entries)) {
-        Ok(entries) => copy_entries(entries, target, excluded),
-        Err(_) => 1,
+    fn copy_file(&self, source: &Path, target: &Path) {
+        if let Err(error) = copy_file(source, target, self.monitor) {
+            self.fail(source, &error);
+        }
+    }
+
+    fn copy_folder(&self, source: &Path, target: &Path) {
+        let entries = fs::read_dir(source).and_then(|entries| fs::create_dir_all(target).map(|()| entries));
+        match entries {
+            Ok(entries) => entries.collect::<Vec<_>>().into_par_iter().for_each(|entry| match entry {
+                Ok(entry) => self.copy_entry(&entry, target),
+                Err(error) => self.fail(source, &error),
+            }),
+            Err(error) => self.fail(source, &error),
+        }
+    }
+
+    fn copy_entry(&self, entry: &DirEntry, target: &Path) {
+        if self.monitor.is_cancelled() {
+            return;
+        }
+        let source = entry.path();
+        let target = target.join(entry.file_name());
+        let kind = match entry.file_type() {
+            Ok(kind) => kind,
+            Err(error) => return self.fail(&source, &error),
+        };
+        let is_broken_link = kind.is_symlink_file() && !source.exists();
+        if (kind.is_file() || kind.is_symlink_file()) && !is_broken_link {
+            self.copy_file(&source, &target);
+        } else if kind.is_dir() && !self.excluded.contains(&entry.file_name().to_string_lossy(), &source) {
+            self.copy_folder(&source, &target);
+        }
+    }
+
+    fn copy_item(&self, source: &Path, target: &Path) {
+        if source.is_dir() {
+            return self.copy_folder(source, target);
+        }
+        match fs::create_dir_all(target.parent().unwrap_or(target)) {
+            Ok(()) => self.copy_file(source, target),
+            Err(error) => self.fail(source, &error),
+        }
     }
 }
 
-pub fn copy_files(root: &Path, files: &[PathBuf], target: &Path) -> io::Result<()> {
-    for file in files {
-        let copy = target.join(file.strip_prefix(root).map_err(io::Error::other)?);
-        fs::create_dir_all(copy.parent().unwrap_or(target))?;
-        fs::copy(file, copy)?;
+/// Copies files and folders with their place inside `root`. Returns what could not be copied.
+pub fn copy_paths(
+    root: &Path,
+    paths: &[PathBuf],
+    exclude: &[PathBuf],
+    target: &Path,
+    monitor: &CopyMonitor,
+) -> Vec<FailedFile> {
+    let task = CopyTask { excluded: ExcludedFolders::new(exclude), monitor, failed: Mutex::new(Vec::new()) };
+    for path in paths {
+        task.copy_item(path, &target.join(path.strip_prefix(root).unwrap_or(path)));
     }
-    Ok(())
+    let mut failed = task.failed.into_inner().unwrap_or_else(PoisonError::into_inner);
+    failed.sort_by(|left, right| left.path.cmp(&right.path));
+    failed
 }

@@ -3,8 +3,9 @@ use std::io::Read;
 use std::path::Path;
 
 use crate::context::ScanContext;
-use crate::files::probe::{list_files, total_size};
-use crate::finding::{CopyPlan, Finding};
+use crate::files::measure::measure_folder;
+use crate::files::probe::list_files;
+use crate::finding::Finding;
 use crate::model::{Category, Fate};
 
 const HEADER_BYTES: u64 = 64;
@@ -26,8 +27,8 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
     let reason = "Servers and Git hosts that trust this key will lock you out";
     vec![
         Finding::new(Category::Secrets, title, &folder, Fate::Lost, reason)
-            .size(Some(total_size(&files)))
+            .size(measure_folder(&folder, &[]).ok().map(|size| size.bytes))
             .sensitive(true)
-            .copy(CopyPlan::Files { root: folder, paths: files }),
+            .copy_folder(&folder, Vec::new()),
     ]
 }

@@ -7,7 +7,7 @@ mod system;
 fn main() {
     tauri::Builder::default()
         .manage(state::AppState::default())
-        .invoke_handler(tauri::generate_handler![commands::scan, commands::backup])
+        .invoke_handler(tauri::generate_handler![commands::scan, commands::backup, commands::stop_backup])
         .run(tauri::generate_context!())
         .expect("Wipecheck could not start");
 }

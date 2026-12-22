@@ -11,6 +11,7 @@ mod scan;
 pub mod system;
 mod text;
 mod tree;
+mod wide;
 
 pub use finding::{CopyPlan, Finding};
 pub use scan::{ScanResult, scan};

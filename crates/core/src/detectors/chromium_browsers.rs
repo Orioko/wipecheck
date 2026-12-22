@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use crate::context::ScanContext;
 use crate::files::paths::base_name;
 use crate::files::probe::{file_size, list_folders, read_json};
-use crate::finding::{CopyPlan, Finding};
+use crate::finding::Finding;
 use crate::model::{Category, Fate};
 use crate::system::{NamedPath, SystemInfo};
 
@@ -60,7 +60,7 @@ fn to_finding(browser: &str, profile: PathBuf) -> Option<Finding> {
     let name = base_name(&profile);
     let title = if name.starts_with("Profile ") { format!("{browser} ({name})") } else { browser.to_owned() };
     let finding = Finding::new(Category::Browsers, title, &profile, fate, reason).manual_step(Some(step));
-    Some(if has_bookmarks { finding.copy(CopyPlan::Files { root: profile, paths: vec![bookmarks] }) } else { finding })
+    Some(if has_bookmarks { finding.copy_files(&profile, vec![bookmarks]) } else { finding })
 }
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {

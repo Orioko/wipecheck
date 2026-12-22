@@ -3,7 +3,7 @@ use std::path::Path;
 use crate::context::ScanContext;
 use crate::files::paths::base_name;
 use crate::files::probe::file_size;
-use crate::finding::{CopyPlan, Finding};
+use crate::finding::Finding;
 use crate::model::Category;
 
 fn describe(file: &Path) -> &'static str {
@@ -17,12 +17,11 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
             Some(cloud) => format!("{}, in {cloud}", describe(file)),
             None => describe(file).to_owned(),
         };
-        let root = file.parent().unwrap_or(file).to_owned();
         Finding::new(Category::Secrets, base_name(file), file, context.fate_of(file), reason)
             .private_title()
             .size(Some(file_size(file)))
             .sensitive(true)
-            .copy(CopyPlan::Files { root, paths: vec![file.clone()] })
+            .copy_files(file.parent().unwrap_or(file), vec![file.clone()])
     };
     context.tree.key_files.iter().map(to_finding).collect()
 }

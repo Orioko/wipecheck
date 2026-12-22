@@ -4,10 +4,10 @@ use crate::files::paths::is_same_or_inside;
 use crate::finding::{CopyPlan, Finding};
 use crate::system::drives::free_bytes;
 
-fn source_of(finding: &Finding) -> Option<&Path> {
+fn sources_of(finding: &Finding) -> &[PathBuf] {
     match &finding.copy {
-        Some(CopyPlan::Folder { path, .. }) => Some(path),
-        _ => None,
+        Some(CopyPlan::Paths { paths, .. }) => paths,
+        _ => &[],
     }
 }
 
@@ -17,7 +17,7 @@ pub fn check_destination(destination: &str, findings: &[&Finding]) -> Result<Pat
         return Err(r"Enter a full path, for example E:\backup".to_owned());
     }
     let destination = path::absolute(entered).map_err(|error| error.to_string())?;
-    let sources = findings.iter().filter_map(|finding| source_of(finding));
+    let sources = findings.iter().flat_map(|finding| sources_of(finding));
     if let Some(source) = sources.into_iter().find(|source| is_same_or_inside(&destination, source)) {
         return Err(format!("This folder is inside {}, which is being copied. Pick another one.", source.display()));
     }

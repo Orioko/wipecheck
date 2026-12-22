@@ -5,7 +5,7 @@ use rayon::prelude::*;
 
 use crate::context::ScanContext;
 use crate::files::measure::measure_folder;
-use crate::finding::{CopyPlan, Finding};
+use crate::finding::Finding;
 use crate::model::{Category, Fate};
 use crate::system::SystemInfo;
 
@@ -76,18 +76,13 @@ fn locate(setting: &KnownSetting, system: &SystemInfo) -> PathBuf {
 fn to_finding(setting: &KnownSetting, system: &SystemInfo) -> Option<Finding> {
     let target = locate(setting, system);
     let info = fs::metadata(&target).ok()?;
-    let (bytes, plan) = if info.is_dir() {
-        let size = measure_folder(&target, &[]).ok().filter(|size| size.files > 0)?;
-        (size.bytes, CopyPlan::Folder { path: target.clone(), exclude: Vec::new() })
-    } else {
-        (info.len(), CopyPlan::Files { root: target.parent()?.to_owned(), paths: vec![target.clone()] })
-    };
-    Some(
-        Finding::new(Category::Settings, setting.title, &target, Fate::Lost, setting.reason)
-            .size(Some(bytes))
-            .sensitive(setting.sensitive)
-            .copy(plan),
-    )
+    let finding = Finding::new(Category::Settings, setting.title, &target, Fate::Lost, setting.reason)
+        .sensitive(setting.sensitive);
+    if info.is_file() {
+        return Some(finding.size(Some(info.len())).copy_files(target.parent()?, vec![target.clone()]));
+    }
+    let size = measure_folder(&target, &[]).ok().filter(|size| size.files > 0)?;
+    Some(finding.size(Some(size.bytes)).copy_folder(&target, Vec::new()))
 }
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {

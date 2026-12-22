@@ -6,7 +6,7 @@ use rayon::prelude::*;
 use crate::context::ScanContext;
 use crate::files::paths::{base_name, nearest_parent};
 use crate::files::probe::total_size;
-use crate::finding::{CopyPlan, Finding};
+use crate::finding::Finding;
 use crate::git::git;
 use crate::model::Category;
 use crate::text::plural;
@@ -53,7 +53,7 @@ fn to_finding(root: &Path, files: &[PathBuf], context: &ScanContext) -> Option<F
             .detail(Some(names.join(", ")))
             .size(Some(total_size(&files)))
             .sensitive(true)
-            .copy(CopyPlan::Files { root: root.to_owned(), paths: files }),
+            .copy_files(root, files),
     )
 }
 

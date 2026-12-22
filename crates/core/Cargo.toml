@@ -14,7 +14,7 @@ dirs = "7"
 rayon = "1"
 serde.workspace = true
 serde_json.workspace = true
-windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
 winreg = "0.56"
 
 [dev-dependencies]

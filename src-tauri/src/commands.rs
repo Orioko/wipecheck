@@ -1,9 +1,11 @@
+use std::sync::atomic::Ordering;
+
 use tauri::async_runtime::spawn_blocking;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, State};
 use wipecheck_core::Finding;
 use wipecheck_core::backup::create_backup;
-use wipecheck_core::model::{BackupSummary, Progress, ScanReport};
+use wipecheck_core::model::{BackupProgress, BackupSummary, Progress, ScanReport};
 
 use crate::state::AppState;
 use crate::system::load_system;
@@ -31,7 +33,7 @@ pub async fn backup(
     app: AppHandle,
     ids: Vec<String>,
     destination: String,
-    on_progress: Channel<Progress>,
+    on_progress: Channel<BackupProgress>,
 ) -> Result<BackupSummary, String> {
     run(move || {
         let state = app.state::<AppState>();
@@ -41,9 +43,15 @@ pub async fn backup(
         if selected.is_empty() {
             return Err("Nothing is selected. Run the scan again.".to_owned());
         }
-        create_backup(&selected, &destination, &|progress| {
+        state.is_backup_cancelled.store(false, Ordering::Relaxed);
+        create_backup(&selected, &destination, &state.is_backup_cancelled, &|progress| {
             let _ = on_progress.send(progress);
         })
     })
     .await
+}
+
+#[tauri::command]
+pub fn stop_backup(state: State<AppState>) {
+    state.is_backup_cancelled.store(true, Ordering::Relaxed);
 }

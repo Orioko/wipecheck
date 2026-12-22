@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use crate::context::ScanContext;
-use crate::finding::{CopyPlan, Finding};
+use crate::finding::Finding;
 use crate::model::{Category, Fate};
 use crate::text::plural;
 
@@ -23,6 +23,6 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
             "Reinstall them. Save the list so you do not forget any",
         )
         .manual_step(Some("Deactivate paid licences that are tied to this PC."))
-        .copy(CopyPlan::Text { file_name: "installed-programs.txt", content }),
+        .copy_text("installed-programs.txt", content),
     ]
 }
