@@ -1,4 +1,5 @@
 import { FolderOpen, Lock } from 'lucide-react';
+import { useId } from 'react';
 import { useAction } from '../../hooks/useAction.ts';
 import type { MessageKey } from '../../i18n/locales.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
@@ -24,6 +25,8 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
   const { t, say, formatBytes } = useTranslation();
   const { selection, isBusy, areNamesHidden } = rows;
   const showing = useAction(() => showItem(item.id));
+  const titleId = useId();
+  const title = say(item.title, areNamesHidden && item.titleIsPrivate);
   const state = savedStateOf(item.id, rows);
   const needsTrust = item.manualStep?.key === 'trustRepoHint';
   const hint = item.manualStep && ROW_HINTS.has(item.manualStep.key) ? item.manualStep : null;
@@ -39,6 +42,7 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
             <input
               className="checkbox"
               type="checkbox"
+              aria-labelledby={titleId}
               checked={selection.ids.has(item.id)}
               disabled={isBusy}
               onChange={(event) => selection.toggle([item.id], event.target.checked)}
@@ -46,8 +50,8 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
           )}
         </span>
         <span className="item__text">
-          <span className="item__title">
-            {say(item.title, areNamesHidden && item.titleIsPrivate)}
+          <span className="item__title" id={titleId}>
+            {title}
             {item.sensitive && <Lock className="item__lock" aria-label={t('item.private')} />}
           </span>
           {!isReasonKnown && <span>{say(item.reason, areNamesHidden)}</span>}
@@ -57,7 +61,7 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
         </span>
       </label>
       <span className="item__size">{result[state]}</span>
-      {item.path && <IconButton icon={FolderOpen} label={t('item.show')} onClick={showing.run} />}
+      {item.path && <IconButton icon={FolderOpen} label={t('item.show')} about={title} onClick={showing.run} />}
       <ErrorNote error={showing.error} isHidden={areNamesHidden} />
     </li>
   );

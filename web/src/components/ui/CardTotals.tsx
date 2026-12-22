@@ -1,8 +1,7 @@
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
 import { totalBytes } from '../../lib/totalBytes.ts';
-import type { ReportItem } from '../../types.ts';
 
-export function CardTotals({ items }: { items: ReportItem[] }) {
+export function CardTotals({ items }: { items: { sizeBytes: number | null }[] }) {
   const { formatBytes } = useTranslation();
   const bytes = totalBytes(items);
   return (

@@ -85,6 +85,75 @@ export interface BackupSummary {
   cancelled: boolean;
 }
 
+/** A copy to choose from. Times are local and have no zone. */
+export interface FoundCopy {
+  id: string;
+  folder: string;
+  /** Empty in copies of older versions. */
+  pcName: string;
+  createdAt: string;
+  itemCount: number;
+  /** Windows was installed again after this copy, or it is a copy of another PC. */
+  isFromOtherWindows: boolean;
+}
+
+export interface RestoreItem {
+  id: string;
+  category: Category;
+  title: Message;
+  titleIsPrivate: boolean;
+  sensitive: boolean;
+  sizeBytes: number;
+  oldPath: string;
+  path: string;
+  copiedAt: string;
+  /** What has to be done before it can be put back. */
+  obstacle: Message | null;
+  /** The program that has to be closed first. */
+  openApp: string | null;
+  /** Everything of it is in the copies. */
+  isComplete: boolean;
+  /** How many files come from an earlier copy, because the last one lacks them. */
+  olderFiles: number;
+}
+
+/** A drive that this PC does not have, and the folder that takes its files. */
+export interface MovedDrive {
+  drive: string;
+  folder: string;
+}
+
+export interface RestoreReport {
+  copy: FoundCopy;
+  items: RestoreItem[];
+  drives: MovedDrive[];
+  /** Named in the copy, but their files are not there. */
+  absent: Message[];
+  /** Folders with files that were replaced before the copy was opened again. */
+  replaced: string[];
+  hasProgramList: boolean;
+}
+
+/** Files that are on this PC and are not the same as in the copy. */
+export interface DifferentFiles {
+  id: string;
+  files: string[];
+  fileCount: number;
+}
+
+export interface FailedItem extends FailedCopy {
+  id: string;
+}
+
+export interface RestoreSummary {
+  returned: string[];
+  different: DifferentFiles[];
+  failed: FailedItem[];
+  /** Folders with the files that were replaced. */
+  replaced: string[];
+  cancelled: boolean;
+}
+
 export type DriveKind = 'fixed' | 'removable' | 'network';
 
 export interface DriveChoice {

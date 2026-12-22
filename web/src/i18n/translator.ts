@@ -13,6 +13,7 @@ export interface Translator {
   /** A message from the scanner. Hides names and paths on request, but not the wording around them. */
   say: (message: Message, areNamesHidden?: boolean) => string;
   formatBytes: (bytes: number) => string;
+  formatDate: (date: Date) => string;
   formatList: (parts: string[]) => string;
 }
 
@@ -25,6 +26,7 @@ export function createTranslator(language: Language): Translator {
   const plurals = new Intl.PluralRules(language);
   const numbers = new Intl.NumberFormat(language);
   const lists = new Intl.ListFormat(language, { type: 'conjunction' });
+  const dates = new Intl.DateTimeFormat(language, { dateStyle: 'long', timeStyle: 'short' });
 
   function choose(wording: Wording, count: unknown): string {
     if (typeof wording === 'string') return wording;
@@ -67,6 +69,7 @@ export function createTranslator(language: Language): Translator {
     split: (key) => choose(locale.interface[key], undefined).split(PLACEHOLDER),
     say,
     formatBytes,
+    formatDate: (date) => dates.format(date),
     formatList: (parts) => lists.format(parts),
   };
 }

@@ -47,7 +47,7 @@ export function Report({ report, session, backup, onRescan }: ReportProps) {
         <SafeSection places={places} rows={rows} />
         {!isCopyOver(state) && <CopyDock state={state} session={session} />}
       </main>
-      <CloseQuestion isOpen={closing.isAsked} onStay={closing.dismiss} />
+      <CloseQuestion work="backup" isOpen={closing.isAsked} onStay={closing.dismiss} />
     </div>
   );
 }

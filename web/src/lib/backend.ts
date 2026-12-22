@@ -1,6 +1,16 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import type { Settings } from '../settings/settings.ts';
-import type { BackupProgress, BackupSummary, DriveChoice, Message, ScanProgress, ScanReport } from '../types.ts';
+import type {
+  BackupProgress,
+  BackupSummary,
+  DriveChoice,
+  FoundCopy,
+  Message,
+  RestoreReport,
+  RestoreSummary,
+  ScanProgress,
+  ScanReport,
+} from '../types.ts';
 
 async function invokeWithProgress<Result, Progress>(
   command: string,
@@ -27,7 +37,8 @@ export const runBackup = (ids: string[], destination: string, onProgress: (progr
   invokeWithProgress<BackupSummary, BackupProgress>('backup', { ids, destination }, onProgress);
 
 export const stopScan = () => invoke<void>('stop_scan');
-export const stopBackup = () => invoke<void>('stop_backup');
+/** Stops a backup or a restore. */
+export const stopCopying = () => invoke<void>('stop_copying');
 export const pickFolder = () => invoke<string | null>('pick_folder');
 /** Puts a page into a copy. `title` becomes the name of the file. */
 export const saveGuide = (folder: string, title: string, page: string) =>
@@ -54,6 +65,20 @@ export function watchClosing(onAttempt: () => void): () => void {
   return () => void invoke('unwatch_closing');
 }
 export const stopAndClose = () => invoke<void>('stop_and_close');
+export const findCopies = () => invoke<FoundCopy[]>('find_copies');
+/** Resolves to `null` if the dialog was closed. */
+export const browseCopies = () => invoke<FoundCopy[] | null>('browse_copies');
+export const openCopy = (id: string) => invoke<RestoreReport>('open_copy', { id });
+export const checkCopyAgain = () => invoke<RestoreReport>('check_copy_again');
+/** Resolves to `null` if the dialog was closed. */
+export const pickDriveFolder = (drive: string) => invoke<RestoreReport | null>('pick_drive_folder', { drive });
+export const runRestore = (ids: string[], replaces: boolean, onProgress: (progress: BackupProgress) => void) =>
+  invokeWithProgress<RestoreSummary, BackupProgress>('restore', { ids, replaces }, onProgress);
+export const showRestored = (id: string) => invoke<void>('show_restored', { id });
+export const showSaved = (id: string) => invoke<void>('show_saved', { id });
+export const openCopyFolder = () => invoke<void>('open_copy_folder');
+export const openReplaced = (folder: string) => invoke<void>('open_replaced', { folder });
+export const openProgramList = () => invoke<void>('open_program_list');
 export const listDrives = () => invoke<DriveChoice[]>('list_drives');
 export const loadSettings = () => invoke<Settings>('load_settings');
 export const saveSettings = (settings: Settings) => invoke<void>('save_settings', { settings });

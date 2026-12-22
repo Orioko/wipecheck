@@ -4,7 +4,7 @@ interface SectionProps {
   /** Lets other parts of the page lead here. */
   id?: string;
   title: string;
-  note: string;
+  note?: string | undefined;
   children: ReactNode;
 }
 
@@ -13,7 +13,7 @@ export function Section({ id, title, note, children }: SectionProps) {
     <section className="section" id={id} tabIndex={id ? -1 : undefined}>
       <header className="section__heading">
         <h2>{title}</h2>
-        <p>{note}</p>
+        {note && <p>{note}</p>}
       </header>
       <div className="cards">{children}</div>
     </section>

@@ -4,22 +4,31 @@ import { Collapse } from './Collapse.tsx';
 import { IconTile, type Tone } from './IconTile.tsx';
 
 interface ExpanderProps {
+  /** Lets other parts of the page lead here. */
+  id?: string;
   icon: LucideIcon;
   tone: Tone;
   title: string;
   note?: string;
-  aside: ReactNode;
+  aside?: ReactNode;
   isDone?: boolean;
   /** Something to press before the title, outside the button that opens the card. */
   lead?: ReactNode;
+  /** Opens the card when it becomes true. */
+  needsUser?: boolean;
   children: ReactNode;
 }
 
-export function Expander({ icon, tone, title, note, aside, isDone, lead, children }: ExpanderProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function Expander({ id, icon, tone, title, note, aside, isDone, lead, needsUser = false, children }: ExpanderProps) {
+  const [isOpen, setIsOpen] = useState(needsUser);
+  const [neededUser, setNeededUser] = useState(needsUser);
   const contentId = useId();
+  if (needsUser !== neededUser) {
+    setNeededUser(needsUser);
+    if (needsUser) setIsOpen(true);
+  }
   return (
-    <section className="card expander" data-open={isOpen}>
+    <section className="card expander" id={id} tabIndex={id ? -1 : undefined} data-open={isOpen}>
       <div className="expander__header">
         {lead}
         <button

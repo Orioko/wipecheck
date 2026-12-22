@@ -1,10 +1,11 @@
 import type { DriveChoice } from '../types.ts';
 import type { Scenario } from './places.ts';
 
-const FOLDER = 'wipecheck-backup';
+/** The name that the program gives to the folder on another drive. */
+export const COPIES_FOLDER = 'wipecheck-backup';
 const GOOGLE_DRIVE = 'Google Drive';
 
-export const folderOn = (drive: DriveChoice) => `${drive.root}${FOLDER}`;
+export const folderOn = (drive: DriveChoice) => `${drive.root}${COPIES_FOLDER}`;
 
 /** The drive with Windows is either wiped or left behind, so a copy on it is no copy. */
 export const isUnsafe = (destination: string, systemDrive: string) =>

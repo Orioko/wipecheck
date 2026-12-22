@@ -1,5 +1,6 @@
 import type { ReportState } from '../../hooks/useReport.ts';
 import type { Session } from '../../hooks/useSession.ts';
+import { useTranslation } from '../../i18n/TranslationProvider.tsx';
 import { totalBytes } from '../../lib/totalBytes.ts';
 import { CopyProgress } from './CopyProgress.tsx';
 import { CopyReady } from './CopyReady.tsx';
@@ -10,6 +11,7 @@ import { DestinationDialog } from './DestinationDialog.tsx';
 export function CopyDock({ state, session }: { state: ReportState; session: Session }) {
   const { places, pending, inUse, openApps, destination, backup, progress, selection, isBusy } = state;
   const { scenario, areNamesHidden, setFolder } = session;
+  const { t, say } = useTranslation();
   const { status } = backup.state;
   const isOver = status === 'finished' || status === 'failed';
   const nextParts = progress.parts.filter((part) => part.id !== 'copy' && !part.isDone);
@@ -31,7 +33,16 @@ export function CopyDock({ state, session }: { state: ReportState; session: Sess
     <aside className="dock" id="copy" tabIndex={-1}>
       <div className="dock__panel" key={status === 'stopping' ? 'copying' : status}>
         {(backup.state.status === 'copying' || backup.state.status === 'stopping') && (
-          <CopyProgress state={backup.state} areNamesHidden={areNamesHidden} onStop={backup.stop} />
+          <CopyProgress
+            state={backup.state}
+            title={
+              backup.state.label
+                ? t('backup.copying', { label: say(backup.state.label, areNamesHidden) })
+                : t('backup.checking')
+            }
+            name={t('backup.progress')}
+            onStop={backup.stop}
+          />
         )}
         {(backup.state.status === 'finished' || backup.state.status === 'failed') && (
           <CopyResult

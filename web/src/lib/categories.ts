@@ -13,12 +13,12 @@ export const CATEGORIES: Category[] = [
   'apps',
 ];
 
-export interface CategoryGroup {
+export interface CategoryGroup<Item = ReportItem> {
   id: Category;
-  items: ReportItem[];
+  items: Item[];
 }
 
-export function groupByCategory(items: ReportItem[]): CategoryGroup[] {
+export function groupByCategory<Item extends { category: Category }>(items: Item[]): CategoryGroup<Item>[] {
   const groups = CATEGORIES.map((id) => ({ id, items: items.filter((item) => item.category === id) }));
   return groups.filter((group) => group.items.length > 0);
 }

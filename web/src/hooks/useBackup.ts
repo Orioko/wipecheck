@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from '../i18n/TranslationProvider.tsx';
-import { runBackup, saveGuide, stopBackup, toMessage } from '../lib/backend.ts';
+import { runBackup, saveGuide, stopCopying, toMessage } from '../lib/backend.ts';
 import { addSummary, hasFiles, NO_COPY, withoutIncomplete, type Copy } from '../lib/copy.ts';
 import { composeGuide, type CopyOrder } from '../lib/guide.ts';
 import { pause } from '../lib/pause.ts';
 import type { BackupProgress, BackupSummary, Message } from '../types.ts';
 
 /** There is no label until the first item starts. */
-type Copying = Omit<BackupProgress, 'label'> & { label: Message | null };
+export type Copying = Omit<BackupProgress, 'label'> & { label: Message | null };
+
+export const startCopying = (total: number): Copying => ({ label: null, done: 0, total, copiedBytes: 0, totalBytes: 0 });
 
 export type BackupState =
   | { status: 'idle' }
@@ -27,7 +29,7 @@ export interface Backup {
 }
 
 /** Long enough to notice that something was copied. */
-const SHORTEST_COPY_MS = 900;
+export const SHORTEST_COPY_MS = 900;
 
 export function useBackup(): Backup {
   const [state, setState] = useState<BackupState>({ status: 'idle' });
@@ -48,7 +50,7 @@ export function useBackup(): Backup {
 
   async function start(order: CopyOrder, destination: string, inUse: ReadonlySet<string>): Promise<void> {
     const ids = order.items.map(({ id }) => id);
-    setState({ status: 'copying', label: null, done: 0, total: ids.length, copiedBytes: 0, totalBytes: 0 });
+    setState({ status: 'copying', ...startCopying(ids.length) });
     const showProgress = (progress: BackupProgress) =>
       setState((current) => ({ status: current.status === 'stopping' ? 'stopping' : 'copying', ...progress }));
     try {
@@ -64,7 +66,7 @@ export function useBackup(): Backup {
 
   function stop(): void {
     setState((current) => (current.status === 'copying' ? { ...current, status: 'stopping' } : current));
-    void stopBackup();
+    void stopCopying();
   }
 
   function forget(): void {
