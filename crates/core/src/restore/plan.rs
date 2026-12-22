@@ -5,13 +5,13 @@ use std::sync::atomic::AtomicBool;
 
 use super::fill::Filler;
 use super::model::{MovedDrive, RestoreItem, RestoreReport};
-use super::place::{MovedDrives, Relocation, drive_of, root_of, stays_in_pc};
+use super::place::{MovedDrives, Relocation, root_of, stays_in_pc};
 use super::profiles::{find_open_app, find_profile, is_whole_profile};
 use super::saved::{SavedItem, choose_newest, title_of};
 use super::source::{Source, show_time};
 use crate::backup::Entry;
 use crate::files::measure::measure_folder;
-use crate::files::paths::{is_same_or_inside, is_same_path};
+use crate::files::paths::{drive_of, is_same_or_inside, is_same_path};
 use crate::message::Message;
 use crate::model::Category;
 use crate::system::SystemInfo;

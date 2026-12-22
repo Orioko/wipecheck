@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Component, Path, PathBuf, Prefix};
+use std::path::{Component, Path, PathBuf};
 
 use crate::backup::Entry;
-use crate::files::paths::{base_name, is_same_path};
+use crate::files::paths::{base_name, drive_of, is_same_path};
 use crate::files::resolve::resolve;
 use crate::files::skipped::is_system_folder;
 use crate::system::{Pc, SystemInfo};
@@ -12,17 +12,6 @@ const SHARED_USERS: [&str; 4] = ["all users", "default", "default user", "public
 
 /// Where the files of drives go that this PC does not have. The key is a letter with a colon.
 pub type MovedDrives = BTreeMap<String, PathBuf>;
-
-/// The drive of a path such as `D:\notes`. Other paths have none.
-pub fn drive_of(path: &Path) -> Option<String> {
-    let mut parts = path.components();
-    let Some(Component::Prefix(prefix)) = parts.next() else { return None };
-    let (Prefix::Disk(letter) | Prefix::VerbatimDisk(letter), Some(Component::RootDir)) = (prefix.kind(), parts.next())
-    else {
-        return None;
-    };
-    Some(format!("{}:", char::from(letter).to_ascii_uppercase()))
-}
 
 /// The folder of the user by a path in it.
 pub fn find_old_home(path: &Path) -> Option<PathBuf> {

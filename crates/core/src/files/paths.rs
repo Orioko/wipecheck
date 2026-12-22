@@ -1,10 +1,21 @@
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 use crate::system::NamedPath;
 
 /// Windows paths are compared without letter case and without a trailing separator.
 pub fn path_key(path: &Path) -> String {
     path.to_string_lossy().replace('/', "\\").trim_end_matches('\\').to_lowercase()
+}
+
+/// The drive of a path such as `D:\notes`. Other paths have none.
+pub fn drive_of(path: &Path) -> Option<String> {
+    let mut parts = path.components();
+    let Some(Component::Prefix(prefix)) = parts.next() else { return None };
+    let (Prefix::Disk(letter) | Prefix::VerbatimDisk(letter), Some(Component::RootDir)) = (prefix.kind(), parts.next())
+    else {
+        return None;
+    };
+    Some(format!("{}:", char::from(letter).to_ascii_uppercase()))
 }
 
 pub fn is_same_path(left: &Path, right: &Path) -> bool {

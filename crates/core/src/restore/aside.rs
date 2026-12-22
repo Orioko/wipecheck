@@ -5,10 +5,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, PoisonError};
 
-use super::place::drive_of;
 use crate::backup::create_folder;
 use crate::files::measure::measure_folder;
 use crate::files::move_file::move_file;
+use crate::files::paths::drive_of;
 use crate::files::paths::is_inside;
 use crate::wide::to_verbatim;
 

@@ -5,10 +5,10 @@ use std::path::{Path, PathBuf};
 use chrono::NaiveDateTime;
 
 use super::model::FoundCopy;
-use super::place::{drive_of, find_old_home, stays_in_pc};
+use super::place::{find_old_home, stays_in_pc};
 use super::saved::choose_newest;
 use crate::backup::{Entry, made_at, read_manifest, read_pc};
-use crate::files::paths::{is_same_or_inside, path_key};
+use crate::files::paths::{drive_of, is_same_or_inside, path_key};
 use crate::files::probe::list_folders;
 use crate::files::resolve::resolve;
 use crate::message::Message;
