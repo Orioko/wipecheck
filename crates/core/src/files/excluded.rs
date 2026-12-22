@@ -6,12 +6,35 @@ use super::skipped::is_regenerable;
 
 pub struct ExcludedFolders(HashSet<String>);
 
+/// `target` is a common name, so only the folders that Cargo marked as a cache are left out.
+fn is_cargo_output(name: &str, path: &Path) -> bool {
+    name == "target" && path.join("CACHEDIR.TAG").is_file()
+}
+
 impl ExcludedFolders {
     pub fn new(folders: &[PathBuf]) -> Self {
         Self(folders.iter().map(|folder| path_key(folder)).collect())
     }
 
     pub fn contains(&self, name: &str, path: &Path) -> bool {
-        is_regenerable(name) || (!self.0.is_empty() && self.0.contains(&path_key(path)))
+        is_regenerable(name) || is_cargo_output(name, path) || (!self.0.is_empty() && self.0.contains(&path_key(path)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use super::*;
+
+    #[test]
+    fn only_a_marked_target_folder_is_left_out() {
+        let project = tempfile::tempdir().unwrap();
+        let target = project.path().join("target");
+        fs::create_dir(&target).unwrap();
+        let excluded = ExcludedFolders::new(&[]);
+        assert!(!excluded.contains("target", &target));
+        fs::write(target.join("CACHEDIR.TAG"), "Signature: 8a477f597d28d172789f06886806bc55").unwrap();
+        assert!(excluded.contains("target", &target));
     }
 }
