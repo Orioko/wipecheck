@@ -26,7 +26,18 @@ A scan can be cancelled at any time. The report leads you through three parts:
 
 A copy goes into a new folder with a `manifest.json`. It records where every item came from, whether it is complete, which files could not be copied, and which links to other folders were left out.
 
-Next to it is a page called "How to put the files back". It opens in any browser, also without Wipecheck, and says for every item where it was and what to do with it after the reinstall. The PC does not go to sleep while a scan or a copy runs.
+Next to it is a page called "How to put the files back". It opens in any browser and says for every item where it was, in case you want to put the files back by hand. The PC does not go to sleep while a scan or a copy runs.
+
+## After the reinstall
+
+Install Wipecheck on the new Windows, connect the drive with the copy and press **Put the files back**. Wipecheck finds the copy by itself, or you choose its folder.
+
+- Every item goes to the folder where it was, even if your user name is different now or Windows keeps Documents and the desktop in another place.
+- If the PC no longer has one of the old drives, you choose a folder for its files.
+- A file on this PC that is not the same as the saved one stays as it is until you decide. If you take the one from the copy, the other file moves to a folder of its own.
+- An item counts as back only when all its files are there. If the copy lacks something, Wipecheck says so. A file that was locked during the last copy comes from an earlier one, if it is there.
+- A browser has to make its profile first: install it, open it once and close it. Then Wipecheck puts the saved one back.
+- Programs are not installed. The copy has a list of what you had.
 
 ## Settings
 
@@ -51,6 +62,7 @@ Wipecheck is tested on Windows 11. [Git](https://git-scm.com) is needed to check
 ## Privacy
 
 - The scan only reads. It never fetches from Git remotes and never opens your documents.
+- When it starts, Wipecheck looks for its own copies on the connected drives. It writes nothing to this PC until you press the button that puts the files back.
 - It does read browser preferences (to see whether an account syncs), the number of saved passwords but not the passwords, the Dropbox and Obsidian folder lists, Git data and changed files in repositories, and the first 64 bytes of files in `.ssh`.
 - Wipecheck sends nothing to the internet. Two buttons open a website in your browser: the one of Git if Git is missing, and your Microsoft account if a BitLocker key may be kept there. The window is drawn by Microsoft Edge WebView2, a part of Windows.
 - Saying that a repository is yours counts until you close Wipecheck. The settings of Git stay as they are.
@@ -58,7 +70,7 @@ Wipecheck is tested on Windows 11. [Git](https://git-scm.com) is needed to check
 
 ## What it does not do
 
-- Put a copy back by itself, or move it over the network. The page in the copy explains how to do it.
+- Move a copy over the network. You carry it to the new Windows on a drive.
 - Export browser passwords or Docker volumes. The report opens the right program and says what to do there. WSL distros can be saved with a button.
 - Check that a cloud has finished syncing, or that a Git remote still exists.
 - Look at Microsoft Store apps, or apps in `AppData` that it does not know.
