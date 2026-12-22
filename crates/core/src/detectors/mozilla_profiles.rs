@@ -2,7 +2,6 @@ use std::path::{Path, PathBuf};
 
 use super::profile_names::name_profiles;
 use crate::context::ScanContext;
-use crate::files::measure::measure_folder;
 use crate::files::probe::list_folders;
 use crate::finding::Finding;
 use crate::message::Message;
@@ -16,7 +15,7 @@ fn visible_name(profile: &Path) -> String {
     if readable.is_empty() { name.into_owned() } else { readable.to_owned() }
 }
 
-fn to_finding(app: &MozillaApp, profile: &Path) -> Finding {
+fn to_finding(app: &MozillaApp, profile: &Path, context: &ScanContext) -> Finding {
     let (fate, reason, step) = if profile.join("signedInUser.json").is_file() {
         (Fate::Cloud, Message::MozillaSignedIn, Some(Message::CheckSyncHint))
     } else {
@@ -25,18 +24,18 @@ fn to_finding(app: &MozillaApp, profile: &Path) -> Finding {
     };
     Finding::new(Category::Browsers, app.name.to_owned(), profile, fate, reason)
         .manual_step(step)
-        .size(measure_folder(profile, &[]).ok().map(|size| size.bytes))
+        .size(context.measure_folder(profile, &[]).ok().map(|size| size.bytes))
         .sensitive(true)
         .copy_folder(profile, Vec::new())
 }
 
-fn detect_app(app: &MozillaApp, roaming: &Path) -> Vec<Finding> {
-    let mut profiles = list_folders(&roaming.join(app.profiles));
+fn detect_app(app: &MozillaApp, context: &ScanContext) -> Vec<Finding> {
+    let mut profiles = list_folders(&context.system.roaming.join(app.profiles));
     profiles.retain(|profile| profile.join(app.marker).is_file());
-    let to_named = |profile: &PathBuf| (visible_name(profile), to_finding(app, profile));
+    let to_named = |profile: &PathBuf| (visible_name(profile), to_finding(app, profile, context));
     name_profiles(app.name, profiles.iter().map(to_named).collect())
 }
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
-    MOZILLA_APPS.iter().flat_map(|app| detect_app(app, &context.system.roaming)).collect()
+    MOZILLA_APPS.iter().flat_map(|app| detect_app(app, context)).collect()
 }

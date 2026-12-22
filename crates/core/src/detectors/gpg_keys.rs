@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use crate::context::ScanContext;
-use crate::files::measure::measure_folder;
 use crate::files::probe::{file_size, list_files};
 use crate::finding::Finding;
 use crate::message::Message;
@@ -11,14 +10,14 @@ fn has_private_keys(folder: &Path) -> bool {
     !list_files(&folder.join("private-keys-v1.d")).is_empty() || file_size(&folder.join("secring.gpg")) > 0
 }
 
-fn to_finding(folder: &Path) -> Finding {
+fn to_finding(folder: &Path, context: &ScanContext) -> Finding {
     Finding::new(Category::Secrets, Message::GpgKeys, folder, Fate::Lost, Message::GpgKeysSignAndDecrypt)
-        .size(measure_folder(folder, &[]).ok().map(|size| size.bytes))
+        .size(context.measure_folder(folder, &[]).ok().map(|size| size.bytes))
         .sensitive(true)
         .copy_folder(folder, Vec::new())
 }
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
     let folders = [context.system.home.join(".gnupg"), context.system.roaming.join("gnupg")];
-    folders.iter().filter(|folder| has_private_keys(folder)).map(|folder| to_finding(folder)).collect()
+    folders.iter().filter(|folder| has_private_keys(folder)).map(|folder| to_finding(folder, context)).collect()
 }

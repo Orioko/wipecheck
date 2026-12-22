@@ -6,7 +6,6 @@ use rayon::prelude::*;
 
 use super::game_saves::save_finding;
 use crate::context::ScanContext;
-use crate::files::measure::measure_folder;
 use crate::files::paths::base_name;
 use crate::files::probe::{list_files, list_folders};
 use crate::finding::Finding;
@@ -33,7 +32,7 @@ fn list_games(local_low: &Path) -> Vec<PathBuf> {
 fn to_finding(game: &Path, context: &ScanContext) -> Option<Finding> {
     let service: Vec<_> = list_folders(game).into_iter().filter(|folder| is_named(folder, &SERVICE_FOLDERS)).collect();
     let logs = list_files(game).iter().filter(|file| is_log(file)).count() as u64;
-    let size = measure_folder(game, &service).ok().filter(|size| size.files > logs)?;
+    let size = context.measure_folder(game, &service).ok().filter(|size| size.files > logs)?;
     Some(save_finding(base_name(game).into(), game, size.bytes, context).copy_folder(game, service))
 }
 

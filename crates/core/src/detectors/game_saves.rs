@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 use rayon::prelude::*;
 
 use crate::context::ScanContext;
-use crate::files::measure::measure_folder;
 use crate::files::paths::base_name;
 use crate::files::probe::list_folders;
 use crate::finding::Finding;
@@ -47,7 +46,7 @@ pub fn save_finding(title: Message, folder: &Path, bytes: u64, context: &ScanCon
 }
 
 fn to_finding(folder: &SaveFolder, context: &ScanContext) -> Option<Finding> {
-    let size = measure_folder(&folder.path, &[]).ok().filter(|size| size.files > 0)?;
+    let size = context.measure_folder(&folder.path, &[]).ok().filter(|size| size.files > 0)?;
     Some(save_finding(folder.title.clone(), &folder.path, size.bytes, context).copy_folder(&folder.path, Vec::new()))
 }
 

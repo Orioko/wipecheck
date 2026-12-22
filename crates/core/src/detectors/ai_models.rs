@@ -1,5 +1,4 @@
 use crate::context::ScanContext;
-use crate::files::measure::measure_folder;
 use crate::finding::Finding;
 use crate::message::Message;
 use crate::model::{Category, Fate};
@@ -10,7 +9,7 @@ const CACHES: [(&str, &str); 3] =
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
     let to_finding = |(app, folder): &(&'static str, &str)| {
         let folder = context.system.home.join(folder);
-        let size = measure_folder(&folder, &[]).ok().filter(|size| size.files > 0)?;
+        let size = context.measure_folder(&folder, &[]).ok().filter(|size| size.files > 0)?;
         let title = Message::AppModels { app: (*app).into() };
         Some(
             Finding::new(Category::Models, title, &folder, Fate::Redownload, Message::PublicModels)

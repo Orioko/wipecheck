@@ -3,7 +3,6 @@ use std::io::Read;
 use std::path::Path;
 
 use crate::context::ScanContext;
-use crate::files::measure::measure_folder;
 use crate::files::probe::list_files;
 use crate::finding::Finding;
 use crate::message::Message;
@@ -26,7 +25,7 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
     }
     vec![
         Finding::new(Category::Secrets, Message::SshKeys { count }, &folder, Fate::Lost, Message::SshKeysOpenServers)
-            .size(measure_folder(&folder, &[]).ok().map(|size| size.bytes))
+            .size(context.measure_folder(&folder, &[]).ok().map(|size| size.bytes))
             .sensitive(true)
             .copy_folder(&folder, Vec::new()),
     ]
