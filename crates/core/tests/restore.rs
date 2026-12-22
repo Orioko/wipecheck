@@ -16,7 +16,7 @@ use two_pcs::{TwoPcs, folder, list, put, put_back, read};
 use wipecheck_core::Message;
 use wipecheck_core::backup::create_backup;
 use wipecheck_core::model::{BackupProgress, Category, Fate};
-use wipecheck_core::restore::{MovedDrives, RestorePlan, locate_sources, restore};
+use wipecheck_core::restore::{Choices, RestorePlan, locate_sources, restore};
 use wipecheck_core::sandbox::create_sandbox;
 
 fn has_drafts(folder: &Path) -> bool {
@@ -216,7 +216,7 @@ fn copies_of_two_pcs_on_one_drive_stay_apart() {
     let documents = folder(Category::Files, &other.home.join("Documents"));
     let destination = pcs.copies();
     let not_cancelled = AtomicBool::new(false);
-    create_backup(&[&documents], &other.pc(), &destination.to_string_lossy(), &not_cancelled, &|_| {}).unwrap();
+    create_backup(&[&documents], &other.pc(), &destination.to_string_lossy(), None, &not_cancelled, &|_| {}).unwrap();
     let sources = locate_sources(&pcs.copies());
     assert_eq!(sources.iter().map(|source| source.copies.len()).collect::<Vec<_>>(), [1, 1]);
     assert_ne!(sources[0].id(), sources[1].id());
@@ -257,12 +257,13 @@ fn files_of_a_drive_that_is_gone_get_a_place_on_this_pc() {
     entry.original_path = r"Q:\Work\Reports".to_owned();
     entry.root = Some(entry.original_path.clone());
 
-    let plan = RestorePlan::new(&source, &pcs.new, &MovedDrives::new());
+    let plan = RestorePlan::new(&source, &pcs.new, &Choices::default());
     assert_eq!(plan.report.items[0].path, pcs.new.home.join(r"Drive Q\Work\Reports").to_string_lossy());
     assert_eq!(plan.report.drives[0].drive, "Q:");
     let chosen = pcs.new.home.join("Old drive");
-    let moved = MovedDrives::from([("Q:".to_owned(), chosen.clone())]);
-    let plan = RestorePlan::new(&source, &pcs.new, &moved);
+    let mut choices = Choices::default();
+    choices.moved.insert("Q:".to_owned(), chosen.clone());
+    let plan = RestorePlan::new(&source, &pcs.new, &choices);
     assert_eq!(put_back(&plan, false).returned.len(), 1);
     assert!(chosen.join(r"Work\Reports\passwords.kdbx").is_file());
 

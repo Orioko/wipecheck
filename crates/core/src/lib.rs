@@ -18,6 +18,7 @@ mod skip;
 mod steam;
 pub mod system;
 mod tree;
+mod vault;
 mod wide;
 pub mod winget;
 
@@ -25,3 +26,4 @@ pub use finding::{CopyPlan, Finding};
 pub use message::Message;
 pub use scan::{ScanResult, scan};
 pub use skip::SkippedFolders;
+pub use vault::LockedKey;

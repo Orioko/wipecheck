@@ -1,0 +1,14 @@
+//! Copies with a password. Their files are in the format of age, so other programs can open them too:
+//! <https://age-encryption.org>.
+
+mod key;
+mod keys;
+mod locked_key;
+mod name;
+mod sealed_copy;
+
+pub use key::Key;
+pub use keys::Keys;
+pub use locked_key::{LockedKey, has_key};
+pub use name::{plain_path, sealed_path};
+pub use sealed_copy::{open_checked, seal_checked};

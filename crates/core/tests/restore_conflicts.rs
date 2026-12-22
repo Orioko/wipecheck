@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use two_pcs::{TwoPcs, folder, list, put, put_back, read};
 use wipecheck_core::Message;
 use wipecheck_core::model::Category;
-use wipecheck_core::restore::{MovedDrives, RestorePlan, RestoreSummary, locate_sources};
+use wipecheck_core::restore::{Choices, RestorePlan, RestoreSummary, locate_sources};
 
 const FOLDER: &str = r"Documents\demo";
 
@@ -88,7 +88,9 @@ fn files_never_go_into_the_copy_that_they_come_from() {
     assert_eq!(source.check_folder(&inside, &pcs.new), Err(Message::InsideCopy));
     let before = list(&pcs.copies());
 
-    let plan = RestorePlan::new(&source, &pcs.new, &MovedDrives::from([("Q:".to_owned(), inside)]));
+    let mut choices = Choices::default();
+    choices.moved.insert("Q:".to_owned(), inside);
+    let plan = RestorePlan::new(&source, &pcs.new, &choices);
     let summary = put_back(&plan, true);
     assert_eq!(summary.failed[0].failure.message, Message::InsideCopy);
     assert!(summary.returned.is_empty());

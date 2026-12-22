@@ -7,6 +7,7 @@ mod commands;
 mod drives;
 mod folders;
 mod guides;
+mod password;
 mod programs;
 mod restore;
 mod restoring;
@@ -37,14 +38,18 @@ fn main() {
             commands::stop_scan,
             commands::backup,
             commands::stop_copying,
+            password::set_password,
+            password::has_password,
             closing::watch_closing,
             closing::unwatch_closing,
             closing::stop_and_close,
             restore::find_copies,
             restore::browse_copies,
             restore::open_copy,
+            restore::unlock_copies,
             restore::check_copy_again,
             restore::pick_drive_folder,
+            restore::pick_item_folder,
             restore::restore,
             restore::show_restored,
             restore::show_saved,

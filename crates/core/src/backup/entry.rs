@@ -47,6 +47,9 @@ pub struct Entry {
     /// How many files have a line in the list of checksums. A shorter list has lost something.
     #[serde(default)]
     pub checked_files: Option<usize>,
+    /// The files open only with the password of the copy.
+    #[serde(default)]
+    pub is_encrypted: bool,
 }
 
 fn yes() -> bool {
@@ -59,7 +62,8 @@ fn if_known<'de, D: Deserializer<'de>, T: DeserializeOwned>(deserializer: D) -> 
 }
 
 impl Entry {
-    pub fn of(finding: &Finding) -> Self {
+    /// `has_password` says whether the copy has one.
+    pub fn of(finding: &Finding, has_password: bool) -> Self {
         let item = &finding.item;
         let title: String = to_file_name(&item.title.to_string()).chars().take(TITLE_LENGTH).collect();
         let folder = format!("{} ({})", title.trim_end(), &item.id[..ID_LENGTH]);
@@ -78,6 +82,7 @@ impl Entry {
             title_is_private: item.title_is_private,
             sensitive: item.sensitive,
             size_bytes: None,
+            is_encrypted: has_password && root.is_some(),
             root,
             checked_files: None,
         }

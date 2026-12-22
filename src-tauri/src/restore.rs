@@ -37,9 +37,16 @@ pub async fn browse_copies(app: AppHandle, window: WebviewWindow) -> Result<Opti
     .await
 }
 
+/// Without a password the encrypted copies of this PC stay locked.
 #[tauri::command]
-pub async fn open_copy(app: AppHandle, id: String) -> Result<RestoreReport, Message> {
-    run(move || app.state::<AppState>().restoring.choose(&id)).await
+pub async fn open_copy(app: AppHandle, id: String, password: Option<String>) -> Result<RestoreReport, Message> {
+    run(move || app.state::<AppState>().restoring.choose(&id, password)).await
+}
+
+/// Opens more copies of the same PC with another password.
+#[tauri::command]
+pub async fn unlock_copies(app: AppHandle, password: String) -> Result<RestoreReport, Message> {
+    run(move || app.state::<AppState>().restoring.unlock(password)).await
 }
 
 #[tauri::command]
@@ -57,6 +64,20 @@ pub async fn pick_drive_folder(
     run(move || {
         let Some(folder) = ask_for_folder(&window) else { return Ok(None) };
         app.state::<AppState>().restoring.move_drive(drive, folder).map(Some)
+    })
+    .await
+}
+
+/// Returns nothing if the user has closed the dialog.
+#[tauri::command]
+pub async fn pick_item_folder(
+    app: AppHandle,
+    window: WebviewWindow,
+    id: String,
+) -> Result<Option<RestoreReport>, Message> {
+    run(move || {
+        let Some(folder) = ask_for_folder(&window) else { return Ok(None) };
+        app.state::<AppState>().restoring.move_item(id, folder).map(Some)
     })
     .await
 }

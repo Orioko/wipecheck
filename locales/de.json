@@ -584,6 +584,12 @@
     "copyDiffers": "Die Kopie stimmt nicht mit dem Original überein: Die Datei ändert sich ständig, oder das Laufwerk speichert Daten nicht richtig",
     "damagedInCopy": "Die Datei in der Kopie ist beschädigt",
     "missingInCopy": "Die Datei ist nicht mehr in der Kopie",
+    "wrongPassword": "Dieses Passwort öffnet die Kopie nicht",
+    "keyDamaged": "Der Schlüssel dieser Kopie fehlt oder ist beschädigt, deshalb lassen sich ihre Dateien nicht öffnen",
+    "passwordTooShort": {
+      "one": "Das Passwort braucht mindestens {count} Zeichen",
+      "other": "Das Passwort braucht mindestens {count} Zeichen"
+    },
     "blockedByAntivirus": "Von einem Virenschutz blockiert",
     "cloudFileNotDownloaded": "Liegt nur in der Cloud und konnte nicht heruntergeladen werden",
     "stillRunning": "Eine andere Prüfung oder Kopie läuft noch",

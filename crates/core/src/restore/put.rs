@@ -11,14 +11,15 @@ use rayon::prelude::*;
 use super::aside::Aside;
 use super::bring::Bringing;
 use super::checksums::Checksums;
+use super::listing::list_saved;
+use super::same::size_if_same;
 use super::startup::is_startup;
 use super::unit::{Names, Unit};
 use crate::files::excluded::is_git_history;
-use crate::files::monitor::CopyMonitor;
 use crate::files::move_file::move_file;
-use crate::files::same::size_if_same;
 use crate::message::Message;
 use crate::model::FailedFile;
+use crate::vault::{Keys, plain_path};
 use crate::wide::to_verbatim;
 
 #[derive(Default)]
@@ -92,11 +93,11 @@ fn place(unit: &Unit, aside: Option<&Aside>, bringing: &Bringing) -> io::Result<
 }
 
 /// The size of everything in a unit if the PC has exactly the same.
-fn size_if_there(unit: &Unit, monitor: &CopyMonitor) -> io::Result<Option<u64>> {
+fn size_if_there(unit: &Unit, bringing: &Bringing) -> io::Result<Option<u64>> {
     let Some(pairs) = unit.pairs() else { return Ok(None) };
     let mut size = 0;
     for (source, target) in pairs {
-        let Some(bytes) = size_if_same(source, target, monitor)? else { return Ok(None) };
+        let Some(bytes) = size_if_same(source, target, bringing.keys, bringing.monitor)? else { return Ok(None) };
         size += bytes;
     }
     Ok(Some(size))
@@ -131,7 +132,7 @@ impl Putting<'_> {
         if self.bringing.monitor.is_cancelled() {
             return;
         }
-        let there = if unit.existing.is_empty() { Ok(None) } else { size_if_there(unit, self.bringing.monitor) };
+        let there = if unit.existing.is_empty() { Ok(None) } else { size_if_there(unit, self.bringing) };
         let result = match there {
             Ok(Some(size)) => {
                 self.bringing.monitor.add(size);
@@ -187,7 +188,8 @@ impl Putting<'_> {
 
     /// Nothing on the PC changes until the folder of the copy has been read.
     fn put_content(&self, source: &Path, target: &Path) -> io::Result<()> {
-        let saved = fs::read_dir(source)?.collect::<io::Result<Vec<_>>>()?;
+        let keys = self.bringing.keys;
+        let saved = list_saved(source, keys)?;
         if !self.clear_way(target)? {
             return Ok(());
         }
@@ -195,14 +197,14 @@ impl Putting<'_> {
         let present = Names::new(fs::read_dir(target)?.flatten().map(|entry| entry.file_name()));
         let (mut folders, mut files) = (Vec::new(), Vec::new());
         for entry in saved {
-            let kind = entry.file_type()?;
-            if kind.is_dir() {
-                folders.push(entry.file_name());
-            } else if kind.is_file() || kind.is_symlink_file() {
-                files.push(entry.file_name());
+            if entry.kind.is_dir() {
+                folders.push(entry.name);
+            } else if entry.kind.is_file() || entry.kind.is_symlink_file() {
+                files.push(entry.name);
             }
         }
-        Unit::of_files(source, target, files, &present).par_iter().for_each(|unit| self.put_unit(unit));
+        let units = Unit::of_files(target, files, &present, |name| keys.locate(&source.join(name)));
+        units.par_iter().for_each(|unit| self.put_unit(unit));
         let put = |name: &OsStr| self.put_folder(&source.join(name), &target.join(name));
         folders.par_iter().for_each(|name| put(name));
         Ok(())
@@ -244,11 +246,14 @@ pub fn put_files(files: &[(PathBuf, PathBuf)], aside: Option<&Aside>, bringing: 
 }
 
 /// Names the files that were saved and have disappeared from the copy since then.
-pub fn find_missing(source: &Path, target: &Path, checksums: &Checksums) -> PutOutcome {
+pub fn find_missing(source: &Path, target: &Path, checksums: &Checksums, keys: &Keys) -> PutOutcome {
     if !source.is_dir() {
         return PutOutcome::default();
     }
-    let fail = |inside: PathBuf| FailedFile { path: show(&target.join(inside)), error: Message::MissingInCopy };
+    let has_key = keys.of_copy(source).is_some();
+    let name_of = |inside: PathBuf| plain_path(&inside).filter(|_| has_key).unwrap_or(inside);
+    let fail =
+        |inside: PathBuf| FailedFile { path: show(&target.join(name_of(inside))), error: Message::MissingInCopy };
     PutOutcome { failed: checksums.missing_in(source).into_iter().map(fail).collect(), ..PutOutcome::default() }
 }
 
@@ -259,15 +264,13 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::files::monitor::CopyMonitor;
 
     const NO_CHECKSUMS: &Checksums = &Checksums(Vec::new());
 
-    fn bringing<'a>(monitor: &'a CopyMonitor<'a>) -> Bringing<'a> {
-        Bringing { checksums: NO_CHECKSUMS, monitor }
-    }
-
     #[test]
     fn what_a_power_cut_left_is_cleaned_up() {
+        let keys = Keys::default();
         let root = tempfile::tempdir().unwrap();
         let (source, target) = (root.path().join("copy"), root.path().join("pc"));
         for folder in [source.join(r".git\refs"), target.clone(), draft_of(&target.join(".git"))] {
@@ -281,7 +284,13 @@ mod tests {
         fs::set_permissions(&half, permissions).unwrap();
 
         let is_cancelled = AtomicBool::new(false);
-        let outcome = put_back(&source, &target, false, None, &bringing(&CopyMonitor::new(0, &is_cancelled, &|_| {})));
+        let outcome = put_back(
+            &source,
+            &target,
+            false,
+            None,
+            &Bringing { checksums: NO_CHECKSUMS, keys: &keys, monitor: &CopyMonitor::new(0, &is_cancelled, &|_| {}) },
+        );
         assert!(outcome.failed.is_empty() && outcome.different.is_empty());
         let names: Vec<_> = fs::read_dir(&target).unwrap().map(|entry| entry.unwrap().file_name()).collect();
         assert_eq!(names, [".git"]);
@@ -299,7 +308,13 @@ mod tests {
         let monitor = CopyMonitor::new(0, &is_cancelled, &make_file);
         /* The first notice comes only after a while. */
         sleep(Duration::from_millis(150));
-        let outcome = put_back(&source, &target, false, None, &bringing(&monitor));
+        let outcome = put_back(
+            &source,
+            &target,
+            false,
+            None,
+            &Bringing { checksums: NO_CHECKSUMS, keys: &Keys::default(), monitor: &monitor },
+        );
         assert_eq!((outcome.failed.len(), outcome.different), (0, vec![show(&target.join("a"))]));
         assert_eq!(fs::read_to_string(target.join("a")).unwrap(), "mine");
         assert_eq!(fs::read_dir(&target).unwrap().count(), 1);
@@ -316,7 +331,14 @@ mod tests {
         let is_cancelled = AtomicBool::new(false);
         let aside = Aside::new(root.path());
         let monitor = CopyMonitor::new(0, &is_cancelled, &|_| {});
-        assert!(place(&unit, Some(&aside), &bringing(&monitor)).is_err());
+        assert!(
+            place(
+                &unit,
+                Some(&aside),
+                &Bringing { checksums: NO_CHECKSUMS, keys: &Keys::default(), monitor: &monitor }
+            )
+            .is_err()
+        );
         assert_eq!(fs::read_to_string(&target).unwrap(), "mine");
         assert!(!draft_of(&target).exists());
         assert!(aside.into_folders().is_empty());

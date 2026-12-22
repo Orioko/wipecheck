@@ -1,6 +1,7 @@
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -9,12 +10,16 @@ use serde_json::Value;
 use super::checksums::add_checksums;
 use super::entry::{Entry, NotCopied};
 use crate::files::copy::CopyOutcome;
+use crate::files::monitor::CopyMonitor;
 use crate::finding::Finding;
 use crate::message::Message;
 use crate::model::FailedFile;
 use crate::system::Pc;
+use crate::vault::LockedKey;
 
-pub const MANIFEST: &str = "manifest.json";
+const MANIFEST: &str = "manifest.json";
+/// Version 0.4 would put encrypted files back as they are and call them returned, so it must not find their list.
+const MANIFEST_OF_ENCRYPTED: &str = "manifest-encrypted.json";
 const PC: &str = "pc.json";
 /// Some editors put it before the text.
 const BYTE_ORDER_MARK: &[u8] = b"\xef\xbb\xbf";
@@ -24,9 +29,13 @@ fn read_json<T: DeserializeOwned>(file: &Path) -> Option<T> {
     serde_json::from_slice(content.strip_prefix(BYTE_ORDER_MARK).unwrap_or(&content)).ok()
 }
 
+pub fn find_manifest(folder: &Path) -> Option<PathBuf> {
+    [MANIFEST, MANIFEST_OF_ENCRYPTED].iter().map(|name| folder.join(name)).find(|file| file.is_file())
+}
+
 /// Nothing if there is no list of files in the folder. Browser extensions and web pages have a file with the same name.
 pub fn read_manifest(folder: &Path) -> Option<Vec<Entry>> {
-    let list: Vec<Value> = read_json(&folder.join(MANIFEST))?;
+    let list: Vec<Value> = read_json(&find_manifest(folder)?)?;
     let entries: Vec<_> = list.into_iter().map(Entry::read).collect();
     entries.iter().any(Entry::stays_inside).then_some(entries)
 }
@@ -60,11 +69,28 @@ pub struct Manifest {
 }
 
 impl Manifest {
-    pub fn start<'a>(folder: &Path, pc: &Pc, findings: impl Iterator<Item = &'a Finding>) -> Result<Self, Message> {
-        let manifest = Self { folder: folder.to_owned(), entries: findings.map(Entry::of).collect() };
+    /// The key gets into the copy before the first file that needs it. A list of programs alone needs none.
+    pub fn start<'a>(
+        folder: &Path,
+        pc: &Pc,
+        lock: Option<&LockedKey>,
+        findings: impl Iterator<Item = &'a Finding>,
+    ) -> Result<Self, Message> {
+        let entries = findings.map(|finding| Entry::of(finding, lock.is_some())).collect();
+        let manifest = Self { folder: folder.to_owned(), entries };
+        if let Some(lock) = lock.filter(|_| manifest.is_encrypted()) {
+            let is_cancelled = AtomicBool::new(false);
+            let monitor = CopyMonitor::new(0, &is_cancelled, &|_| {});
+            let files = lock.save(folder, &monitor)?;
+            add_checksums(folder, &files).map_err(|error| cannot_write(folder, error))?;
+        }
         save_json(folder, PC, pc)?;
         manifest.save()?;
         Ok(manifest)
+    }
+
+    pub fn is_encrypted(&self) -> bool {
+        self.entries.iter().any(|entry| entry.is_encrypted)
     }
 
     /// The folder of an item inside the copy.
@@ -89,6 +115,7 @@ impl Manifest {
     }
 
     fn save(&self) -> Result<(), Message> {
-        save_json(&self.folder, MANIFEST, &self.entries)
+        let name = if self.is_encrypted() { MANIFEST_OF_ENCRYPTED } else { MANIFEST };
+        save_json(&self.folder, name, &self.entries)
     }
 }

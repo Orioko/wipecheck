@@ -12,7 +12,7 @@ use tempfile::TempDir;
 use two_pcs::{TwoPcs, folder, list, put, read};
 use wipecheck_core::Message;
 use wipecheck_core::model::Category;
-use wipecheck_core::restore::{MovedDrives, RestorePlan, RestoreReport, locate_sources};
+use wipecheck_core::restore::{Choices, RestorePlan, RestoreReport, locate_sources};
 
 /// Makes a copy by hand. Every item gets one file.
 fn write_copy(copy: &Path, entries: &[Value]) {
@@ -28,7 +28,7 @@ fn write_copy(copy: &Path, entries: &[Value]) {
 
 fn report_of(copy: &Path, pcs: &TwoPcs) -> RestoreReport {
     let sources = locate_sources(copy);
-    RestorePlan::new(&sources[0], &pcs.new, &MovedDrives::new()).report
+    RestorePlan::new(&sources[0], &pcs.new, &Choices::default()).report
 }
 
 fn old_entry(path: &str, saved_in: &str, file: &str) -> Value {

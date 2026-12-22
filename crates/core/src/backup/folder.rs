@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Local, NaiveDateTime};
 
-use super::manifest::{MANIFEST, read_manifest};
+use super::manifest::{find_manifest, read_manifest};
 use crate::files::paths::base_name;
 
 pub const COPY: &str = "wipecheck-";
@@ -38,7 +38,7 @@ fn read_name(name: &str) -> Option<(NaiveDateTime, u32)> {
 /// A renamed folder still tells the time by its list.
 pub fn made_at(folder: &Path) -> Option<(NaiveDateTime, u32)> {
     let by_list = || {
-        let changed = fs::metadata(folder.join(MANIFEST)).ok()?.modified().ok()?;
+        let changed = fs::metadata(find_manifest(folder)?).ok()?.modified().ok()?;
         Some((DateTime::<Local>::from(changed).naive_local(), 1))
     };
     read_name(&base_name(folder)).or_else(by_list)

@@ -6,20 +6,26 @@
 mod aside;
 mod bring;
 mod checksums;
+mod choices;
 mod fill;
+mod listing;
 mod model;
 mod place;
 mod plan;
 mod profiles;
 mod put;
 mod run;
+mod same;
 mod saved;
 mod source;
 mod space;
 mod startup;
 mod unit;
 
-pub use model::{DifferentFiles, FailedItem, FoundCopy, MovedDrive, RestoreItem, RestoreReport, RestoreSummary};
+pub use choices::Choices;
+pub use model::{
+    DifferentFiles, FailedItem, FoundCopy, MovedDrive, PasswordNeed, RestoreItem, RestoreReport, RestoreSummary,
+};
 pub use place::MovedDrives;
 pub use plan::RestorePlan;
 pub use run::restore;

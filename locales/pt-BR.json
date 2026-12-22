@@ -581,6 +581,12 @@
     "copyDiffers": "A cópia não é igual ao original: o arquivo continua mudando ou a unidade não grava os dados corretamente",
     "damagedInCopy": "O arquivo na cópia está danificado",
     "missingInCopy": "O arquivo não está mais na cópia",
+    "wrongPassword": "Esta senha não abre a cópia",
+    "keyDamaged": "A chave desta cópia está ausente ou danificada, por isso os arquivos não podem ser abertos",
+    "passwordTooShort": {
+      "one": "A senha precisa de pelo menos {count} caractere",
+      "other": "A senha precisa de pelo menos {count} caracteres"
+    },
     "blockedByAntivirus": "Um antivírus bloqueou",
     "cloudFileNotDownloaded": "Está só na nuvem e não foi possível baixar",
     "stillRunning": "Outra verificação ou cópia ainda está em andamento",

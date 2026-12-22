@@ -17,6 +17,16 @@ pub struct FoundCopy {
     pub item_count: usize,
     /// Windows was installed again after this copy, or it is a copy of another PC.
     pub is_from_other_windows: bool,
+    pub password: PasswordNeed,
+}
+
+/// What of a copy cannot be read without a password.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PasswordNeed {
+    Nothing,
+    Some,
+    All,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -39,6 +49,8 @@ pub struct RestoreItem {
     pub open_app: Option<String>,
     /// Everything of it is in the copies.
     pub is_complete: bool,
+    /// Without this program nobody can open the files in the copy.
+    pub is_encrypted: bool,
     /// How many files come from an earlier copy, because the last one lacks them.
     pub older_files: usize,
 }
@@ -65,6 +77,8 @@ pub struct RestoreReport {
     pub programs: Option<ProgramsReport>,
     /// The copy can tell of every file whether it is still intact.
     pub has_checksums: bool,
+    /// How many of the copies need another password. What is in them is not in this report.
+    pub locked_copies: usize,
 }
 
 #[derive(Clone, Debug, Serialize)]

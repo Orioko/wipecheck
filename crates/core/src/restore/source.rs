@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::NaiveDateTime;
 
-use super::model::FoundCopy;
+use super::model::{FoundCopy, PasswordNeed};
 use super::place::{find_old_home, stays_in_pc};
 use super::saved::choose_newest;
 use crate::backup::{Entry, made_at, read_manifest, read_pc};
@@ -13,6 +13,7 @@ use crate::files::probe::list_folders;
 use crate::files::resolve::resolve;
 use crate::message::Message;
 use crate::system::{Pc, SystemInfo};
+use crate::vault::{Keys, has_key};
 
 /// The interface suggests a folder with this name on every drive, see `destination.ts`.
 const USUAL_FOLDER: &str = "wipecheck-backup";
@@ -24,6 +25,8 @@ pub struct SavedCopy {
     pub folder: PathBuf,
     pub made_at: NaiveDateTime,
     pub entries: Vec<Entry>,
+    /// The files cannot be read without a password.
+    pub is_encrypted: bool,
     attempt: u32,
 }
 
@@ -57,7 +60,9 @@ fn read_copy(folder: &Path) -> Option<(Pc, SavedCopy)> {
         home.map(|home| Pc::with_home(&home)).unwrap_or_default()
     };
     let pc = read_pc(folder).unwrap_or_else(guess);
-    Some((pc, SavedCopy { folder: folder.to_owned(), made_at, entries, attempt }))
+    /* A copy that has lost its key must not look like one without a password. */
+    let is_encrypted = has_key(folder) || entries.iter().any(|entry| entry.is_encrypted);
+    Some((pc, SavedCopy { folder: folder.to_owned(), made_at, entries, is_encrypted, attempt }))
 }
 
 /// One drive can hold the copies of several PCs, and also those of a PC before and after a reinstall. Their files must not
@@ -145,8 +150,17 @@ impl Source {
             folder: self.folder.to_string_lossy().into_owned(),
             pc_name: self.pc.name.clone(),
             created_at: self.copies.first().map(|copy| show_time(copy.made_at)).unwrap_or_default(),
-            item_count: choose_newest(&self.copies).items.len(),
+            item_count: choose_newest(&self.copies.iter().collect::<Vec<_>>(), &Keys::default()).items.len(),
             is_from_other_windows: self.pc.installed_at.is_some() && self.pc.installed_at != installed_at,
+            password: self.password_need(),
+        }
+    }
+
+    fn password_need(&self) -> PasswordNeed {
+        match self.copies.iter().filter(|copy| copy.is_encrypted).count() {
+            0 => PasswordNeed::Nothing,
+            count if count == self.copies.len() => PasswordNeed::All,
+            _ => PasswordNeed::Some,
         }
     }
 

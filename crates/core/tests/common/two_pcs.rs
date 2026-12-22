@@ -7,10 +7,10 @@ use std::sync::atomic::AtomicBool;
 use tempfile::TempDir;
 use wipecheck_core::backup::create_backup;
 use wipecheck_core::model::{BackupSummary, Category, Fate};
-use wipecheck_core::restore::{MovedDrives, RestorePlan, RestoreSummary, locate_sources, restore};
+use wipecheck_core::restore::{Choices, RestorePlan, RestoreSummary, Source, locate_sources, restore};
 use wipecheck_core::sandbox::{create_fresh_pc, create_sandbox};
 use wipecheck_core::system::SystemInfo;
-use wipecheck_core::{Finding, Message};
+use wipecheck_core::{Finding, LockedKey, Message};
 
 /// A PC before and after Windows was installed again, and a drive with the copies.
 pub struct TwoPcs {
@@ -55,15 +55,32 @@ impl TwoPcs {
     }
 
     pub fn save(&self, findings: &[&Finding]) -> BackupSummary {
+        self.save_with(findings, None)
+    }
+
+    pub fn save_with(&self, findings: &[&Finding], lock: Option<&LockedKey>) -> BackupSummary {
         let destination = self.copies();
         let is_cancelled = AtomicBool::new(false);
-        create_backup(findings, &self.old.pc(), &destination.to_string_lossy(), &is_cancelled, &|_| {}).unwrap()
+        create_backup(findings, &self.old.pc(), &destination.to_string_lossy(), lock, &is_cancelled, &|_| {}).unwrap()
+    }
+
+    pub fn source(&self) -> Source {
+        let [source] = locate_sources(&self.copies()).try_into().unwrap();
+        source
     }
 
     pub fn plan(&self) -> RestorePlan {
-        let sources = locate_sources(&self.copies());
-        assert_eq!(sources.len(), 1);
-        RestorePlan::new(&sources[0], &self.new, &MovedDrives::new())
+        RestorePlan::new(&self.source(), &self.new, &Choices::default())
+    }
+
+    /// Opens the copies with every password that fits one of them.
+    pub fn plan_with(&self, passwords: &[&str]) -> RestorePlan {
+        let source = self.source();
+        let mut choices = Choices::default();
+        for password in passwords {
+            choices.unlock(&source, (*password).to_owned()).unwrap();
+        }
+        RestorePlan::new(&source, &self.new, &choices)
     }
 
     pub fn put_back(&self, replaces: bool) -> RestoreSummary {

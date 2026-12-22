@@ -18,3 +18,17 @@ codegen-units = 1
 lto = true
 opt-level = "s"
 strip = true
+
+# Built for size, these make a copy with a password half as slow again.
+[profile.release.package]
+age.opt-level = 3
+age-core.opt-level = 3
+chacha20.opt-level = 3
+chacha20poly1305.opt-level = 3
+poly1305.opt-level = 3
+sha2.opt-level = 3
+
+# A password is slow to guess on purpose, and without this the tests would wait for it many times longer.
+[profile.dev.package]
+salsa20.opt-level = 3
+scrypt.opt-level = 3

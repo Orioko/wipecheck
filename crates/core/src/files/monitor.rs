@@ -1,3 +1,5 @@
+use std::cell::Cell;
+use std::io;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -13,6 +15,22 @@ pub struct CopyMonitor<'a> {
     checked: AtomicU64,
     notify: &'a (dyn Fn(u64) + Sync),
     last_notice: Mutex<Instant>,
+}
+
+fn count<T>(
+    add: &dyn Fn(u64),
+    take_back: &dyn Fn(u64),
+    work: impl FnOnce(&dyn Fn(u64)) -> io::Result<T>,
+) -> io::Result<(T, u64)> {
+    let done = Cell::new(0);
+    let result = work(&|bytes| {
+        done.set(done.get() + bytes);
+        add(bytes);
+    });
+    if result.is_err() {
+        take_back(done.get());
+    }
+    result.map(|value| (value, done.get()))
 }
 
 impl<'a> CopyMonitor<'a> {
@@ -64,6 +82,15 @@ impl<'a> CopyMonitor<'a> {
 
     pub fn remove_checked(&self, bytes: u64) {
         self.checked.fetch_sub(bytes, Ordering::Relaxed);
+    }
+
+    /// Counts what `work` copies, and takes it back if the work fails. Returns the count too.
+    pub fn count_copied<T>(&self, work: impl FnOnce(&dyn Fn(u64)) -> io::Result<T>) -> io::Result<(T, u64)> {
+        count(&|bytes| self.add(bytes), &|bytes| self.remove(bytes), work)
+    }
+
+    pub fn count_checked<T>(&self, work: impl FnOnce(&dyn Fn(u64)) -> io::Result<T>) -> io::Result<(T, u64)> {
+        count(&|bytes| self.add_checked(bytes), &|bytes| self.remove_checked(bytes), work)
     }
 }
 

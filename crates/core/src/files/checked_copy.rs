@@ -13,19 +13,24 @@ use crate::message::Message;
 use crate::wide::{to_verbatim, to_wide_path};
 
 /// Programs write to their logs at any time, and the next attempt usually fits in between.
-const ATTEMPTS: u32 = 3;
+pub const ATTEMPTS: u32 = 3;
 
-/// `is_counted` says whether the monitor counts the file as read. A copy of a read-only file is read-only too.
+/// A copy of a read-only file is read-only too.
+pub fn delete_file(file: &Path) {
+    let path = to_wide_path(file);
+    // SAFETY: the path ends with a zero and outlives the call.
+    unsafe { SetFileAttributesW(path.as_ptr(), FILE_ATTRIBUTE_NORMAL) };
+    let _ = fs::remove_file(to_verbatim(file));
+}
+
+/// `is_counted` says whether the monitor counts the file as read.
 fn delete_copy(file: &Path, is_counted: bool, monitor: &CopyMonitor) {
     let size = fs::metadata(to_verbatim(file)).map_or(0, |info| info.len());
     monitor.remove(size);
     if is_counted {
         monitor.remove_checked(size);
     }
-    let path = to_wide_path(file);
-    // SAFETY: the path ends with a zero and outlives the call.
-    unsafe { SetFileAttributesW(path.as_ptr(), FILE_ATTRIBUTE_NORMAL) };
-    let _ = fs::remove_file(to_verbatim(file));
+    delete_file(file);
 }
 
 /// Nothing if the copy is not what `find_expected` says. Only a good copy stays on the drive.

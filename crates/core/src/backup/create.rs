@@ -13,12 +13,14 @@ use crate::finding::{CopyPlan, Finding};
 use crate::message::Message;
 use crate::model::{BackupProgress, BackupSummary, FailedCopy, FailedFile};
 use crate::system::Pc;
+use crate::vault::{Key, LockedKey};
 
 const SHOWN_FILES: usize = 5;
 
-fn run_plan(plan: &CopyPlan, target: &Path, monitor: &CopyMonitor) -> CopyOutcome {
+/// The names of programs are no secret, as the names of files.
+fn run_plan(plan: &CopyPlan, target: &Path, key: Option<&Key>, monitor: &CopyMonitor) -> CopyOutcome {
     match plan {
-        CopyPlan::Paths { root, paths, exclude } => copy_paths(root, paths, exclude, target, monitor),
+        CopyPlan::Paths { root, paths, exclude } => copy_paths(root, paths, exclude, target, key, monitor),
         CopyPlan::Programs(list) => save_programs(list, target, monitor),
     }
 }
@@ -37,10 +39,12 @@ pub fn describe_failure(
     })
 }
 
+/// Without a lock the files of the copy are not encrypted.
 pub fn create_backup(
     findings: &[&Finding],
     pc: &Pc,
     destination: &str,
+    lock: Option<&LockedKey>,
     is_cancelled: &AtomicBool,
     notify: &(dyn Fn(BackupProgress) + Sync),
 ) -> Result<BackupSummary, Message> {
@@ -48,7 +52,7 @@ pub fn create_backup(
     let folder = create_folder(&destination, COPY)?;
 
     let with_plan: Vec<_> = findings.iter().copied().filter(|finding| finding.copy.is_some()).collect();
-    let mut manifest = Manifest::start(&folder, pc, with_plan.iter().copied())?;
+    let mut manifest = Manifest::start(&folder, pc, lock, with_plan.iter().copied())?;
     let planned: Vec<_> = with_plan.iter().filter_map(|found| Some((&found.item, found.copy.as_ref()?))).collect();
     let total_bytes = planned.iter().filter_map(|(item, _)| item.size_bytes).sum();
     let mut copied_bytes = 0;
@@ -63,7 +67,7 @@ pub fn create_backup(
         };
         report(copied_bytes);
         let monitor = CopyMonitor::new(copied_bytes, is_cancelled, &report);
-        let outcome = run_plan(plan, &manifest.target(done), &monitor);
+        let outcome = run_plan(plan, &manifest.target(done), lock.map(|lock| &lock.key), &monitor);
         if monitor.is_cancelled() {
             break;
         }
@@ -85,6 +89,7 @@ pub fn create_backup(
         failed,
         places,
         links,
+        is_encrypted: manifest.is_encrypted(),
         cancelled: is_cancelled.load(Ordering::Relaxed),
     })
 }

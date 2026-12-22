@@ -1,5 +1,5 @@
 use std::collections::HashSet;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
 use crate::files::paths::is_same_path;
@@ -35,10 +35,11 @@ fn is_companion(name: &str, saved: &Names) -> bool {
     COMPANIONS.iter().any(|ending| name.strip_suffix(ending).is_some_and(|main| saved.has(main)))
 }
 
-/// The file is no database with changes next to it, and no such changes itself.
-pub fn stands_alone(file: &Path) -> bool {
+/// The file is no database with changes next to it, and no such changes itself. `is_there` looks for other files.
+pub fn stands_alone(file: &Path, is_there: impl Fn(&Path) -> bool) -> bool {
     let name = file.file_name().unwrap_or_default().to_string_lossy();
-    COMPANIONS.iter().all(|ending| !name.ends_with(ending) && !file.with_file_name(format!("{name}{ending}")).exists())
+    let has = |ending: &str| is_there(&file.with_file_name(format!("{name}{ending}")));
+    COMPANIONS.iter().all(|ending| !name.ends_with(ending) && !has(ending))
 }
 
 impl Unit {
@@ -48,8 +49,13 @@ impl Unit {
         Self { parts: vec![(source.to_owned(), target.to_owned())], existing: existing.into_iter().collect() }
     }
 
-    /// Joins the files of one folder into units.
-    pub fn of_files(source: &Path, target: &Path, files: Vec<OsString>, present: &Names) -> Vec<Self> {
+    /// Joins the files of one folder into units. `locate` finds a file of the copy by its name on the PC.
+    pub fn of_files(
+        target: &Path,
+        files: Vec<OsString>,
+        present: &Names,
+        locate: impl Fn(&OsStr) -> PathBuf,
+    ) -> Vec<Self> {
         let saved = Names::new(files.iter().cloned());
         let to_unit = |name: OsString| {
             let text = name.to_string_lossy().into_owned();
@@ -61,7 +67,7 @@ impl Unit {
             let parts = [name.clone()].into_iter().chain(saved_companions);
             let existing = [text.clone()].into_iter().chain(with_companions()).filter(|name| present.has(name));
             Some(Self {
-                parts: parts.map(|name| (source.join(&name), target.join(&name))).collect(),
+                parts: parts.map(|name| (locate(&name), target.join(&name))).collect(),
                 existing: existing.map(|name| target.join(name)).collect(),
             })
         };
@@ -101,7 +107,7 @@ mod tests {
     fn units(files: &[&str], present: &[&str]) -> Vec<(usize, usize)> {
         let present = Names::new(present.iter().map(OsString::from));
         let files = files.iter().map(OsString::from).collect();
-        let units = Unit::of_files(Path::new("copy"), Path::new("pc"), files, &present);
+        let units = Unit::of_files(Path::new("pc"), files, &present, |name| Path::new("copy").join(name));
         units.iter().map(|unit| (unit.parts.len(), unit.existing.len())).collect()
     }
 

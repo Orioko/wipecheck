@@ -5,19 +5,26 @@ use std::path::Path;
 use rayon::prelude::*;
 
 use super::checksums::Checksums;
+use super::listing::list_saved;
 use crate::files::checked_copy::copy_known;
 use crate::files::copy_file::copy_file;
 use crate::files::monitor::CopyMonitor;
+use crate::vault::{Keys, open_checked};
 
 /// Brings files from the copy to the PC and makes sure that they are still what was saved.
 pub struct Bringing<'a> {
     pub checksums: &'a Checksums,
+    pub keys: &'a Keys,
     pub monitor: &'a CopyMonitor<'a>,
 }
 
 impl Bringing<'_> {
     fn bring_file(&self, source: &Path, target: &Path) -> io::Result<()> {
-        if let Some(expected) = self.checksums.of(source) {
+        let expected = self.checksums.of(source);
+        if let Some(key) = self.keys.of(source) {
+            return open_checked(source, target, expected, key, self.monitor);
+        }
+        if let Some(expected) = expected {
             return copy_known(source, target, expected, self.monitor);
         }
         copy_file(source, target, self.monitor)?;
@@ -35,12 +42,11 @@ impl Bringing<'_> {
             return Ok(());
         }
         fs::create_dir(target)?;
-        let entries = fs::read_dir(source)?.collect::<io::Result<Vec<_>>>()?;
-        entries.into_par_iter().try_for_each(|entry| {
+        list_saved(source, self.keys)?.par_iter().try_for_each(|entry| {
             if self.monitor.is_cancelled() {
                 return Err(io::ErrorKind::Interrupted.into());
             }
-            self.bring(&entry.path(), &target.join(entry.file_name()))
+            self.bring(&entry.path, &target.join(&entry.name))
         })
     }
 }

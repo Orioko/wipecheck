@@ -581,6 +581,12 @@
     "copyDiffers": "La copie n’est pas identique à l’original : le fichier change sans cesse ou le lecteur n’enregistre pas correctement les données",
     "damagedInCopy": "Le fichier de la copie est endommagé",
     "missingInCopy": "Le fichier n’est plus dans la copie",
+    "wrongPassword": "Ce mot de passe n’ouvre pas la copie",
+    "keyDamaged": "La clé de cette copie est absente ou endommagée, ses fichiers ne peuvent donc pas être ouverts",
+    "passwordTooShort": {
+      "one": "Le mot de passe doit contenir au moins {count} caractère",
+      "other": "Le mot de passe doit contenir au moins {count} caractères"
+    },
     "blockedByAntivirus": "Bloqué par un antivirus",
     "cloudFileNotDownloaded": "L’élément est uniquement dans le cloud et n’a pas pu être téléchargé",
     "stillRunning": "Une autre analyse ou copie est encore en cours",

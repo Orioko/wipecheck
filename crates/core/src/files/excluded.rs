@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use super::paths::path_key;
 use super::skipped::is_regenerable;
+use crate::vault::sealed_path;
 
 pub struct ExcludedFolders(HashSet<String>);
 
@@ -11,8 +12,10 @@ fn is_cargo_output(name: &str, path: &Path) -> bool {
     name == "target" && path.join("CACHEDIR.TAG").is_file()
 }
 
+/// Also in a copy with a password.
 pub fn is_git_history(folder: &Path) -> bool {
-    folder.join("HEAD").is_file() && folder.join("refs").is_dir()
+    let head = folder.join("HEAD");
+    (head.is_file() || sealed_path(&head).is_file()) && folder.join("refs").is_dir()
 }
 
 /// Branches are folders there, so `venv/upgrade` makes a folder `venv` that nobody can restore.

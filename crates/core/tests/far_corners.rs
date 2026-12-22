@@ -120,7 +120,8 @@ fn an_earlier_copy_is_named_but_neither_searched_nor_copied_again() {
         let lost: Vec<_> =
             findings.iter().filter(|found| found.item.can_copy && found.item.fate == Fate::Lost).collect();
         let destination = lab.disk.join("wipecheck-backup");
-        create_backup(&lost, &Pc::default(), &destination.to_string_lossy(), &AtomicBool::new(false), &|_| {}).unwrap()
+        create_backup(&lost, &Pc::default(), &destination.to_string_lossy(), None, &AtomicBool::new(false), &|_| {})
+            .unwrap()
     };
     let before = scan_all(&lab.system).findings;
     let summary = copy_all(&before);

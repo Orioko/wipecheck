@@ -21,7 +21,7 @@ fn folder_with_file(folder: &Path) -> Finding {
 }
 
 fn copy(finding: &Finding, destination: &Path) -> Result<BackupSummary, Message> {
-    create_backup(&[finding], &Pc::default(), &destination.to_string_lossy(), &NOT_CANCELLED, &|_| {})
+    create_backup(&[finding], &Pc::default(), &destination.to_string_lossy(), None, &NOT_CANCELLED, &|_| {})
 }
 
 #[test]

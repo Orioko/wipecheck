@@ -60,7 +60,7 @@ pub fn restore(
     if selected.is_empty() {
         return Err(Message::NothingSelected);
     }
-    check_space(&selected, is_cancelled)?;
+    check_space(&selected, &plan.keys, is_cancelled)?;
 
     let checksums = Checksums::read(&plan.folders);
     let aside = replaces.then(|| Aside::new(&plan.home));
@@ -86,10 +86,10 @@ pub fn restore(
             continue;
         }
         let monitor = CopyMonitor::new(copied_bytes, is_cancelled, &report);
-        let bringing = Bringing { checksums: &checksums, monitor: &monitor };
+        let bringing = Bringing { checksums: &checksums, keys: &plan.keys, monitor: &monitor };
         let mut outcome = put_back(source, target, is_profile && is_whole_profile(target), aside.as_ref(), &bringing);
         outcome.join(put_files(fillers, aside.as_ref(), &bringing));
-        outcome.join(find_missing(source, target, &checksums));
+        outcome.join(find_missing(source, target, &checksums, &plan.keys));
         if monitor.is_cancelled() {
             break;
         }

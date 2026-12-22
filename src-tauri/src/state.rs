@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use tauri::ipc::Channel;
 use wipecheck_core::model::{BackupSummary, SkippedLink};
 use wipecheck_core::system::Pc;
-use wipecheck_core::{Finding, Message, ScanResult};
+use wipecheck_core::{Finding, LockedKey, Message, ScanResult};
 
 use crate::awake::Awake;
 use crate::restoring::Restoring;
@@ -50,6 +50,7 @@ pub struct AppState {
     links: Mutex<Vec<SkippedLink>>,
     settings: Mutex<Settings>,
     pc: Mutex<Pc>,
+    lock: Mutex<Option<LockedKey>>,
     pub restoring: Restoring,
 }
 
@@ -136,6 +137,15 @@ impl AppState {
     pub fn add_backup(&self, summary: &BackupSummary) {
         lock(&self.backups).push(PathBuf::from(&summary.folder));
         lock(&self.links).extend_from_slice(&summary.links);
+    }
+
+    /// Closes the next copies. Only the memory of this run has it.
+    pub fn lock(&self) -> Option<LockedKey> {
+        lock(&self.lock).clone()
+    }
+
+    pub fn set_lock(&self, key: Option<LockedKey>) {
+        *lock(&self.lock) = key;
     }
 
     pub fn settings(&self) -> Settings {

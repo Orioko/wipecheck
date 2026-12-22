@@ -10,6 +10,7 @@ use crate::backup::Entry;
 use crate::files::paths::path_key;
 use crate::message::Message;
 use crate::model::Category;
+use crate::vault::Keys;
 
 #[derive(Clone, Debug)]
 pub struct SavedItem {
@@ -44,7 +45,7 @@ fn identity_of(entry: &Entry) -> (Category, String, String) {
 }
 
 /// Every item once, from the newest copy that has got to the end of it. The newest copy comes first.
-pub fn choose_newest(copies: &[SavedCopy]) -> SavedItems {
+pub fn choose_newest(copies: &[&SavedCopy], keys: &Keys) -> SavedItems {
     let mut versions: HashMap<_, Vec<SavedItem>> = HashMap::new();
     let mut order = Vec::new();
     for copy in copies {
@@ -69,7 +70,7 @@ pub fn choose_newest(copies: &[SavedCopy]) -> SavedItems {
             let best = known.iter().position(|item| !item.entry.is_cut_short()).unwrap_or(0);
             let older = known.split_off(best + 1);
             let chosen = known.swap_remove(best);
-            saved.items.push(SavedItem { fillers: find_fillers(&chosen, &older), ..chosen });
+            saved.items.push(SavedItem { fillers: find_fillers(&chosen, &older, keys), ..chosen });
         }
     }
     saved

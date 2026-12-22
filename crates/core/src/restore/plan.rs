@@ -4,9 +4,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
 use super::checksums::Checksums;
+use super::choices::Choices;
 use super::fill::Filler;
 use super::model::{MovedDrive, RestoreItem, RestoreReport};
-use super::place::{MovedDrives, Relocation, root_of, stays_in_pc};
+use super::place::{Relocation, root_of, stays_in_pc};
 use super::profiles::{find_open_app, find_profile, is_whole_profile};
 use super::saved::{SavedItem, choose_newest, title_of};
 use super::source::{Source, show_time};
@@ -16,6 +17,7 @@ use crate::files::paths::{drive_of, is_same_or_inside, is_same_path};
 use crate::message::Message;
 use crate::model::Category;
 use crate::system::SystemInfo;
+use crate::vault::Keys;
 use crate::winget::{InstallProgress, SavedPrograms, install_programs};
 
 /// An item together with the folder in the copy and the folder on this PC that takes its files.
@@ -42,6 +44,7 @@ pub struct RestorePlan {
     pub(super) copies: Vec<PathBuf>,
     /// The same folders as the sources of the items name them.
     pub(super) folders: Vec<PathBuf>,
+    pub(super) keys: Keys,
     program_list: Option<PathBuf>,
     winget: Option<PathBuf>,
 }
@@ -54,9 +57,9 @@ fn is_program_list(entry: &Entry) -> bool {
     entry.category() == Category::Apps && entry.original_path.is_empty()
 }
 
-fn size_of(saved: &SavedItem) -> u64 {
+fn size_of(saved: &SavedItem, keys: &Keys) -> u64 {
     let measure = || measure_folder(&saved.files, &[], &AtomicBool::new(false)).map_or(0, |size| size.bytes);
-    let of_filler = |filler: &Filler| fs::metadata(&filler.source).map_or(0, |info| info.len());
+    let of_filler = |filler: &Filler| keys.size_of(&filler.source).unwrap_or(0);
     saved.entry.size_bytes.unwrap_or_else(measure) + saved.fillers.iter().map(of_filler).sum::<u64>()
 }
 
@@ -82,15 +85,17 @@ fn can_be_checked(saved: &SavedItem, checksums: &Checksums) -> bool {
     saved.entry.checked_files.is_some_and(is_whole) && saved.fillers.iter().all(is_listed)
 }
 
-fn plan_item(mut saved: SavedItem, relocation: &Relocation) -> PlannedItem {
+fn plan_item(mut saved: SavedItem, relocation: &Relocation, choices: &Choices) -> PlannedItem {
     if is_whole_profile(saved.entry.original_path.as_ref()) {
         saved.fillers.clear();
     }
-    let size_bytes = size_of(&saved);
+    let size_bytes = size_of(&saved, &choices.keys);
     let SavedItem { entry, files, made_at, fillers } = saved;
     let category = entry.category();
     let root = root_of(&entry, &files);
-    let target = find_target(&root, category, relocation);
+    let id = entry.saved_in.to_string_lossy().into_owned();
+    let chosen = choices.folder_for(&id, &entry.saved_in);
+    let target = chosen.map_or_else(|| find_target(&root, category, relocation), Ok);
     let path = match &target {
         Ok(folder) => show_place(folder, &root, entry.original_path.as_ref()),
         Err(_) => entry.original_path.clone(),
@@ -98,7 +103,7 @@ fn plan_item(mut saved: SavedItem, relocation: &Relocation) -> PlannedItem {
     let is_filled = !fillers.is_empty() && fillers.len() == entry.not_copied.len();
     let open_app = target.as_ref().ok().filter(|_| category == Category::Browsers).and_then(|path| find_open_app(path));
     let item = RestoreItem {
-        id: entry.saved_in.to_string_lossy().into_owned(),
+        id,
         category,
         title: title_of(&entry),
         title_is_private: entry.title_is_private,
@@ -110,6 +115,7 @@ fn plan_item(mut saved: SavedItem, relocation: &Relocation) -> PlannedItem {
         obstacle: target.as_ref().err().cloned(),
         open_app: open_app.map(str::to_owned),
         is_complete: entry.complete || is_filled,
+        is_encrypted: entry.is_encrypted,
         older_files: fillers.len(),
     };
     let target = target.ok();
@@ -133,16 +139,18 @@ fn list_moved_drives(items: &[PlannedItem], relocation: &Relocation) -> Vec<Move
 }
 
 impl RestorePlan {
-    pub fn new(source: &Source, system: &SystemInfo, moved: &MovedDrives) -> Self {
-        let relocation = Relocation { old: &source.pc, new: &system.pc(), system, moved };
-        let saved = choose_newest(&source.copies);
+    /// Copies that are still locked are left out, and the report counts them.
+    pub fn new(source: &Source, system: &SystemInfo, choices: &Choices) -> Self {
+        let relocation = Relocation { old: &source.pc, new: &system.pc(), system, moved: &choices.moved };
+        let open: Vec<_> = source.copies.iter().filter(|copy| choices.is_open(copy)).collect();
+        let saved = choose_newest(&open, &choices.keys);
         let (lists, items): (Vec<_>, Vec<_>) = saved.items.into_iter().partition(|item| is_program_list(&item.entry));
         let program_list = lists.into_iter().map(|item| item.files.join(PROGRAM_LIST)).find(|list| list.is_file());
         let programs = program_list.as_deref().and_then(read_programs);
-        let folders: Vec<_> = source.copies.iter().map(|copy| copy.folder.clone()).collect();
+        let folders: Vec<_> = open.iter().map(|copy| copy.folder.clone()).collect();
         let checksums = Checksums::read(&folders);
         let has_checksums = items.iter().all(|item| can_be_checked(item, &checksums));
-        let items: Vec<_> = items.into_iter().map(|item| plan_item(item, &relocation)).collect();
+        let items: Vec<_> = items.into_iter().map(|item| plan_item(item, &relocation, choices)).collect();
         let report = RestoreReport {
             copy: source.describe(system.installed_at),
             drives: list_moved_drives(&items, &relocation),
@@ -152,6 +160,7 @@ impl RestorePlan {
             has_program_list: program_list.is_some(),
             programs: programs.map(|programs| programs.compare(&system.apps, system.winget.is_some())),
             has_checksums,
+            locked_copies: choices.locked(source).count(),
         };
         Self {
             report,
@@ -159,6 +168,7 @@ impl RestorePlan {
             home: system.home.clone(),
             copies: source.copy_folders(),
             folders,
+            keys: choices.keys.clone(),
             program_list,
             winget: system.winget.clone(),
         }

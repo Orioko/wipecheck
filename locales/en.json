@@ -584,6 +584,12 @@
     "copyDiffers": "The copy is not the same as the original: the file keeps changing, or the drive does not store data correctly",
     "damagedInCopy": "The file in the copy is damaged",
     "missingInCopy": "The file is no longer in the copy",
+    "wrongPassword": "This password does not open the copy",
+    "keyDamaged": "The key of this copy is missing or damaged, so its files cannot be opened",
+    "passwordTooShort": {
+      "one": "The password needs at least {count} character",
+      "other": "The password needs at least {count} characters"
+    },
     "blockedByAntivirus": "An antivirus blocked it",
     "cloudFileNotDownloaded": "It is only in the cloud and could not be downloaded",
     "stillRunning": "Another scan or copy is still running",

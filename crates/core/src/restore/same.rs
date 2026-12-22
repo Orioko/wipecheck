@@ -6,7 +6,9 @@ use std::path::Path;
 
 use rayon::prelude::*;
 
-use super::monitor::CopyMonitor;
+use super::listing::{Saved, list_saved};
+use crate::files::monitor::CopyMonitor;
+use crate::vault::Keys;
 
 const CHUNK: usize = 1 << 20;
 
@@ -14,18 +16,18 @@ fn has_same_time(left: &Metadata, right: &Metadata) -> bool {
     left.modified().is_ok_and(|left| right.modified().is_ok_and(|right| left == right))
 }
 
-fn has_same_content(left: &Path, right: &Path, monitor: &CopyMonitor) -> io::Result<bool> {
-    let (mut left, mut right) = (File::open(left)?, File::open(right)?);
-    let (mut left_part, mut right_part) = (Vec::new(), Vec::new());
+fn has_same_content(saved: &Path, there: &Path, keys: &Keys, monitor: &CopyMonitor) -> io::Result<bool> {
+    let (mut saved, mut there) = (keys.open(saved)?, File::open(there)?);
+    let (mut saved_part, mut there_part) = (Vec::new(), Vec::new());
     while !monitor.is_cancelled() {
-        left_part.clear();
-        right_part.clear();
-        left.by_ref().take(CHUNK as u64).read_to_end(&mut left_part)?;
-        right.by_ref().take(CHUNK as u64).read_to_end(&mut right_part)?;
-        if left_part != right_part {
+        saved_part.clear();
+        there_part.clear();
+        saved.by_ref().take(CHUNK as u64).read_to_end(&mut saved_part)?;
+        there.by_ref().take(CHUNK as u64).read_to_end(&mut there_part)?;
+        if saved_part != there_part {
             return Ok(false);
         }
-        if left_part.is_empty() {
+        if saved_part.is_empty() {
             return Ok(true);
         }
     }
@@ -36,29 +38,29 @@ fn names_in(folder: &Path) -> io::Result<HashSet<OsString>> {
     fs::read_dir(folder)?.map(|entry| entry.map(|entry| entry.file_name())).collect()
 }
 
-/// The size of a file or a folder if the other one is the same. Copies keep the time of a file, so the content is read
-/// only when the time differs, even by a moment. Nothing if they differ or if it was cancelled.
-pub fn size_if_same(left: &Path, right: &Path, monitor: &CopyMonitor) -> io::Result<Option<u64>> {
-    let (left_info, right_info) = (fs::metadata(left)?, fs::metadata(right)?);
-    if left_info.is_dir() != right_info.is_dir() || monitor.is_cancelled() {
+/// The size of a file or a folder of the copy if the PC has the same. Copies keep the time of a file, so the content is
+/// read only when the time differs, even by a moment. Nothing if they differ or if it was cancelled.
+pub fn size_if_same(saved: &Path, there: &Path, keys: &Keys, monitor: &CopyMonitor) -> io::Result<Option<u64>> {
+    let (saved_info, there_info) = (fs::metadata(saved)?, fs::metadata(there)?);
+    if saved_info.is_dir() != there_info.is_dir() || monitor.is_cancelled() {
         return Ok(None);
     }
-    if left_info.is_file() {
-        let is_same = left_info.len() == right_info.len()
-            && (has_same_time(&left_info, &right_info) || has_same_content(left, right, monitor)?);
-        return Ok(is_same.then_some(left_info.len()));
+    if saved_info.is_file() {
+        let is_same = keys.size_of(saved)? == there_info.len()
+            && (has_same_time(&saved_info, &there_info) || has_same_content(saved, there, keys, monitor)?);
+        return Ok(is_same.then_some(there_info.len()));
     }
-    let names = names_in(left)?;
-    if names != names_in(right)? {
+    let entries = list_saved(saved, keys)?;
+    if entries.iter().map(|entry| entry.name.clone()).collect::<HashSet<_>>() != names_in(there)? {
         return Ok(None);
     }
     /* An error ends the search as well as a difference, so both travel as errors. */
-    let sizes = names.par_iter().map(|name| match size_if_same(&left.join(name), &right.join(name), monitor) {
+    let compare = |entry: &Saved| match size_if_same(&entry.path, &there.join(&entry.name), keys, monitor) {
         Ok(Some(size)) => Ok(size),
         Ok(None) => Err(None),
         Err(error) => Err(Some(error)),
-    });
-    match sizes.try_reduce(|| 0, |one, other| Ok(one + other)) {
+    };
+    match entries.par_iter().map(compare).try_reduce(|| 0, |one, other| Ok(one + other)) {
         Ok(size) => Ok(Some(size)),
         Err(None) => Ok(None),
         Err(Some(error)) => Err(error),
@@ -74,7 +76,9 @@ mod tests {
     use super::*;
 
     fn compare(left: &Path, right: &Path) -> bool {
-        size_if_same(left, right, &CopyMonitor::new(0, &AtomicBool::new(false), &|_| {})).unwrap().is_some()
+        let is_cancelled = AtomicBool::new(false);
+        let monitor = CopyMonitor::new(0, &is_cancelled, &|_| {});
+        size_if_same(left, right, &Keys::default(), &monitor).unwrap().is_some()
     }
 
     fn put(file: PathBuf, content: &str, age: u64) -> PathBuf {

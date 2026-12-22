@@ -62,7 +62,15 @@ pub async fn backup(
             let _ = on_progress.send(progress);
         };
         let destination = place_copy(destination);
-        let summary = create_backup(&selected, &state.pc(), &destination, &state.is_writing_cancelled, &show_progress)?;
+        let lock = state.lock();
+        let summary = create_backup(
+            &selected,
+            &state.pc(),
+            &destination,
+            lock.as_ref(),
+            &state.is_writing_cancelled,
+            &show_progress,
+        )?;
         state.add_backup(&summary);
         Ok(summary)
     })

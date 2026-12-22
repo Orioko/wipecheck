@@ -9,6 +9,7 @@ rust-version.workspace = true
 demo = []
 
 [dependencies]
+age = { version = "0.13.0", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 dirs = "7"
 rayon = "1"

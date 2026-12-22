@@ -39,6 +39,6 @@ impl Checksums {
         let folder = to_verbatim(folder);
         let paths = self.names_in(&folder).unwrap_or_default().into_par_iter();
         let paths = paths.map(|name| PathBuf::from(name.replace('/', "\\")));
-        paths.filter(|name| folder.join(name).symlink_metadata().is_err()).collect()
+        paths.filter(|name| !folder.join(name).symlink_metadata().is_ok_and(|found| !found.is_dir())).collect()
     }
 }

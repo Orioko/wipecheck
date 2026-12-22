@@ -2,14 +2,14 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use wipecheck_core::Message;
-use wipecheck_core::restore::{FoundCopy, MovedDrives, RestorePlan, RestoreReport, Source};
+use wipecheck_core::restore::{Choices, FoundCopy, RestorePlan, RestoreReport, Source};
 
 use crate::state::lock;
 use crate::system::{load_new_system, windows_installed_at};
 
 struct Opened {
     source: Source,
-    moved: MovedDrives,
+    choices: Choices,
     plan: Arc<RestorePlan>,
 }
 
@@ -30,36 +30,55 @@ impl Restoring {
         found
     }
 
-    fn open(&self, source: Source, moved: MovedDrives) -> Result<RestoreReport, Message> {
-        let plan = RestorePlan::new(&source, &load_new_system()?, &moved);
+    fn open(&self, source: Source, choices: Choices) -> Result<RestoreReport, Message> {
+        let plan = RestorePlan::new(&source, &load_new_system()?, &choices);
         let replaced = lock(&self.replaced).iter().map(|folder| folder.to_string_lossy().into_owned()).collect();
         let report = RestoreReport { replaced, ..plan.report.clone() };
-        *lock(&self.opened) = Some(Opened { source, moved, plan: Arc::new(plan) });
+        *lock(&self.opened) = Some(Opened { source, choices, plan: Arc::new(plan) });
         Ok(report)
     }
 
-    pub fn choose(&self, id: &str) -> Result<RestoreReport, Message> {
+    pub fn choose(&self, id: &str, password: Option<String>) -> Result<RestoreReport, Message> {
         let source = lock(&self.known).iter().find(|source| source.id() == id).cloned();
-        self.open(source.ok_or(Message::NoCopyHere)?, MovedDrives::new())
+        let source = source.ok_or(Message::NoCopyHere)?;
+        let mut choices = Choices::default();
+        if let Some(password) = password {
+            choices.unlock(&source, password)?;
+        }
+        self.open(source, choices)
     }
 
-    fn opened(&self) -> Result<(Source, MovedDrives), Message> {
+    fn opened(&self) -> Result<(Source, Choices), Message> {
         let opened = lock(&self.opened);
-        opened.as_ref().map(|opened| (opened.source.clone(), opened.moved.clone())).ok_or(Message::NoCopyHere)
+        opened.as_ref().map(|opened| (opened.source.clone(), opened.choices.clone())).ok_or(Message::NoCopyHere)
+    }
+
+    pub fn unlock(&self, password: String) -> Result<RestoreReport, Message> {
+        let (source, mut choices) = self.opened()?;
+        choices.unlock(&source, password)?;
+        self.open(source, choices)
     }
 
     /// Looks at the PC again, because the user could have installed or closed a program.
     pub fn check_again(&self) -> Result<RestoreReport, Message> {
-        let (source, moved) = self.opened()?;
-        self.open(source, moved)
+        let (source, choices) = self.opened()?;
+        self.open(source, choices)
     }
 
     /// Sends the files of a drive that this PC does not have to another folder.
     pub fn move_drive(&self, drive: String, folder: PathBuf) -> Result<RestoreReport, Message> {
-        let (source, mut moved) = self.opened()?;
+        let (source, mut choices) = self.opened()?;
         source.check_folder(&folder, &load_new_system()?)?;
-        moved.insert(drive, folder);
-        self.open(source, moved)
+        choices.moved.insert(drive, folder);
+        self.open(source, choices)
+    }
+
+    /// Sends one item to a folder of its own, for example if its program is not on this PC.
+    pub fn move_item(&self, id: String, folder: PathBuf) -> Result<RestoreReport, Message> {
+        let (source, mut choices) = self.opened()?;
+        source.check_folder(&folder, &load_new_system()?)?;
+        choices.folders.insert(id, folder);
+        self.open(source, choices)
     }
 
     pub fn plan(&self) -> Result<Arc<RestorePlan>, Message> {

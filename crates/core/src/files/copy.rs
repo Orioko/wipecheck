@@ -12,6 +12,7 @@ use super::excluded::ExcludedFolders;
 use super::links::target_outside;
 use super::monitor::CopyMonitor;
 use crate::model::{FailedFile, SkippedLink};
+use crate::vault::{Key, seal_checked, sealed_path};
 use crate::wide::to_verbatim;
 
 #[derive(Default)]
@@ -26,6 +27,7 @@ pub struct CopyOutcome {
 struct CopyTask<'a> {
     sources: Vec<PathBuf>,
     excluded: ExcludedFolders,
+    key: Option<&'a Key>,
     monitor: &'a CopyMonitor<'a>,
     outcome: Mutex<CopyOutcome>,
 }
@@ -46,11 +48,15 @@ impl CopyTask<'_> {
     }
 
     fn copy_file(&self, source: &Path, target: &Path) {
-        match copy_checked(source, target, self.monitor) {
-            Ok(checksum) => {
-                let mut outcome = self.outcome.lock().unwrap_or_else(PoisonError::into_inner);
-                outcome.checksums.push((target.to_owned(), checksum));
+        let copied = match self.key {
+            Some(key) => {
+                let target = sealed_path(target);
+                seal_checked(source, &target, key, self.monitor).map(|checksum| (target, checksum))
             }
+            None => copy_checked(source, target, self.monitor).map(|checksum| (target.to_owned(), checksum)),
+        };
+        match copied {
+            Ok(copied) => self.outcome.lock().unwrap_or_else(PoisonError::into_inner).checksums.push(copied),
             Err(error) => self.fail(source, &error),
         }
     }
@@ -106,17 +112,19 @@ impl CopyTask<'_> {
     }
 }
 
-/// Copies files and folders with their place inside `root`.
+/// Copies files and folders with their place inside `root`, and encrypts them if there is a key.
 pub fn copy_paths(
     root: &Path,
     paths: &[PathBuf],
     exclude: &[PathBuf],
     target: &Path,
+    key: Option<&Key>,
     monitor: &CopyMonitor,
 ) -> CopyOutcome {
     let task = CopyTask {
         sources: paths.iter().filter_map(|path| fs::canonicalize(path).ok()).collect(),
         excluded: ExcludedFolders::new(exclude),
+        key,
         monitor,
         outcome: Mutex::default(),
     };

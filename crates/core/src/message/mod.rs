@@ -337,6 +337,11 @@ pub enum Message {
     CopyDiffers,
     DamagedInCopy,
     MissingInCopy,
+    WrongPassword,
+    KeyDamaged,
+    PasswordTooShort {
+        count: u64,
+    },
     BlockedByAntivirus,
     CloudFileNotDownloaded,
 

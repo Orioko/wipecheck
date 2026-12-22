@@ -129,6 +129,7 @@ pub struct FailedCopy {
 }
 
 #[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BackupSummary {
     pub folder: String,
     /// Items that were copied completely.
@@ -137,5 +138,7 @@ pub struct BackupSummary {
     /// Where the files of every item are inside the folder, also if some of them are missing.
     pub places: BTreeMap<String, PathBuf>,
     pub links: Vec<SkippedLink>,
+    /// The files open only with a password.
+    pub is_encrypted: bool,
     pub cancelled: bool,
 }
