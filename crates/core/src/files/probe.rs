@@ -1,4 +1,4 @@
-use std::fs;
+use std::fs::{self, OpenOptions};
 use std::os::windows::fs::FileTypeExt;
 use std::path::{Path, PathBuf};
 
@@ -39,6 +39,11 @@ pub fn list_links(folder: &Path) -> Vec<(PathBuf, PathBuf)> {
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_symlink_dir()))
         .filter_map(|entry| Some((entry.path(), target_outside(&entry, &[])?)))
         .collect()
+}
+
+/// Whether a program keeps a file open and lets nobody else write to it.
+pub fn is_locked(file: &Path) -> bool {
+    file.is_file() && OpenOptions::new().write(true).open(file).is_err()
 }
 
 pub fn read_json(file: &Path) -> Option<Value> {

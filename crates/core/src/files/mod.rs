@@ -1,10 +1,13 @@
 pub mod copy;
-mod copy_file;
+pub mod copy_file;
 pub mod excluded;
 pub mod links;
 pub mod measure;
 pub mod monitor;
+pub mod move_file;
 pub mod paths;
 pub mod probe;
+pub mod resolve;
+pub mod same;
 pub mod skipped;
 pub mod sqlite;

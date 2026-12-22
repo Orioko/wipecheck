@@ -11,9 +11,13 @@ fn is_cargo_output(name: &str, path: &Path) -> bool {
     name == "target" && path.join("CACHEDIR.TAG").is_file()
 }
 
+pub fn is_git_history(folder: &Path) -> bool {
+    folder.join("HEAD").is_file() && folder.join("refs").is_dir()
+}
+
 /// Branches are folders there, so `venv/upgrade` makes a folder `venv` that nobody can restore.
 fn is_in_git_history(path: &Path) -> bool {
-    path.ancestors().skip(1).any(|folder| folder.join("HEAD").is_file() && folder.join("refs").is_dir())
+    path.ancestors().skip(1).any(is_git_history)
 }
 
 impl ExcludedFolders {

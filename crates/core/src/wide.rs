@@ -1,26 +1,29 @@
 use std::ffi::{OsStr, OsString};
-use std::os::windows::ffi::OsStrExt;
-use std::path::{Component, Path, Prefix};
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 pub fn to_wide(text: &OsStr) -> Vec<u16> {
     text.encode_wide().chain([0]).collect()
 }
 
 /// Without the `\\?\` prefix Windows rejects long paths and drops trailing dots and spaces from names.
-pub fn to_wide_path(path: &Path) -> Vec<u16> {
-    let Some(Component::Prefix(prefix)) = path.components().next() else { return to_wide(path.as_os_str()) };
-    match prefix.kind() {
-        Prefix::Disk(_) => {
-            let mut verbatim = OsString::from(r"\\?\");
-            verbatim.push(path);
-            to_wide(&verbatim)
-        }
+pub fn to_verbatim(path: &Path) -> PathBuf {
+    let Some(Component::Prefix(prefix)) = path.components().next() else { return path.to_owned() };
+    let (start, rest) = match prefix.kind() {
+        Prefix::Disk(_) => (r"\\?\", path.as_os_str().to_owned()),
         Prefix::UNC(..) => {
             let share: Vec<u16> = path.as_os_str().encode_wide().skip(2).collect();
-            OsStr::new(r"\\?\UNC\").encode_wide().chain(share).chain([0]).collect()
+            (r"\\?\UNC\", OsString::from_wide(&share))
         }
-        _ => to_wide(path.as_os_str()),
-    }
+        _ => return path.to_owned(),
+    };
+    let mut verbatim = OsString::from(start);
+    verbatim.push(rest);
+    verbatim.into()
+}
+
+pub fn to_wide_path(path: &Path) -> Vec<u16> {
+    to_wide(to_verbatim(path).as_os_str())
 }
 
 #[cfg(test)]
