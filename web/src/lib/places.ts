@@ -4,14 +4,7 @@ export type Scenario = 'reinstall' | 'newPc';
 export type Place = Fate | 'stays';
 export type ItemsByPlace = Record<Place, ReportItem[]>;
 
-export const PLACES: Place[] = ['lost', 'cloud', 'redownload', 'stays'];
-
-export const PLACE_LABELS: Record<Place, string> = {
-  lost: 'You would lose',
-  cloud: 'In the cloud, worth checking',
-  redownload: 'Can be downloaded again',
-  stays: 'Stays on your other drives',
-};
+const PLACES: Place[] = ['lost', 'cloud', 'redownload', 'stays'];
 
 const driveOf = (path: string) => path.slice(0, 2).toUpperCase();
 
