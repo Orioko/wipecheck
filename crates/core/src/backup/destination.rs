@@ -1,3 +1,4 @@
+use std::fs;
 use std::path::{self, Path, PathBuf};
 
 use crate::files::paths::is_same_or_inside;
@@ -10,6 +11,17 @@ fn sources_of(finding: &Finding) -> &[PathBuf] {
         Some(CopyPlan::Paths { paths, .. }) => paths,
         _ => &[],
     }
+}
+
+/// The drive with Windows is either wiped or left behind. Links are followed, because a folder of another drive can lead
+/// back to it.
+pub fn check_drive(destination: &Path, system_drive: &str) -> Result<(), Message> {
+    let existing = destination.ancestors().find_map(|folder| fs::canonicalize(folder).ok());
+    let place = existing.as_deref().unwrap_or(destination).to_string_lossy().to_uppercase();
+    if place.trim_start_matches(r"\\?\").starts_with(&system_drive.to_uppercase()) {
+        return Err(Message::OnWindowsDrive { drive: system_drive.to_owned() });
+    }
+    Ok(())
 }
 
 pub fn check_destination(destination: &str, findings: &[&Finding]) -> Result<PathBuf, Message> {

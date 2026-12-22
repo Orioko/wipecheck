@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tempfile::TempDir;
-use wipecheck_core::backup::create_backup;
+use wipecheck_core::backup::{check_drive, create_backup};
 use wipecheck_core::model::{BackupSummary, Fate};
 use wipecheck_core::sandbox::create_sandbox;
 use wipecheck_core::{Finding, Message, SkippedFolders, scan};
@@ -76,6 +76,17 @@ fn bad_destinations_are_rejected_before_anything_is_written() {
     let sneaky = SAVED.root.path().join(r"other\..\home\Desktop\copy");
     assert!(try_saving(&sneaky.to_string_lossy()).contains("inside"));
     assert!(!inside.exists());
+}
+
+#[test]
+fn the_drive_with_windows_is_refused_in_any_spelling() {
+    let home = SAVED.root.path().canonicalize().unwrap().to_string_lossy().into_owned();
+    let plain = home.trim_start_matches(r"\\?\");
+    let drive = &plain[..2];
+    for place in [plain, &plain.to_lowercase(), &home, &format!(r"{plain}\not\there\yet")] {
+        assert!(check_drive(Path::new(place), drive).is_err(), "{place}");
+    }
+    assert_eq!(check_drive(Path::new(plain), "0:"), Ok(()));
 }
 
 #[test]
