@@ -30,19 +30,20 @@ fn list_save_folders(system: &SystemInfo) -> Vec<NamedPath> {
     folders
 }
 
-fn to_finding(folder: &NamedPath, context: &ScanContext) -> Option<Finding> {
-    let size = measure_folder(&folder.path, &[]).ok().filter(|size| size.files > 0)?;
-    let cloud = context.cloud_of(&folder.path);
+pub fn save_finding(title: &str, folder: &Path, bytes: u64, context: &ScanContext) -> Finding {
+    let cloud = context.cloud_of(folder);
     let reason = match cloud {
         Some(cloud) => format!("Game saves or settings, in {cloud}"),
         None => "Game saves or settings on this disk".to_owned(),
     };
-    Some(
-        Finding::new(Category::Games, &folder.name, &folder.path, context.fate_of(&folder.path), reason)
-            .manual_step(cloud.is_none().then_some(CLOUD_HINT))
-            .size(Some(size.bytes))
-            .copy_folder(&folder.path, Vec::new()),
-    )
+    Finding::new(Category::Games, title, folder, context.fate_of(folder), reason)
+        .manual_step(cloud.is_none().then_some(CLOUD_HINT))
+        .size(Some(bytes))
+}
+
+fn to_finding(folder: &NamedPath, context: &ScanContext) -> Option<Finding> {
+    let size = measure_folder(&folder.path, &[]).ok().filter(|size| size.files > 0)?;
+    Some(save_finding(&folder.name, &folder.path, size.bytes, context).copy_folder(&folder.path, Vec::new()))
 }
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {

@@ -34,6 +34,30 @@ const SYSTEM: [&str; 16] = [
 const GAME_LIBRARIES: [&str; 7] =
     ["battle.net", "epic games", "gog games", "riot games", "steamlibrary", "windowsapps", "xboxgames"];
 
+/// Folders in the home folder that tools download again. Their few settings files are listed on their own.
+const TOOL_CACHES: [&str; 20] = [
+    ".android",
+    ".bun",
+    ".cache",
+    ".cargo",
+    ".conda",
+    ".deno",
+    ".dotnet",
+    ".expo",
+    ".git",
+    ".m2",
+    ".npm",
+    ".nuget",
+    ".nvm",
+    ".pyenv",
+    ".rustup",
+    ".storybook",
+    ".templateengine",
+    ".thumbnails",
+    ".vscode",
+    ".yarn",
+];
+
 fn is_listed(name: &str, list: &[&str]) -> bool {
     list.contains(&name.to_lowercase().as_str())
 }
@@ -44,6 +68,10 @@ pub fn is_regenerable(name: &str) -> bool {
 
 pub fn is_system_folder(name: &str) -> bool {
     name.starts_with('$') || is_listed(name, &SYSTEM)
+}
+
+pub fn is_tool_cache(name: &str) -> bool {
+    is_listed(name, &TOOL_CACHES)
 }
 
 pub fn is_game_library(name: &str) -> bool {

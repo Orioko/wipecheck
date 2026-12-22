@@ -44,6 +44,15 @@ impl Finding {
         Self { item, copy: None }
     }
 
+    /// Files and folders that this finding lists in full, so wider checks can leave them out.
+    pub fn listed_paths(&self) -> Vec<PathBuf> {
+        match &self.copy {
+            Some(CopyPlan::Paths { paths, .. }) => paths.clone(),
+            Some(CopyPlan::Text { .. }) => Vec::new(),
+            None => vec![PathBuf::from(&self.item.path)],
+        }
+    }
+
     pub fn private_title(mut self) -> Self {
         self.item.title_is_private = true;
         self

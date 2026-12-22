@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
@@ -9,11 +9,10 @@ use crate::context::{Detector, ScanContext};
 use crate::detectors::{FOLDER_DETECTORS, SPECIFIC_DETECTORS};
 use crate::files::paths::is_same_or_inside;
 use crate::finding::Finding;
-use crate::model::{Category, Progress, ScanReport};
+use crate::model::{Progress, ScanReport};
 use crate::system::SystemInfo;
 use crate::tree::find_in_tree;
 
-const CLAIMING_CATEGORIES: [Category; 3] = [Category::Code, Category::Notes, Category::Games];
 const DESTINATION_FOLDER: &str = "wipecheck-backup";
 
 pub struct ScanResult {
@@ -72,8 +71,7 @@ pub fn scan(system: &SystemInfo, notify: &(dyn Fn(Progress) + Sync)) -> ScanResu
 
     let mut context = ScanContext { system, tree: &tree, claimed_paths: Vec::new(), problems: &problems };
     let mut findings = run_detectors(&SPECIFIC_DETECTORS, &context, &counter);
-    let claiming = findings.iter().filter(|finding| CLAIMING_CATEGORIES.contains(&finding.item.category));
-    context.claimed_paths = claiming.map(|finding| Path::new(&finding.item.path).to_owned()).collect();
+    context.claimed_paths = findings.iter().flat_map(Finding::listed_paths).collect();
     findings.extend(run_detectors(&FOLDER_DETECTORS, &context, &counter));
 
     let report = ScanReport {

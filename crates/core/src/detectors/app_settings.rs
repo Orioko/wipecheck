@@ -32,12 +32,14 @@ const fn private(title: &'static str, base: Base, path: &'static str, reason: &'
     KnownSetting { title, base, path, reason, sensitive: true }
 }
 
-const SETTINGS: [KnownSetting; 19] = [
+const SETTINGS: [KnownSetting; 21] = [
     plain("Git config", Base::Home, ".gitconfig", "Name, aliases and signing setup"),
     private("npm config", Base::Home, ".npmrc", "May hold registry tokens"),
     private("AWS credentials", Base::Home, ".aws", "Profiles and access keys"),
     private("Kubernetes config", Base::Home, r".kube\config", "Cluster access"),
-    private("GPG keys", Base::Roaming, "gnupg", "Signing and encryption keys"),
+    private("Cargo credentials", Base::Home, r".cargo\credentials.toml", "Tokens for package registries"),
+    private("Maven settings", Base::Home, r".m2\settings.xml", "May hold repository passwords"),
+    private("Docker config", Base::Home, r".docker\config.json", "May hold registry logins"),
     private("Claude Code history", Base::Home, ".claude", "Chats, memory, skills and settings"),
     private("Codex history", Base::Home, ".codex", "Chats and settings"),
     plain("Code settings", Base::Roaming, r"Code\User\settings.json", "Editor preferences"),

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use rayon::prelude::*;
 
 use crate::files::paths::is_same_path;
-use crate::files::skipped::{is_game_library, is_regenerable, is_system_folder};
+use crate::files::skipped::{is_game_library, is_regenerable, is_system_folder, is_tool_cache};
 use crate::system::SystemInfo;
 
 const ENV_TEMPLATES: [&str; 6] = [".example", ".sample", ".template", ".dist", ".default", ".defaults"];
@@ -61,7 +61,7 @@ fn should_skip(name: &str, parent: &Path, system: &SystemInfo) -> bool {
     if is_drive_root(parent) {
         return is_system_folder(name);
     }
-    is_same_path(parent, &system.home) && (name.starts_with('.') || name == "AppData")
+    is_same_path(parent, &system.home) && (is_tool_cache(name) || name == "AppData")
 }
 
 fn points_to_repo(git_file: &Path) -> bool {
