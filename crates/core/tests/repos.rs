@@ -30,6 +30,7 @@ static SCANNED: LazyLock<Scanned> = LazyLock::new(|| {
     add_local_remote(&projects, &root).unwrap();
     add_worktrees(&projects, &root).unwrap();
     add_ignored_data(&projects).unwrap();
+    add_separate_history(&projects, &root).unwrap();
     Scanned { _guard: guard, findings: scan(&system, &SkippedFolders::default(), &|_| {}).findings, root }
 });
 
@@ -80,6 +81,16 @@ fn add_ignored_data(projects: &Path) -> io::Result<()> {
     Ok(())
 }
 
+fn add_separate_history(projects: &Path, root: &Path) -> io::Result<()> {
+    let histories = root.join("histories");
+    fs::create_dir_all(&histories)?;
+    let history = histories.join("letters.git");
+    let repo = projects.join("letters");
+    fs::create_dir_all(&repo)?;
+    git(&repo, &["init", "--quiet", "--initial-branch=main", "--separate-git-dir", &history.to_string_lossy()])?;
+    commit(&repo, "letter.txt")
+}
+
 fn find(title: &str) -> &'static Finding {
     let finding = SCANNED.findings.iter().find(|finding| finding.item.title.to_string() == title);
     finding.unwrap_or_else(|| panic!("{title} is missing"))
@@ -117,6 +128,16 @@ fn a_commit_in_a_detached_worktree_belongs_to_the_main_repository() {
     let commit = fs::read_to_string(SCANNED.root.join(r"home\projects\branchy\.git\worktrees\branchy-detached\HEAD"));
     let check = Command::new("git").arg("-C").arg(saved).args(["cat-file", "-e", commit.unwrap().trim()]).status();
     assert!(check.unwrap().success());
+}
+
+#[test]
+fn a_history_in_another_folder_is_judged_and_saved_on_its_own() {
+    assert_eq!(find("letters").item.fate, Fate::Lost);
+    let folder = SCANNED.root.join(r"histories\letters.git");
+    let history = SCANNED.findings.iter().find(|finding| Path::new(&finding.item.path) == folder).unwrap();
+    assert_eq!(history.item.fate, Fate::Lost);
+    assert!(history.item.title.to_string().starts_with("Git history of"));
+    assert!(log(&save(history, &SCANNED.root)).contains("letter.txt"));
 }
 
 #[test]

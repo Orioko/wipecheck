@@ -44,6 +44,15 @@ fn ignored_finding(path: &Path, ignored: &[PathBuf], nested: &[PathBuf], context
     )
 }
 
+/// The history can be in a folder of its own, even on another drive, so it is judged and copied on its own.
+fn history_finding(path: &Path, history: &Path, state: &Message, context: &ScanContext) -> Finding {
+    let title = Message::HistoryOf { path: path.to_string_lossy().into_owned() };
+    Finding::new(Category::Code, title, history, context.fate_of(history), state.clone())
+        .private_title()
+        .size(measure_folder(history, &[]).ok().map(|size| size.bytes))
+        .copy_folder(history, Vec::new())
+}
+
 fn to_findings(path: &Path, role: &RepoRole, submodules: &[&Path], context: &ScanContext) -> Vec<Finding> {
     let is_submodule = |other: &Path| submodules.iter().any(|submodule| is_same_path(submodule, other));
     let all_repos = context.tree.repos.iter().map(|repo| &repo.path);
@@ -52,7 +61,11 @@ fn to_findings(path: &Path, role: &RepoRole, submodules: &[&Path], context: &Sca
 
     let summary = summarize(path, role, submodules);
     if summary.needs_care {
-        return vec![repo_finding(path, summary, nested, context)];
+        let history = match role {
+            RepoRole::Detached { history } => Some(history_finding(path, history, &summary.reason, context)),
+            _ => None,
+        };
+        return [repo_finding(path, summary, nested, context)].into_iter().chain(history).collect();
     }
     let ignored = ignored_finding(path, &summary.ignored_data, &nested, context);
     let repo = (*role != RepoRole::Worktree).then(|| repo_finding(path, summary, nested, context));
