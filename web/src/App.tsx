@@ -1,6 +1,7 @@
-import { ViewTransition } from 'react';
+import { startTransition, useState, ViewTransition } from 'react';
 import { CrashGuard } from './components/CrashGuard.tsx';
 import { Report } from './components/report/Report.tsx';
+import { RestoreScreen } from './components/restore/RestoreScreen.tsx';
 import { ScanScreen } from './components/scan/ScanScreen.tsx';
 import { StartScreen } from './components/start/StartScreen.tsx';
 import { useBackup } from './hooks/useBackup.ts';
@@ -17,6 +18,7 @@ const countLosses = ({ items, systemDrive }: ScanReport, scenario: Scenario) =>
 
 function Screen() {
   const session = useSession();
+  const [isRestoring, setIsRestoring] = useState(false);
   const backup = useBackup();
   const { stage, progress, start, stop } = useScan(() => {
     session.prepareForReport();
@@ -28,9 +30,18 @@ function Screen() {
     void start();
   }
 
+  if (isRestoring) {
+    return <RestoreScreen session={session} onLeave={() => startTransition(() => setIsRestoring(false))} />;
+  }
   return (
     <ViewTransition key={stage.name} enter="screen-in" exit="screen-out" default="none">
-      {stage.name === 'start' && <StartScreen error={stage.error} onStart={handleStart} />}
+      {stage.name === 'start' && (
+        <StartScreen
+          error={stage.error}
+          onStart={handleStart}
+          onRestore={() => startTransition(() => setIsRestoring(true))}
+        />
+      )}
       {stage.name === 'scanning' && (
         <ScanScreen
           progress={progress}

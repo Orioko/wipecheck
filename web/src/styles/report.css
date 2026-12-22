@@ -36,6 +36,10 @@
   font-weight: 600;
 }
 
+.header--short {
+  grid-template-columns: 1fr auto;
+}
+
 .header__actions {
   display: flex;
   gap: 0.25rem;
@@ -71,9 +75,19 @@
   color: var(--caution);
 }
 
+.summary__text > .button {
+  justify-self: start;
+  margin: 0.25rem 0;
+}
+
 .summary__text strong {
   color: var(--risk);
   font-weight: inherit;
+}
+
+.summary__text > .summary__source {
+  margin-bottom: -0.45rem;
+  font-size: 0.93rem;
 }
 
 .summary__steps {
@@ -229,5 +243,9 @@
 
   .summary__text {
     width: 100%;
+  }
+
+  .summary__text > .button {
+    justify-self: center;
   }
 }

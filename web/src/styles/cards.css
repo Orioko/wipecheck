@@ -153,6 +153,25 @@
   rotate: 180deg;
 }
 
+.note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.9rem 1.1rem;
+}
+
+.note__text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.note .path {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .collapse {
   display: grid;
   grid-template-rows: 0fr;
@@ -180,5 +199,14 @@
 
   .expander__header > .checkbox {
     margin-left: 0.9rem;
+  }
+
+  .note {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 0.85rem 0.9rem;
+  }
+
+  .note > .button {
+    grid-column: 1 / -1;
   }
 }

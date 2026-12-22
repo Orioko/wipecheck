@@ -1,0 +1,65 @@
+import type { DifferentFiles, FailedCopy, RestoreItem, RestoreReport, RestoreSummary } from '../types.ts';
+
+/** What came out of an attempt to put an item back. */
+export interface RestoreResult {
+  isReturned: boolean;
+  /** The PC has other files with the same names, and they were left alone. */
+  different: DifferentFiles | null;
+  /** The user has decided for the files on the PC. */
+  isKept: boolean;
+  failure: FailedCopy | null;
+}
+
+export type RestoreResults = ReadonlyMap<string, RestoreResult>;
+
+/**
+ * - `ready`: can be put back now.
+ * - `attention`: the user has to do or decide something.
+ * - `partly`: everything that the copy has is back, but the copy lacks something.
+ */
+export type RestoreState = 'ready' | 'attention' | 'partly' | 'returned' | 'kept';
+
+export function stateOf(item: RestoreItem, results: RestoreResults): RestoreState {
+  const result = results.get(item.id);
+  if (result?.isReturned) return item.isComplete ? 'returned' : 'partly';
+  if (result?.failure || (result?.different && !result.isKept)) return 'attention';
+  if (result?.isKept) return 'kept';
+  return item.obstacle ? 'attention' : 'ready';
+}
+
+export const isSettled = (state: RestoreState) => state !== 'ready' && state !== 'attention';
+
+/** Another attempt helps after a failure, but not against files that differ. */
+export const canPutBack = (item: RestoreItem, results: RestoreResults) =>
+  !item.obstacle && (stateOf(item, results) === 'ready' || Boolean(results.get(item.id)?.failure));
+
+/** Items that a stopped attempt has not reached keep what is known about them. */
+export function addResults(results: RestoreResults, { returned, different, failed }: RestoreSummary): RestoreResults {
+  const next = new Map(results);
+  const done = new Set(returned);
+  for (const id of new Set([...returned, ...different.map((item) => item.id), ...failed.map((item) => item.id)])) {
+    next.set(id, {
+      isReturned: done.has(id),
+      different: different.find((item) => item.id === id) ?? null,
+      isKept: false,
+      failure: failed.find((item) => item.id === id) ?? null,
+    });
+  }
+  return next;
+}
+
+export function keepFiles(results: RestoreResults, id: string): RestoreResults {
+  const result = results.get(id);
+  return result ? new Map(results).set(id, { ...result, isKept: true }) : results;
+}
+
+/** What came out for an item says nothing any more once its files go to another folder. */
+export function forgetMoved(results: RestoreResults, before: RestoreItem[], after: RestoreItem[]): RestoreResults {
+  const places = new Map(before.map((item) => [item.id, item.path]));
+  const stayed = after.filter((item) => places.get(item.id) === item.path).map((item) => item.id);
+  return new Map([...results].filter(([id]) => stayed.includes(id)));
+}
+
+/** Items that are not completely in the copy, or not at all. */
+export const countLacking = ({ items, absent }: RestoreReport) =>
+  absent.length + items.filter((item) => !item.isComplete).length;

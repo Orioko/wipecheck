@@ -61,7 +61,7 @@ export function Summary({ lost, scenario, progress, pending, copy, uncheckedCoun
         <h1 ref={heading} tabIndex={-1} aria-live="polite">
           {renderTitle()}
         </h1>
-        {isFinished && progress.copy === 'done' && <p>{t('verdict.doneNote')}</p>}
+        {isFinished && progress.copy === 'done' && <p>{t('verdict.doneNote', { button: t('plan.restore') })}</p>}
         {(isFinished || lost.length === 0) && uncheckedCount > 0 && (
           <p className="summary__caution">{t('verdict.unchecked', { count: uncheckedCount })}</p>
         )}
