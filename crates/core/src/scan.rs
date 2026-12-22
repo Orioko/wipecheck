@@ -13,12 +13,13 @@ use crate::finding::Finding;
 use crate::message::Message;
 use crate::model::{Progress, ScanReport};
 use crate::skip::SkippedFolders;
-use crate::system::SystemInfo;
+use crate::system::{Pc, SystemInfo};
 use crate::tree::find_in_tree;
 
 pub struct ScanResult {
     pub report: ScanReport,
     pub findings: Vec<Finding>,
+    pub pc: Pc,
 }
 
 struct ProgressCounter<'a> {
@@ -90,5 +91,5 @@ pub fn scan(
         problems: problems.into_inner().unwrap_or_else(PoisonError::into_inner),
         skipped: skipped.names(),
     };
-    Some(ScanResult { report, findings })
+    Some(ScanResult { report, findings, pc: system.pc() })
 }

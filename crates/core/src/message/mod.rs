@@ -3,13 +3,13 @@ mod windows_error;
 
 use std::borrow::Cow;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use strum::VariantNames;
 
 pub type Text = Cow<'static, str>;
 
 /// Everything that a person reads, without a language. The wording is in `locales`, under the same names.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, VariantNames)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, VariantNames)]
 #[serde(tag = "key", content = "args", rename_all = "camelCase")]
 #[strum(serialize_all = "camelCase")]
 pub enum Message {
@@ -283,6 +283,19 @@ pub enum Message {
         drive: String,
     },
     LeadsToThisPc,
+
+    // Putting a copy back.
+    NoCopyHere,
+    DriveNotOpen,
+    ProfileMissing {
+        app: Text,
+    },
+    PlaceUnknown,
+    /// The folder that was chosen for the files is a part of the copy.
+    InsideCopy,
+    OnCopyDrive {
+        drive: String,
+    },
 
     // Why Windows refused.
     UsedByAnotherProgram,

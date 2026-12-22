@@ -1,5 +1,6 @@
 //! A made-up Windows profile for tests, demos and screenshots.
 
+mod fresh_pc;
 pub mod repos;
 
 use std::fs;
@@ -9,6 +10,7 @@ use std::path::{Path, PathBuf};
 use serde_json::json;
 
 use crate::system::{InstalledApp, NamedPath, SystemInfo};
+pub use fresh_pc::create_fresh_pc;
 use repos::create_repos;
 
 const DUMMY_KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY-----\nnot-a-real-key\n-----END OPENSSH PRIVATE KEY-----\n";
@@ -53,6 +55,7 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
     put(edge.join("Bookmarks"), &bookmarks)?;
 
     Ok(SystemInfo {
+        installed_at: Some(1),
         folders: vec![
             NamedPath::new("Desktop", home.join("Desktop")),
             NamedPath::new("Documents", home.join("Documents")),

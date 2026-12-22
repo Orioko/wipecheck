@@ -1,5 +1,6 @@
 mod bitlocker;
 pub mod drives;
+mod pc;
 mod read;
 mod registry;
 pub mod this_pc;
@@ -8,11 +9,15 @@ mod usb;
 use std::path::{Path, PathBuf};
 
 pub use drives::Drive;
+pub use pc::Pc;
 pub use read::read_system_info;
+pub use registry::windows_installed_at;
+
+use serde::{Deserialize, Serialize};
 
 use crate::files::paths::path_key;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NamedPath {
     pub name: String,
     pub path: PathBuf,
@@ -33,6 +38,8 @@ pub struct InstalledApp {
 
 #[derive(Clone, Debug)]
 pub struct SystemInfo {
+    /// Tells one Windows of a PC from the next one. Seconds since 1970, if Windows says it.
+    pub installed_at: Option<u32>,
     pub home: PathBuf,
     pub roaming: PathBuf,
     pub local: PathBuf,

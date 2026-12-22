@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use super::bitlocker::encrypted_drives;
 use super::drives::{list_fixed_roots, read_fixed_drive, system_drive};
-use super::registry::{installed_apps, one_drive_roots, wsl_distros};
+use super::registry::{installed_apps, one_drive_roots, windows_installed_at, wsl_distros};
 use super::{NamedPath, SystemInfo};
 use crate::files::probe::read_json;
 use crate::message::Message;
@@ -42,6 +42,7 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
     cloud_roots.extend(google_drives.into_iter().map(|drive| NamedPath::new(GOOGLE_DRIVE_LABEL, drive.root)));
 
     Ok(SystemInfo {
+        installed_at: windows_installed_at(),
         folders: personal_folders(&home),
         home,
         roaming,

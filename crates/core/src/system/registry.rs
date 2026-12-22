@@ -38,6 +38,12 @@ pub fn installed_apps() -> Vec<InstalledApp> {
     UNINSTALL_KEYS.iter().flat_map(|(root, path)| subkeys(*root, path)).filter_map(|key| read_app(&key)).collect()
 }
 
+pub fn windows_installed_at() -> Option<u32> {
+    let version =
+        RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion").ok()?;
+    version.get_value("InstallDate").ok()
+}
+
 pub fn wsl_distros() -> Vec<NamedPath> {
     subkeys(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Lxss")
         .iter()

@@ -1,7 +1,7 @@
-use std::fs;
 use std::path::{self, Path, PathBuf};
 
 use crate::files::paths::is_same_or_inside;
+use crate::files::resolve::resolve;
 use crate::finding::{CopyPlan, Finding};
 use crate::message::Message;
 use crate::system::drives::free_bytes;
@@ -12,12 +12,6 @@ fn sources_of(finding: &Finding) -> &[PathBuf] {
         Some(CopyPlan::Paths { paths, .. }) => paths,
         _ => &[],
     }
-}
-
-/// Follows links and other ways to write a path. The part that does not exist yet stays as it is.
-fn resolve(path: &Path) -> PathBuf {
-    let find = |folder: &Path| Some(fs::canonicalize(folder).ok()?.join(path.strip_prefix(folder).ok()?));
-    path.ancestors().find_map(find).unwrap_or_else(|| path.to_owned())
 }
 
 /// The computer of a network path such as `\\nas\files`.

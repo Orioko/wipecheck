@@ -8,6 +8,7 @@ use std::sync::atomic::AtomicBool;
 use tempfile::TempDir;
 use wipecheck_core::backup::{check_drive, create_backup};
 use wipecheck_core::model::{BackupSummary, Category, Fate};
+use wipecheck_core::system::Pc;
 use wipecheck_core::{Finding, Message};
 
 static NOT_CANCELLED: AtomicBool = AtomicBool::new(false);
@@ -20,7 +21,7 @@ fn folder_with_file(folder: &Path) -> Finding {
 }
 
 fn copy(finding: &Finding, destination: &Path) -> Result<BackupSummary, Message> {
-    create_backup(&[finding], &destination.to_string_lossy(), &NOT_CANCELLED, &|_| {})
+    create_backup(&[finding], &Pc::default(), &destination.to_string_lossy(), &NOT_CANCELLED, &|_| {})
 }
 
 #[test]

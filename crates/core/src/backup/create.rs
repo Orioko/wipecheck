@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::destination::check_destination;
+use super::folder::COPY;
 use super::folder::create_folder;
 use super::manifest::Manifest;
 use crate::files::copy::{CopyOutcome, copy_paths};
@@ -11,6 +12,7 @@ use crate::files::monitor::CopyMonitor;
 use crate::finding::{CopyPlan, Finding};
 use crate::message::Message;
 use crate::model::{BackupProgress, BackupSummary, FailedCopy, FailedFile};
+use crate::system::Pc;
 
 const SHOWN_FILES: usize = 5;
 
@@ -29,7 +31,7 @@ fn run_plan(plan: &CopyPlan, target: &Path, monitor: &CopyMonitor) -> CopyOutcom
     }
 }
 
-fn describe_failure(title: &Message, not_copied: &[FailedFile]) -> Option<FailedCopy> {
+pub fn describe_failure(title: &Message, not_copied: &[FailedFile]) -> Option<FailedCopy> {
     let first = not_copied.first()?;
     Some(FailedCopy {
         title: title.clone(),
@@ -41,15 +43,17 @@ fn describe_failure(title: &Message, not_copied: &[FailedFile]) -> Option<Failed
 
 pub fn create_backup(
     findings: &[&Finding],
+    pc: &Pc,
     destination: &str,
     is_cancelled: &AtomicBool,
     notify: &(dyn Fn(BackupProgress) + Sync),
 ) -> Result<BackupSummary, Message> {
     let destination = check_destination(destination, findings)?;
-    let folder = create_folder(&destination)?;
+    let folder = create_folder(&destination, COPY)?;
 
-    let planned: Vec<_> = findings.iter().filter_map(|found| Some((&found.item, found.copy.as_ref()?))).collect();
-    let mut manifest = Manifest::start(&folder, planned.iter().map(|(item, _)| *item))?;
+    let with_plan: Vec<_> = findings.iter().copied().filter(|finding| finding.copy.is_some()).collect();
+    let mut manifest = Manifest::start(&folder, pc, with_plan.iter().copied())?;
+    let planned: Vec<_> = with_plan.iter().filter_map(|found| Some((&found.item, found.copy.as_ref()?))).collect();
     let total_bytes = planned.iter().filter_map(|(item, _)| item.size_bytes).sum();
     let mut copied_bytes = 0;
     let mut failed = Vec::new();
@@ -67,11 +71,12 @@ pub fn create_backup(
         if monitor.is_cancelled() {
             break;
         }
-        copied_bytes = monitor.copied();
+        let bytes = monitor.copied() - copied_bytes;
+        copied_bytes += bytes;
         let failure = describe_failure(&item.title, &outcome.failed);
         links.extend(outcome.links.iter().cloned());
         places.insert(item.id.clone(), manifest.place(done).to_owned());
-        manifest.finish(done, outcome)?;
+        manifest.finish(done, outcome, bytes)?;
         match failure {
             Some(failure) => failed.push(failure),
             None => saved.push(item.id.clone()),
