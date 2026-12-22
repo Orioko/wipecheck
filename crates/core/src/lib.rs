@@ -1,3 +1,4 @@
+pub mod actions;
 pub mod backup;
 mod browsers;
 mod context;
