@@ -1,3 +1,13 @@
+import type { MessageKey } from './i18n/locales.ts';
+
+export type MessageValue = string | number | Message | Message[];
+
+/** What to say without the language, see `Message` in the core. */
+export interface Message {
+  key: MessageKey;
+  args?: Record<string, MessageValue>;
+}
+
 export type Fate = 'lost' | 'redownload' | 'cloud';
 
 export type Category =
@@ -15,13 +25,13 @@ export type Category =
 export interface ReportItem {
   id: string;
   category: Category;
-  title: string;
+  title: Message;
   titleIsPrivate: boolean;
   path: string;
   fate: Fate;
-  reason: string;
-  detail: string | null;
-  manualStep: string | null;
+  reason: Message;
+  detail: Message | null;
+  manualStep: Message | null;
   sizeBytes: number | null;
   sensitive: boolean;
   canCopy: boolean;
@@ -29,20 +39,20 @@ export interface ReportItem {
 
 export interface ScanProblem {
   path: string;
-  message: string;
+  message: Message;
 }
 
 export interface ScanReport {
   createdAt: string;
   durationMs: number;
   systemDrive: string;
-  suggestedDestination: string;
   items: ReportItem[];
   problems: ScanProblem[];
+  skipped: string[];
 }
 
 export interface ScanProgress {
-  label: string;
+  label: Message;
   done: number;
   total: number;
 }
@@ -53,15 +63,34 @@ export interface BackupProgress extends ScanProgress {
 }
 
 export interface FailedCopy {
-  title: string;
-  message: string;
+  title: Message;
+  message: Message;
   files: string[];
   fileCount: number;
 }
 
+/** A link to a folder whose content is not in the copy. */
+export interface SkippedLink {
+  path: string;
+  target: string;
+}
+
 export interface BackupSummary {
   folder: string;
-  copied: number;
+  saved: string[];
   failed: FailedCopy[];
+  links: SkippedLink[];
   cancelled: boolean;
+}
+
+export type DriveKind = 'fixed' | 'removable' | 'network';
+
+export interface DriveChoice {
+  root: string;
+  label: string;
+  kind: DriveKind;
+  isSystem: boolean;
+  isPortable: boolean;
+  freeBytes: number;
+  totalBytes: number;
 }
