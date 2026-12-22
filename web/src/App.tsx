@@ -1,7 +1,9 @@
 import { ViewTransition } from 'react';
+import { CrashGuard } from './components/CrashGuard.tsx';
 import { Report } from './components/report/Report.tsx';
 import { ScanScreen } from './components/scan/ScanScreen.tsx';
 import { StartScreen } from './components/start/StartScreen.tsx';
+import { useBackup } from './hooks/useBackup.ts';
 import { useScan } from './hooks/useScan.ts';
 import { useSession } from './hooks/useSession.ts';
 import { resolveLanguage } from './i18n/language.ts';
@@ -14,16 +16,15 @@ const countLosses = ({ items, systemDrive }: ScanReport, scenario: Scenario) =>
   sortIntoPlaces(items, scenario, systemDrive).lost.length;
 
 function Screen() {
-  const { stage, progress, start } = useScan();
   const session = useSession();
+  const backup = useBackup();
+  const { stage, progress, start, stop } = useScan(() => {
+    session.prepareForReport();
+    backup.forget();
+  });
 
   function handleStart(scenario: Scenario): void {
     session.setScenario(scenario);
-    void start();
-  }
-
-  function handleRescan(): void {
-    session.prepareForScan();
     void start();
   }
 
@@ -31,9 +32,16 @@ function Screen() {
     <ViewTransition key={stage.name} enter="screen-in" exit="screen-out" default="none">
       {stage.name === 'start' && <StartScreen error={stage.error} onStart={handleStart} />}
       {stage.name === 'scanning' && (
-        <ScanScreen progress={progress} lossCount={stage.report && countLosses(stage.report, session.scenario)} />
+        <ScanScreen
+          progress={progress}
+          lossCount={stage.report && countLosses(stage.report, session.scenario)}
+          canStop={stage.canStop}
+          onStop={stop}
+        />
       )}
-      {stage.name === 'report' && <Report report={stage.report} session={session} onRescan={handleRescan} />}
+      {stage.name === 'report' && (
+        <Report report={stage.report} session={session} backup={backup} onRescan={() => void start()} />
+      )}
     </ViewTransition>
   );
 }
@@ -42,7 +50,9 @@ export function App() {
   const { settings } = useSettings();
   return (
     <TranslationProvider language={resolveLanguage(settings.language, navigator.languages)}>
-      <Screen />
+      <CrashGuard>
+        <Screen />
+      </CrashGuard>
     </TranslationProvider>
   );
 }

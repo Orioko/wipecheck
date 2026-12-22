@@ -17,7 +17,8 @@ export interface Session {
   setFolder: (folder: string) => void;
   areNamesHidden: boolean;
   setAreNamesHidden: (areHidden: boolean) => void;
-  prepareForScan: () => void;
+  /** Opens the tasks again that a new scan checks by itself. */
+  prepareForReport: () => void;
 }
 
 export function useSession(): Session {
@@ -32,7 +33,7 @@ export function useSession(): Session {
     setTicks((current) => new Map([...current, ...ids.map((id) => [id, isTicked] as const)]));
   }, []);
 
-  function prepareForScan(): void {
+  function prepareForReport(): void {
     doneTasks.toggle([...doneTasks.ids].filter(isRecheckedByScan), false);
   }
 
@@ -46,6 +47,6 @@ export function useSession(): Session {
     setFolder,
     areNamesHidden: hiding ?? settings.hideNames,
     setAreNamesHidden: setHiding,
-    prepareForScan,
+    prepareForReport,
   };
 }

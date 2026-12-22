@@ -2,10 +2,11 @@ mod json;
 
 use std::env;
 use std::process::ExitCode;
+use std::sync::atomic::AtomicBool;
 
-use wipecheck_core::model::{Fate, ScanReport};
+use wipecheck_core::model::{Fate, Progress, ScanReport};
 use wipecheck_core::system::read_system_info;
-use wipecheck_core::{Message, SkippedFolders, scan};
+use wipecheck_core::{Message, ScanResult, SkippedFolders, scan};
 
 fn print_report(report: &ScanReport) {
     for (heading, fate) in
@@ -25,9 +26,12 @@ fn print_report(report: &ScanReport) {
 
 fn run() -> Result<(), Message> {
     let system = read_system_info()?;
-    let report =
-        scan(&system, &SkippedFolders::default(), &|step| eprintln!("[{}/{}] {}", step.done, step.total, step.label))
-            .report;
+    let is_cancelled = AtomicBool::new(false);
+    let show_progress = |step: Progress| eprintln!("[{}/{}] {}", step.done, step.total, step.label);
+    let Some(ScanResult { report, .. }) = scan(&system, &SkippedFolders::default(), &is_cancelled, &show_progress)
+    else {
+        return Ok(());
+    };
     if env::args().any(|argument| argument == "--json") {
         println!("{}", json::to_json(&report).map_err(|error| error.to_string())?);
     } else {

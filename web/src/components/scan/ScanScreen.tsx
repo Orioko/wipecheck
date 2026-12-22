@@ -11,9 +11,11 @@ interface ScanScreenProps {
   progress: ScanState;
   /** Known when the scan is over. */
   lossCount: number | null;
+  canStop: boolean;
+  onStop: () => void;
 }
 
-export function ScanScreen({ progress, lossCount }: ScanScreenProps) {
+export function ScanScreen({ progress, lossCount, canStop, onStop }: ScanScreenProps) {
   const { t, say } = useTranslation();
   const { label, done, total, checked } = progress;
   const isOver = lossCount !== null;
@@ -51,6 +53,15 @@ export function ScanScreen({ progress, lossCount }: ScanScreenProps) {
         <p className="intro__about">{done === 0 ? say(label) : t('scan.checked', { label: say(label) })}</p>
         <CheckChips checked={checked} />
         <p className="intro__promise">{t('scan.note')}</p>
+        <button
+          className="button button--soft intro__stop"
+          type="button"
+          data-over={isOver}
+          disabled={!canStop}
+          onClick={onStop}
+        >
+          {t('scan.cancel')}
+        </button>
       </main>
     </div>
   );

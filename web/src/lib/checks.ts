@@ -3,9 +3,16 @@ import type { Category } from '../types.ts';
 
 /** Which steps of the scan belong to which category. */
 export const CHECKS: Record<Category, MessageKey[]> = {
-  secrets: ['checkSshKeys', 'checkGpgKeys', 'checkEnvFiles', 'checkKeyFiles'],
+  secrets: ['checkSshKeys', 'checkGpgKeys', 'checkEnvFiles', 'checkKeyFiles', 'checkEncryption'],
   code: ['checkRepos', 'checkHomeRepo'],
-  files: ['checkPersonalFolders', 'checkOtherFolders', 'checkLooseFiles', 'checkHiddenFolders'],
+  files: [
+    'checkPersonalFolders',
+    'checkOtherFolders',
+    'checkOtherAccounts',
+    'checkEarlierCopies',
+    'checkLooseFiles',
+    'checkHiddenFolders',
+  ],
   browsers: ['checkBrowsers', 'checkMozilla'],
   games: ['checkGameSaves', 'checkUnitySaves'],
   notes: ['checkObsidian'],

@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
@@ -36,7 +37,7 @@ impl ProgressCounter<'_> {
 
 fn run_detectors(detectors: &[Detector], context: &ScanContext, counter: &ProgressCounter) -> Vec<Finding> {
     let run = |detector: &Detector| {
-        let findings = (detector.detect)(context);
+        let findings = if context.is_cancelled() { Vec::new() } else { (detector.detect)(context) };
         counter.finish(detector.label.clone());
         findings.into_iter().filter_map(|finding| context.skipped.apply(finding))
     };
@@ -52,7 +53,13 @@ fn scan_roots(system: &SystemInfo, skipped: &SkippedFolders) -> Vec<PathBuf> {
     roots
 }
 
-pub fn scan(system: &SystemInfo, skipped: &SkippedFolders, notify: &(dyn Fn(Progress) + Sync)) -> ScanResult {
+/// Returns nothing if it was cancelled, because a part of a report looks as if the rest were safe.
+pub fn scan(
+    system: &SystemInfo,
+    skipped: &SkippedFolders,
+    is_cancelled: &AtomicBool,
+    notify: &(dyn Fn(Progress) + Sync),
+) -> Option<ScanResult> {
     let started = Instant::now();
     let created_at = Utc::now().to_rfc3339();
     let total = 1 + SPECIFIC_DETECTORS.len() + FOLDER_DETECTORS.len();
@@ -60,13 +67,20 @@ pub fn scan(system: &SystemInfo, skipped: &SkippedFolders, notify: &(dyn Fn(Prog
 
     let counter = ProgressCounter { done: Mutex::new(0), total, notify };
     let problems = Mutex::new(Vec::new());
-    let tree = find_in_tree(&scan_roots(system, skipped), system, skipped);
+    let tree = find_in_tree(&scan_roots(system, skipped), system, skipped, is_cancelled);
     counter.finish(Message::CheckFolders);
 
-    let mut context = ScanContext { system, tree: &tree, skipped, claimed_paths: Vec::new(), problems: &problems };
+    let mut context =
+        ScanContext { system, tree: &tree, skipped, claimed_paths: Vec::new(), problems: &problems, is_cancelled };
+    for drive in system.closed_drives.iter().filter(|drive| !skipped.covers(drive)) {
+        context.report_problem(drive, Message::DriveClosed);
+    }
     let mut findings = run_detectors(&SPECIFIC_DETECTORS, &context, &counter);
     context.claimed_paths = findings.iter().flat_map(Finding::listed_paths).collect();
     findings.extend(run_detectors(&FOLDER_DETECTORS, &context, &counter));
+    if is_cancelled.load(Ordering::Relaxed) {
+        return None;
+    }
 
     let report = ScanReport {
         created_at,
@@ -76,5 +90,5 @@ pub fn scan(system: &SystemInfo, skipped: &SkippedFolders, notify: &(dyn Fn(Prog
         problems: problems.into_inner().unwrap_or_else(PoisonError::into_inner),
         skipped: skipped.names(),
     };
-    ScanResult { report, findings }
+    Some(ScanResult { report, findings })
 }

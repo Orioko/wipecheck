@@ -2,15 +2,18 @@
 
 #[path = "common/long_path.rs"]
 mod long_path;
+#[path = "common/scan_all.rs"]
+mod scan_all;
 
 use std::env;
 use std::fs;
 
 use long_path::long_path;
+use scan_all::scan_all;
 use tempfile::TempDir;
 use wipecheck_core::actions::trust_repo;
 use wipecheck_core::sandbox::create_sandbox;
-use wipecheck_core::{Finding, Message, SkippedFolders, scan};
+use wipecheck_core::{Finding, Message};
 
 fn untrusted(findings: &[Finding]) -> Vec<&Finding> {
     findings.iter().filter(|finding| finding.item.manual_step == Some(Message::TrustRepoHint)).collect()
@@ -32,7 +35,7 @@ fn trusted_repositories_are_checked_on_the_next_scan() {
         env::set_var("GIT_CONFIG_SYSTEM", &system_config);
         env::set_var("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1");
     }
-    let check = || scan(&system, &SkippedFolders::default(), &|_| {}).findings;
+    let check = || scan_all(&system).findings;
 
     let findings = check();
     let refused = untrusted(&findings);

@@ -1,15 +1,18 @@
+#[path = "common/scan_all.rs"]
+mod scan_all;
+
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
+use scan_all::scan_all;
 use tempfile::TempDir;
 use wipecheck_core::model::{Category, Fate, ReportItem, ScanReport};
 use wipecheck_core::sandbox::create_sandbox;
-use wipecheck_core::{SkippedFolders, scan};
 
 static REPORT: LazyLock<ScanReport> = LazyLock::new(|| {
     let root = TempDir::new().unwrap();
     let system = create_sandbox(root.path()).unwrap();
-    scan(&system, &SkippedFolders::default(), &|_| {}).report
+    scan_all(&system).report
 });
 
 fn find(category: Category, title: &str) -> &'static ReportItem {
