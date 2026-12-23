@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fs::{self, DirEntry};
 use std::io;
 use std::os::windows::fs::FileTypeExt;
@@ -78,14 +79,10 @@ impl Walk<'_> {
         }
     }
 
-    fn visit(&self, path: &Path) {
-        if path.is_dir() {
-            return self.visit_folder(path, None);
-        }
-        let listing = path.parent().map(|folder| self.version.list(folder, None)).unwrap_or_default();
-        if !self.version.has(path, &listing) {
-            self.note(path);
-        }
+    /// Files of one folder. There can be thousands of them, and the folder is listed only once.
+    fn visit_files(&self, folder: &Path, files: &[&PathBuf]) {
+        let listing = self.version.list(folder, None);
+        files.par_iter().filter(|file| !self.version.has(file, &listing)).for_each(|file| self.note(file));
     }
 }
 
@@ -95,14 +92,20 @@ pub fn find_differences(
     version: &Version,
     is_cancelled: &AtomicBool,
 ) -> Differences {
+    let (folders, files): (Vec<_>, Vec<_>) = paths.iter().partition(|path| path.is_dir());
+    let mut neighbours: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    for file in files {
+        neighbours.entry(file.parent().unwrap_or(Path::new(""))).or_default().push(file);
+    }
     let walk = Walk {
         version,
-        sources: paths.iter().filter_map(|path| fs::canonicalize(path).ok()).collect(),
+        sources: folders.iter().filter_map(|folder| fs::canonicalize(folder).ok()).collect(),
         excluded: ExcludedFolders::new(exclude),
         is_cancelled,
         found: Mutex::default(),
     };
-    paths.par_iter().for_each(|path| walk.visit(path));
+    folders.par_iter().for_each(|folder| walk.visit_folder(folder, None));
+    neighbours.par_iter().for_each(|(folder, files)| walk.visit_files(folder, files));
     let mut found = walk.found.into_inner().unwrap_or_else(PoisonError::into_inner);
     found.files.sort();
     found.links.sort_by(|one, other| one.path.cmp(&other.path));

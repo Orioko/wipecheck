@@ -131,15 +131,13 @@ pub fn copy_paths(
     monitor: &CopyMonitor,
 ) -> CopyOutcome {
     let task = CopyTask {
-        sources: paths.iter().filter_map(|path| fs::canonicalize(path).ok()).collect(),
+        sources: paths.iter().filter(|path| path.is_dir()).filter_map(|path| fs::canonicalize(path).ok()).collect(),
         excluded: ExcludedFolders::new(exclude),
         key,
         monitor,
         outcome: Mutex::default(),
     };
-    for path in paths {
-        task.copy_item(path, target, path.strip_prefix(root).unwrap_or(path));
-    }
+    paths.par_iter().for_each(|path| task.copy_item(path, target, path.strip_prefix(root).unwrap_or(path)));
     let mut outcome = task.outcome.into_inner().unwrap_or_else(PoisonError::into_inner);
     outcome.failed.sort_by(|left, right| left.path.cmp(&right.path));
     outcome.links.sort_by(|left, right| left.path.cmp(&right.path));

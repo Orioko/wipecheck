@@ -13,6 +13,7 @@ use windows_sys::Win32::Storage::FileSystem::{
 
 use crate::wide::to_verbatim;
 
+/// The file is not on this PC. Reading it would download it first.
 const ONLY_IN_CLOUD: u32 =
     FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_RECALL_ON_OPEN;
 /// From the start of 1601, where Windows begins to count, to 1970.
