@@ -20,13 +20,21 @@ jobs:
       - run: rustup default stable
       - run: npm ci
       - run: npm run build
+      - name: Collect the files of the release
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          New-Item release -ItemType Directory
+          Copy-Item target/release/bundle/nsis/*-setup.exe release
+          Copy-Item target/release/wipecheck-app.exe "release/Wipecheck_${version}_x64-portable.exe"
       - name: Install, open, close and remove the program
-        run: ./scripts/check-installer.ps1 (Get-Item target/release/bundle/nsis/*-setup.exe).FullName
+        run: ./scripts/check-installer.ps1 (Get-Item release/*-setup.exe).FullName
+      - name: Open and close the program without installing it
+        run: ./scripts/check-portable.ps1 (Get-Item release/*-portable.exe).FullName
       - name: Create a draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $installer = Get-Item target/release/bundle/nsis/*-setup.exe
-          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower()
-          "$hash  $($installer.Name)" | Out-File SHA256SUMS.txt -Encoding ascii
-          gh release create $env:GITHUB_REF_NAME $installer.FullName SHA256SUMS.txt --draft --generate-notes
+          $files = Get-Item release/*.exe
+          $files | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } |
+            Out-File SHA256SUMS.txt -Encoding ascii
+          gh release create $env:GITHUB_REF_NAME $files.FullName SHA256SUMS.txt --draft --generate-notes
