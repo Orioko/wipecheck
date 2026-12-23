@@ -7,6 +7,7 @@ use wipecheck_core::backup::{check_drive, create_backup};
 use wipecheck_core::model::{BackupProgress, BackupSummary, Progress, ScanReport};
 use wipecheck_core::{Finding, Message, SkippedFolders};
 
+use crate::carrying::carry_program;
 use crate::run::run;
 use crate::state::AppState;
 use crate::system::{load_system, place_copy};
@@ -63,7 +64,7 @@ pub async fn backup(
         };
         let destination = place_copy(destination);
         let lock = state.lock();
-        let summary = create_backup(
+        let mut summary = create_backup(
             &selected,
             &state.pc(),
             &destination,
@@ -71,6 +72,7 @@ pub async fn backup(
             &state.is_writing_cancelled,
             &show_progress,
         )?;
+        summary.has_program = !summary.cancelled && carry_program(Path::new(&summary.folder));
         state.add_backup(&summary);
         Ok(summary)
     })

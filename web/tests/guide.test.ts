@@ -13,6 +13,7 @@ const summary: BackupSummary = {
   places: { keys: 'secrets\\SSH keys (1a2b3c)', notes: 'files\\50% & more #1 (4d5e6f)' },
   links: [],
   isEncrypted: false,
+  hasProgram: false,
   cancelled: false,
 };
 const items = [
@@ -49,6 +50,19 @@ test('a copy with a password explains how to open it and is not called open', ()
   assert.ok(page.includes('age -d -i wipecheck-key.age'));
   assert.ok(!page.includes('not encrypted'));
   assert.ok(page.includes('-o &quot;$HOME'), 'an opened file must not stay on the drive with the copy');
+});
+
+test('the page names the program only where it lies next to the copy', () => {
+  const beside = composeGuide({ items, byHand: [] }, { ...summary, hasProgram: true }, createTranslator('en'));
+  assert.ok(beside.includes('Wipecheck.exe'));
+  assert.ok(!english.includes('Wipecheck.exe'));
+});
+
+test('settings of Windows itself have an explanation of their own', () => {
+  const variables = sampleItem({ id: 'keys', category: 'settings', path: '' });
+  const page = (item: typeof variables) => composeGuide({ items: [item], byHand: [] }, summary, createTranslator('en'));
+  assert.ok(page(variables).includes('.reg'));
+  assert.ok(!page({ ...variables, path: 'C:\\Users\\sam\\.gitconfig' }).includes('.reg'));
 });
 
 test('the page speaks every language', () => {

@@ -140,5 +140,7 @@ pub struct BackupSummary {
     pub links: Vec<SkippedLink>,
     /// The files open only with a password.
     pub is_encrypted: bool,
+    /// The program itself lies next to the copy.
+    pub has_program: bool,
     pub cancelled: bool,
 }

@@ -92,6 +92,7 @@ pub fn create_backup(
         places,
         links,
         is_encrypted: manifest.is_encrypted(),
+        has_program: false,
         cancelled: is_cancelled.load(Ordering::Relaxed),
     })
 }

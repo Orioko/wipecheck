@@ -8,6 +8,8 @@ export interface CopyFolder {
   hasGuide: boolean;
   /** The files in it open only with a password. */
   isEncrypted: boolean;
+  /** The program itself lies next to it. */
+  hasProgram: boolean;
 }
 
 /** Everything that was saved since the scan. Several attempts add up to one copy. */
@@ -41,7 +43,8 @@ export function addSummary(
   hasGuide: boolean,
 ): Copy {
   const isNew = ({ path }: SkippedLink) => !links.some((known) => known.path === path);
-  const folder = { path: summary.folder, destination, hasGuide, isEncrypted: summary.isEncrypted };
+  const { isEncrypted, hasProgram } = summary;
+  const folder = { path: summary.folder, destination, hasGuide, isEncrypted, hasProgram };
   return {
     saved: new Set([...saved, ...summary.saved]),
     folders: hasFiles(summary) ? [...folders, folder] : folders,

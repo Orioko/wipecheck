@@ -47,6 +47,7 @@
     "verdict.done": "Alles auf der Liste ist erledigt",
     "verdict.steps": "erledigt",
     "verdict.doneNote": "Öffnen Sie die Kopie und prüfen Sie Ihre wichtigsten Dateien, bevor Sie diesen PC löschen oder abgeben. Danach öffnen Sie Wipecheck im neuen Windows und drücken „{button}“.",
+    "verdict.doneNoteBeside": "Öffnen Sie die Kopie und prüfen Sie Ihre wichtigsten Dateien, bevor Sie diesen PC löschen oder abgeben. Danach öffnen Sie im neuen Windows die Datei Wipecheck.exe, die neben der Kopie liegt, und drücken „{button}“.",
     "verdict.unchecked": {
       "one": "{count} Ort konnte nicht geprüft werden. Siehe „Nicht geprüft“ weiter unten.",
       "other": "{count} Orte konnten nicht geprüft werden. Siehe „Nicht geprüft“ weiter unten."
@@ -228,6 +229,7 @@
     "guide.windowsSettings": "Was in Windows selbst stand, liegt hier als Dateien. Doppelklicken Sie auf eine .reg-Datei, um deren Einstellungen zurückzuholen. Für WLAN öffnen Sie ein Terminal im Ordner mit den Netzwerken und führen für jede Datei „netsh wlan add profile filename=\"NAME.xml\"“ aus. Für Aufgaben öffnen Sie die Aufgabenplanung und wählen „Aufgabe importieren“. Aus der Datei hosts kopieren Sie nur Ihre eigenen Zeilen.",
     "guide.apps": "Die Datei installed-programs.txt listet die Programme dieses PCs auf. Gibt es eine Datei winget.json, bringt sie die meisten zurück: Öffnen Sie in diesem Ordner ein Terminal und führen Sie „winget import winget.json“ aus.",
     "guide.auto": "Am schnellsten geht es so: Öffnen Sie Wipecheck im neuen Windows und drücken Sie „{button}“. Der Rest dieser Seite ist für alle, die es von Hand machen möchten.",
+    "guide.autoBeside": "Am schnellsten geht es so: Öffnen Sie im neuen Windows die Datei Wipecheck.exe, die einen Ordner über dieser Seite liegt, und drücken Sie „{button}“. Der Rest dieser Seite ist für alle, die es von Hand machen möchten.",
     "backup.next": { "one": "Weiter: {count} Schritt", "other": "Weiter: {count} Schritte" },
     "backup.moreFiles": {
       "one": "{count} weitere Datei, aufgeführt in manifest.json",

@@ -47,6 +47,7 @@
     "verdict.done": "Everything on the list is done",
     "verdict.steps": "done",
     "verdict.doneNote": "Before you wipe this PC or give it away, open the copy and check your most important files. Afterwards, open Wipecheck on the new Windows and press “{button}”.",
+    "verdict.doneNoteBeside": "Before you wipe this PC or give it away, open the copy and check your most important files. Afterwards, on the new Windows, open Wipecheck.exe, which lies next to the copy, and press “{button}”.",
     "verdict.unchecked": {
       "one": "{count} place could not be checked. See “Not checked” below.",
       "other": "{count} places could not be checked. See “Not checked” below."
@@ -228,6 +229,7 @@
     "guide.windowsSettings": "What was in Windows itself is here as files. Double-click a .reg file to put its settings back. For Wi-Fi, open a terminal in the folder with the networks and run “netsh wlan add profile filename=\"NAME.xml\"” for each file. For tasks, open Task Scheduler and choose “Import Task”. From the hosts file, copy only your own lines.",
     "guide.apps": "The file installed-programs.txt lists the programs that were on this PC. If there is a file winget.json, it brings most of them back: open a terminal in this folder and run “winget import winget.json”.",
     "guide.auto": "The quick way: open Wipecheck on the new Windows and press “{button}”. The rest of this page is for those who want to do it by hand.",
+    "guide.autoBeside": "The quick way: on the new Windows, open Wipecheck.exe, which lies one folder above this page, and press “{button}”. The rest of this page is for those who want to do it by hand.",
     "backup.next": { "one": "Next: {count} step", "other": "Next: {count} steps" },
     "backup.moreFiles": {
       "one": "{count} more file, listed in manifest.json",

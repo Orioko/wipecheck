@@ -47,6 +47,7 @@
     "verdict.done": "Tudo da lista está feito",
     "verdict.steps": "feito",
     "verdict.doneNote": "Antes de formatar ou entregar este PC, abra a cópia e confira seus arquivos mais importantes. Depois, abra o Wipecheck no novo Windows e clique em “{button}”.",
+    "verdict.doneNoteBeside": "Antes de formatar ou entregar este PC, abra a cópia e confira seus arquivos mais importantes. Depois, no novo Windows, abra o Wipecheck.exe, que está ao lado da cópia, e clique em “{button}”.",
     "verdict.unchecked": {
       "one": "{count} lugar não pôde ser verificado. Veja “Não verificado” abaixo.",
       "other": "{count} lugares não puderam ser verificados. Veja “Não verificado” abaixo."
@@ -225,6 +226,7 @@
     "guide.windowsSettings": "O que estava no próprio Windows está aqui em forma de arquivos. Clique duas vezes em um arquivo .reg para recuperar as configurações dele. Para o Wi-Fi, abra um terminal na pasta das redes e execute “netsh wlan add profile filename=\"NAME.xml\"” para cada arquivo. Para as tarefas, abra o Agendador de Tarefas e escolha “Importar Tarefa”. Do arquivo hosts, copie só as suas próprias linhas.",
     "guide.apps": "O arquivo installed-programs.txt lista os programas que estavam neste PC. Se houver um arquivo winget.json, ele traz a maioria de volta: abra um terminal nesta pasta e execute “winget import winget.json”.",
     "guide.auto": "O jeito mais rápido: abra o Wipecheck no novo Windows e clique em “{button}”. O resto desta página é para quem prefere fazer à mão.",
+    "guide.autoBeside": "O jeito mais rápido: no novo Windows, abra o Wipecheck.exe, que está uma pasta acima desta página, e clique em “{button}”. O resto desta página é para quem prefere fazer à mão.",
     "backup.next": { "one": "Próximo: {count} passo", "other": "Próximos: {count} passos" },
     "backup.moreFiles": {
       "one": "Mais {count} arquivo, listado no manifest.json",

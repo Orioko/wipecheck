@@ -17,3 +17,4 @@ pub mod resolve;
 pub mod skipped;
 pub mod sqlite;
 pub mod transfer;
+pub mod version;

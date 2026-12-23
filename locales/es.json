@@ -47,6 +47,7 @@
     "verdict.done": "Todo lo de la lista está hecho",
     "verdict.steps": "hecho",
     "verdict.doneNote": "Antes de borrar o entregar este PC, abre la copia y comprueba tus archivos más importantes. Después, abre Wipecheck en el nuevo Windows y pulsa «{button}».",
+    "verdict.doneNoteBeside": "Antes de borrar o entregar este PC, abre la copia y comprueba tus archivos más importantes. Después, en el nuevo Windows, abre Wipecheck.exe, que está junto a la copia, y pulsa «{button}».",
     "verdict.unchecked": {
       "one": "{count} lugar no se pudo comprobar. Consulta «Sin revisar» más abajo.",
       "other": "{count} lugares no se pudieron comprobar. Consulta «Sin revisar» más abajo."
@@ -225,6 +226,7 @@
     "guide.windowsSettings": "Lo que estaba en el propio Windows está aquí en forma de archivos. Haz doble clic en un archivo .reg para recuperar sus ajustes. Para el Wi-Fi, abre un terminal en la carpeta de las redes y ejecuta «netsh wlan add profile filename=\"NAME.xml\"» con cada archivo. Para las tareas, abre el Programador de tareas y elige «Importar tarea». Del archivo hosts, copia solo tus propias líneas.",
     "guide.apps": "El archivo installed-programs.txt contiene la lista de programas de este PC. Si hay un archivo winget.json, recupera la mayoría: abre un terminal en esta carpeta y ejecuta «winget import winget.json».",
     "guide.auto": "Lo más rápido: abre Wipecheck en el nuevo Windows y pulsa «{button}». El resto de esta página es para quien prefiera hacerlo a mano.",
+    "guide.autoBeside": "Lo más rápido: en el nuevo Windows, abre Wipecheck.exe, que está una carpeta por encima de esta página, y pulsa «{button}». El resto de esta página es para quien prefiera hacerlo a mano.",
     "backup.next": { "one": "Siguiente: {count} paso", "other": "Siguiente: {count} pasos" },
     "backup.moreFiles": {
       "one": "{count} archivo más, indicado en manifest.json",

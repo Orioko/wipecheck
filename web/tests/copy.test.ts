@@ -12,6 +12,7 @@ const summary = (changes: Partial<BackupSummary>): BackupSummary => ({
   places: { documents: 'files\\Documents' },
   links: [],
   isEncrypted: false,
+  hasProgram: false,
   cancelled: false,
   ...changes,
 });
@@ -44,7 +45,7 @@ test('several attempts make one copy, also when one of them saved no item comple
 test('a copy on a disk inside the old PC has to be taken out', () => {
   const copy = addSummary(NO_COPY, summary({}), TO, true);
   const kinds = (scenario: 'reinstall' | 'newPc', destination = 'D:\\copy') =>
-    listCopyTasks({ ...copy, folders: [{ path: 'any', destination, hasGuide: true, isEncrypted: false }] }, [inside, stick], scenario).map(({ id }) => id);
+    listCopyTasks({ ...copy, folders: [{ path: 'any', destination, hasGuide: true, isEncrypted: false, hasProgram: true }] }, [inside, stick], scenario).map(({ id }) => id);
   assert.deepEqual(kinds('newPc'), ['take D: any']);
   assert.deepEqual(kinds('newPc', 'F:\\copy'), []);
   assert.deepEqual(kinds('reinstall'), []);

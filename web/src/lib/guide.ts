@@ -80,7 +80,7 @@ ${tag('title', t('guide.open'))}
 <body>
 ${tag('h1', t('guide.open'))}
 ${tag('p', t('guide.saved', { date: formatDate(new Date()) }))}
-${tag('p', t('guide.auto', { button: t('plan.restore') }), 'quick')}
+${tag('p', t(summary.hasProgram ? 'guide.autoBeside' : 'guide.auto', { button: t('plan.restore') }), 'quick')}
 ${tag('p', t('guide.about'))}
 ${showSecrecy()}
 ${showMissing()}

@@ -35,6 +35,7 @@ export function Summary(props: SummaryProps) {
   const isFinished = done === total;
   const share = useSmoothNumber(isFinished ? 1 : done / total);
   const heading = useFocusOnMount<HTMLHeadingElement>();
+  const hasProgram = copy.folders.some((folder) => folder.hasProgram);
   useMood(isFinished ? 'safe' : 'risk');
 
   function renderTitle() {
@@ -64,7 +65,9 @@ export function Summary(props: SummaryProps) {
         <h1 ref={heading} tabIndex={-1} aria-live="polite">
           {renderTitle()}
         </h1>
-        {isFinished && progress.copy === 'done' && <p>{t('verdict.doneNote', { button: t('plan.restore') })}</p>}
+        {isFinished && progress.copy === 'done' && (
+          <p>{t(hasProgram ? 'verdict.doneNoteBeside' : 'verdict.doneNote', { button: t('plan.restore') })}</p>
+        )}
         {(isFinished || lost.length === 0) && uncheckedCount > 0 && (
           <p className="summary__caution">{t('verdict.unchecked', { count: uncheckedCount })}</p>
         )}

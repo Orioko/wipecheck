@@ -6,6 +6,7 @@ mod file_name;
 mod folder;
 mod guide;
 mod manifest;
+mod program;
 mod programs;
 mod settings;
 
@@ -19,4 +20,5 @@ pub use folder::is_copy;
 pub(crate) use folder::{create_folder, made_at};
 pub use guide::save_guide;
 pub(crate) use manifest::{read_manifest, read_pc};
+pub use program::{PROGRAM, place_program};
 pub(crate) use programs::{PROGRAM_LIST, PROGRAMS};

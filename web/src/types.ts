@@ -96,6 +96,8 @@ export interface BackupSummary {
   links: SkippedLink[];
   /** The files open only with a password. */
   isEncrypted: boolean;
+  /** The program itself lies next to the copy. */
+  hasProgram: boolean;
   cancelled: boolean;
 }
 

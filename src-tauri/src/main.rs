@@ -2,6 +2,7 @@
 
 mod actions;
 mod awake;
+mod carrying;
 mod closing;
 mod commands;
 mod drives;

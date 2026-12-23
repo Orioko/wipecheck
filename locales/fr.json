@@ -47,6 +47,7 @@
     "verdict.done": "Tout ce qui est sur la liste est fait",
     "verdict.steps": "terminé",
     "verdict.doneNote": "Avant d’effacer ou de donner ce PC, ouvrez la copie et vérifiez vos fichiers les plus importants. Ensuite, ouvrez Wipecheck sur le nouveau Windows et cliquez sur « {button} ».",
+    "verdict.doneNoteBeside": "Avant d’effacer ou de donner ce PC, ouvrez la copie et vérifiez vos fichiers les plus importants. Ensuite, sur le nouveau Windows, ouvrez Wipecheck.exe, qui se trouve à côté de la copie, et cliquez sur « {button} ».",
     "verdict.unchecked": {
       "one": "{count} emplacement n’a pas pu être vérifié. Voir « Non vérifié » plus bas.",
       "other": "{count} emplacements n’ont pas pu être vérifiés. Voir « Non vérifié » plus bas."
@@ -225,6 +226,7 @@
     "guide.windowsSettings": "Ce qui se trouvait dans Windows même est ici sous forme de fichiers. Double-cliquez sur un fichier .reg pour retrouver ses paramètres. Pour le Wi-Fi, ouvrez un terminal dans le dossier des réseaux et exécutez « netsh wlan add profile filename=\"NAME.xml\" » pour chaque fichier. Pour les tâches, ouvrez le Planificateur de tâches et choisissez « Importer une tâche ». Du fichier hosts, copiez seulement vos propres lignes.",
     "guide.apps": "Le fichier installed-programs.txt contient la liste des programmes de ce PC. S’il y a un fichier winget.json, il en ramène la plupart : ouvrez un terminal dans ce dossier et exécutez « winget import winget.json ».",
     "guide.auto": "Le plus rapide : ouvrez Wipecheck sur le nouveau Windows et cliquez sur « {button} ». Le reste de cette page s’adresse à ceux qui préfèrent le faire à la main.",
+    "guide.autoBeside": "Le plus rapide : sur le nouveau Windows, ouvrez Wipecheck.exe, qui se trouve un dossier au-dessus de cette page, et cliquez sur « {button} ». Le reste de cette page s’adresse à ceux qui préfèrent le faire à la main.",
     "backup.next": { "one": "Suite : {count} étape", "other": "Suite : {count} étapes" },
     "backup.moreFiles": {
       "one": "{count} autre fichier, indiqué dans manifest.json",
