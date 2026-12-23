@@ -2,9 +2,11 @@
 
 **Find out what you would lose if you wiped your Windows PC today.**
 
+**[Download the installer](https://github.com/Orioko/wipecheck/releases/download/v0.7.0/Wipecheck_0.7.0_x64-setup.exe)**, which suits most people, or the [portable version](https://github.com/Orioko/wipecheck/releases/download/v0.7.0/Wipecheck_0.7.0_x64-portable.exe), which runs from a USB stick. Both are for 64-bit Windows 10 and 11. [Will it run on my PC?](#will-it-run-on-my-pc)
+
 Backup tools copy the folders you point them at. The hard part is remembering what to point at: the branch you never pushed, the `.env` file Git ignores, the SSH key, the saves of a game you finished last winter. Wipecheck looks for these things on all your drives and copies what you pick to another one.
 
-[Try it in the browser](https://orioko.github.io/wipecheck/) with a made-up PC before you download anything.
+You can also [try it in the browser](https://orioko.github.io/wipecheck/) with a made-up PC first.
 
 ![Wipecheck scans a made-up PC, lists what would be lost, leaves out a folder that nobody needs and copies the rest to another drive](docs/tour.gif)
 
@@ -90,14 +92,42 @@ Wipecheck keeps them in `%APPDATA%\dev.wipecheck.desktop\settings.json`.
 
 ## Install
 
-There are two files in [Releases](https://github.com/Orioko/wipecheck/releases), and neither needs administrator rights:
+| File | For whom |
+| --- | --- |
+| [Installer](https://github.com/Orioko/wipecheck/releases/download/v0.7.0/Wipecheck_0.7.0_x64-setup.exe) | Most people. It adds Wipecheck to the Start menu. |
+| [Portable version](https://github.com/Orioko/wipecheck/releases/download/v0.7.0/Wipecheck_0.7.0_x64-portable.exe) | If you do not want to install anything. It is one file that runs from any folder or USB stick. |
 
-- the installer, whose name ends in `-setup.exe`,
-- the program itself, whose name ends in `-portable.exe`. It runs from any folder or USB stick. On Windows 10 it may need the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) of Microsoft, which the installer gets by itself.
+Both hold the same program, and neither needs administrator rights. Older versions are in [Releases](https://github.com/Orioko/wipecheck/releases).
 
-They are not signed, so Windows SmartScreen will warn you. You can compare their hashes with `SHA256SUMS.txt`, or [build it yourself](#development).
+### Will it run on my PC?
 
-Wipecheck is tested on Windows 11. [Git](https://git-scm.com) is needed to check repositories. Without it, all of them are reported as at risk.
+Settings → System → About shows which Windows you have, in the line "System type".
+
+| Windows | Does it run? |
+| --- | --- |
+| Windows 11, 64-bit | Yes, tested |
+| Windows 10, 64-bit | It should, but nobody has tried it yet. The portable version may need the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) of Microsoft, which the installer gets by itself. |
+| Windows 11 on ARM | It should, but nobody has tried it yet |
+| Windows 10 on ARM | No |
+| 32-bit Windows | No |
+
+[Git](https://git-scm.com) is needed to check repositories. Without it, all of them are reported as at risk.
+
+### Windows shows a warning
+
+The files are not signed yet, so Windows does not know who made them. Choose **More info**, then **Run anyway**. If the browser holds the file back, choose to keep it first.
+
+If there is no **Run anyway**, this Windows is set to block unsigned programs, for example with Smart App Control, and Wipecheck cannot start on it.
+
+### Check a file
+
+This is optional. It shows whether somebody has changed the file. Run this in PowerShell and compare the result with `SHA256SUMS.txt` from the [release](https://github.com/Orioko/wipecheck/releases/latest). Capital letters make no difference.
+
+```powershell
+Get-FileHash "$HOME\Downloads\Wipecheck_0.7.0_x64-setup.exe"
+```
+
+You can also [build the program yourself](#development).
 
 ## Privacy
 
