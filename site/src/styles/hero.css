@@ -1,0 +1,56 @@
+.hero {
+  padding-block: clamp(2.5rem, 1.5rem + 3vw, 4rem) clamp(2.5rem, 2rem + 3vw, 4.5rem);
+}
+
+.hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: clamp(2.25rem, 1.5rem + 2.5vw, 3.25rem) clamp(1.5rem, 3vw, 3rem);
+  align-items: end;
+}
+
+.hero h1 {
+  font-size: clamp(2.35rem, 1.2rem + 4.2vw, 4.4rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+}
+
+:is(:lang(ja), :lang(zh-CN)) .hero h1 {
+  font-size: clamp(2.1rem, 1.2rem + 3.2vw, 3.6rem);
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+/* The longest words of these languages. */
+:is(:lang(de), :lang(ru), :lang(fr), :lang(es), :lang(pt-BR)) .hero h1 {
+  font-size: clamp(2.1rem, 1.1rem + 3.6vw, 3.8rem);
+}
+
+.hero__side {
+  display: grid;
+  gap: 1.35rem;
+}
+
+.hero__about {
+  font-size: 1.15rem;
+}
+
+.hero__facts {
+  color: var(--muted);
+  font-size: 0.97rem;
+}
+
+.hero .map {
+  grid-column: 1 / -1;
+}
+
+@media (width < 54rem) {
+  .hero__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero .buttons > * {
+    flex: 1 1 auto;
+  }
+}

@@ -1,0 +1,41 @@
+/* The squares of the hero come back as the ground. */
+.ending {
+  position: relative;
+  padding-block: clamp(4rem, 3rem + 6vw, 8rem) 2rem;
+  background:
+    linear-gradient(90deg, var(--page) 35%, transparent),
+    linear-gradient(90deg, transparent 1.12rem, var(--page) 0) 0 0 / 1.42rem 1.42rem,
+    linear-gradient(transparent 1.12rem, var(--page) 0) 0 0 / 1.42rem 1.42rem #21384a;
+}
+
+.ending h2 {
+  font-size: clamp(2.1rem, 1.4rem + 3.2vw, 3.8rem);
+  letter-spacing: -0.03em;
+}
+
+.ending__text {
+  max-width: 46ch;
+  margin-block: 1.1rem 1.75rem;
+  color: var(--muted);
+  font-size: 1.15rem;
+}
+
+.ending__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+  margin-top: clamp(4rem, 8vw, 7rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.ending__links a {
+  display: inline-block;
+  padding-block: 0.5rem;
+  color: var(--muted);
+  font-size: 0.97rem;
+}
+
+.ending__links a:hover {
+  color: var(--ink);
+}

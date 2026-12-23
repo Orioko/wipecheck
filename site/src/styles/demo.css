@@ -1,0 +1,132 @@
+.demo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2.25rem;
+}
+
+.tabs {
+  display: flex;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.tabs a {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0.35rem 1.1rem;
+  border-radius: 9px;
+  color: var(--muted);
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background var(--fast),
+    color var(--fast);
+}
+
+.tabs a:hover {
+  color: var(--ink);
+}
+
+.tabs a[aria-current] {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgb(19 34 47 / 22%);
+}
+
+.demo__open {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.demo__open:hover {
+  text-decoration: underline;
+}
+
+.window {
+  position: relative;
+  flex: 1 1 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+  box-shadow: var(--shadow-high);
+}
+
+.window__bar {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.4rem 0.4rem 0.4rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 0.85rem;
+}
+
+.window__bar .logo {
+  width: 1rem;
+  height: 1rem;
+}
+
+.window__buttons {
+  display: flex;
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+
+.window__buttons svg {
+  width: 2.75rem;
+  height: 0.85rem;
+}
+
+.window iframe {
+  display: block;
+  width: 100%;
+  height: min(49rem, 86vh);
+  border: 0;
+}
+
+/* A window in the page would catch the finger that scrolls, so on a phone it is only a picture. */
+.window__cover {
+  display: none;
+}
+
+@media (width < 54rem) {
+  .demo__open {
+    display: none;
+  }
+
+  .window__cover {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-items: end;
+    justify-items: center;
+    padding: 1.25rem;
+    background: linear-gradient(transparent 55%, var(--page));
+    text-decoration: none;
+  }
+
+  .tabs {
+    flex: 1 1 100%;
+  }
+
+  .tabs a {
+    flex: 1;
+    padding-inline: 0.6rem;
+  }
+
+  .window iframe {
+    height: min(38rem, 78vh);
+  }
+}

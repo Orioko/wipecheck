@@ -1,0 +1,29 @@
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 2.75rem clamp(2rem, 4vw, 4rem);
+  margin-top: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  align-content: start;
+}
+
+.facts svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  color: var(--safe);
+}
+
+.facts dt {
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+.facts dd {
+  grid-column: 2;
+  color: var(--muted);
+}

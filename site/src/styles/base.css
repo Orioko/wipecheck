@@ -1,0 +1,212 @@
+/* Squares keep their meaning everywhere: red is only here, green is safe, grey comes back by itself. */
+:root {
+  --square-only: var(--risk);
+  --square-online: var(--safe);
+  --square-returns: color-mix(in srgb, var(--muted) 48%, transparent);
+
+  color-scheme: light dark;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--page);
+  scroll-behavior: smooth;
+  scroll-padding-top: 4rem;
+}
+
+/* The ground of the icon, in both themes. */
+.night {
+  --page: #13222f;
+  --panel: #1a2d3c;
+  --ink: #eef4f8;
+  --muted: #a9bac7;
+  --line: rgb(214 228 238 / 16%);
+  --control-line: #7a8c9a;
+  --accent: #8abdf2;
+  --accent-hover: #a9cff6;
+  --on-accent: #0b1822;
+  --risk: #ff6a4d;
+  --safe: #2bb5a6;
+  --square-only: var(--risk);
+  --square-online: var(--safe);
+  --square-returns: #6f8292;
+
+  color-scheme: dark;
+  color: var(--ink);
+  background: var(--page);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Japanese has no spaces, so short lines break between phrases instead of inside a word. */
+:lang(ja) :is(h1, h2, h3, dt, a, button) {
+  word-break: auto-phrase;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3,
+dt {
+  font-family: var(--display);
+  font-weight: 650;
+  /* This font moves a question mark away from the letter y. */
+  font-kerning: none;
+  text-wrap: balance;
+}
+
+h2 {
+  max-width: 24ch;
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+/* Characters of these languages are twice as wide. */
+:is(:lang(ja), :lang(zh-CN)) h2 {
+  max-width: 20em;
+  letter-spacing: 0;
+}
+
+h3 {
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+p,
+dd {
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+code {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.wide {
+  width: min(100% - 2.5rem, 69rem);
+  margin-inline: auto;
+}
+
+.section {
+  padding-block: clamp(4rem, 3rem + 5vw, 7.5rem);
+}
+
+.section--panel {
+  background: var(--panel);
+}
+
+.section__note {
+  max-width: 62ch;
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 1.12rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.button {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.1rem;
+  padding: 0.6rem 1.4rem;
+  border: 1.5px solid var(--control-line);
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background var(--fast),
+    border-color var(--fast),
+    scale var(--fast) var(--ease-out);
+}
+
+.button:hover {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.button:active {
+  scale: 0.97;
+}
+
+.button--main {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button--main:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+  }
+}

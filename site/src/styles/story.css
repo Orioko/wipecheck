@@ -1,0 +1,173 @@
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.story__scene {
+  position: sticky;
+  top: 4rem;
+  align-self: start;
+  display: grid;
+  align-content: center;
+  height: min(calc(100vh - 4rem), 46rem);
+}
+
+.story__steps li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: min(70vh, 34rem);
+}
+
+.story__steps h3 {
+  font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem);
+  line-height: 1.2;
+}
+
+.story__steps p {
+  max-width: 46ch;
+  margin-top: 0.75rem;
+  font-size: 1.12rem;
+}
+
+.has-script .story__steps li {
+  opacity: 0.55;
+  transition: opacity var(--slow);
+}
+
+.has-script .story__steps .is-current {
+  opacity: 1;
+}
+
+.scene {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  overflow: visible;
+}
+
+.scene__drive {
+  fill: var(--panel);
+  stroke: var(--control-line);
+  stroke-width: 1.5;
+}
+
+.scene__name {
+  fill: var(--muted);
+  font-family: var(--mono);
+  font-size: 15px;
+}
+
+.scene__beam {
+  fill: var(--accent);
+  opacity: 0;
+}
+
+.block {
+  fill: var(--square-returns);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    translate 900ms calc(var(--order) * 55ms) var(--ease-out),
+    scale 420ms calc(var(--order) * 30ms) var(--ease-out),
+    opacity 420ms calc(var(--order) * 30ms),
+    fill 420ms calc(var(--order) * 55ms);
+}
+
+.block--own {
+  fill: var(--square-only);
+}
+
+.block--copy {
+  fill: var(--square-online);
+  opacity: 0;
+}
+
+/* Look: a beam goes over the drive, and what exists only here stands out. */
+.scene[data-step='look'] .scene__beam {
+  animation: look 2.2s 200ms var(--ease-in-out, ease-in-out);
+}
+
+.scene[data-step='look'] .block:not(.block--own, .block--copy) {
+  opacity: 0.45;
+}
+
+/* Save: a copy of every red square goes to the other drive. */
+.scene:is([data-step='save'], [data-step='wipe'], [data-step='return']) .block--copy {
+  translate: var(--x) var(--y);
+  opacity: 1;
+}
+
+.scene[data-step='save'] .block--own {
+  fill: var(--square-online);
+}
+
+/* Wipe: drive C: is empty, the other one is not touched. */
+.scene[data-step='wipe'] :is(.block:not(.block--own, .block--copy), .block--own) {
+  opacity: 0;
+  scale: 0;
+}
+
+.scene[data-step='wipe'] .block--own {
+  fill: var(--square-online);
+}
+
+/* Put back: a fresh Windows, and the squares come from the copy. */
+.scene[data-step='return'] .block:not(.block--own, .block--copy, .block--back) {
+  opacity: 0;
+  scale: 0;
+}
+
+.scene[data-step='return'] .block--own {
+  fill: var(--square-online);
+  animation: come-back 1s calc(500ms + var(--order) * 70ms) var(--ease-out) backwards;
+  transition: none;
+}
+
+@keyframes look {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+
+  12%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    translate: 208px 0;
+  }
+}
+
+@keyframes come-back {
+  from {
+    translate: var(--x) var(--y);
+  }
+}
+
+@media (width < 54rem) {
+  .story {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .story__scene {
+    z-index: 1;
+    height: auto;
+    margin-inline: -1.25rem;
+    padding: 1.25rem 1.25rem 0.75rem;
+    background: var(--page);
+  }
+
+  .scene {
+    max-height: 30vh;
+  }
+
+  .story__steps li {
+    min-height: 52vh;
+  }
+}

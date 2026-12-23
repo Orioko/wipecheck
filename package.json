@@ -18,7 +18,9 @@
     "lint": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check",
     "typecheck": "tsc --noEmit",
     "web:dev": "vite",
-    "web:build": "vite build --logLevel warn"
+    "web:build": "vite build --logLevel warn",
+    "site:dev": "vite --config site/vite.config.ts",
+    "site:build": "vite build --config site/vite.config.ts --logLevel warn"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
