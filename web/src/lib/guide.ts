@@ -49,7 +49,9 @@ export function composeGuide({ items, byHand }: CopyOrder, summary: BackupSummar
 
   function showGroup({ id, items: group }: CategoryGroup): string {
     const howTo = HOW_TO[id];
-    const heading = tag('h2', t(`category.${id}`)) + (howTo ? tag('p', t(howTo)) : '');
+    const isFromWindows = id === 'settings' && group.some((item) => item.path === '');
+    const windows = isFromWindows ? tag('p', t('guide.windowsSettings')) : '';
+    const heading = tag('h2', t(`category.${id}`)) + (howTo ? tag('p', t(howTo)) : '') + windows;
     return `<section>${heading}<ul>${group.map(showItem).join('')}</ul></section>`;
   }
 

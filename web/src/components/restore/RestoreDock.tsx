@@ -2,9 +2,9 @@ import { ArchiveRestore, TriangleAlert } from 'lucide-react';
 import { useAction } from '../../hooks/useAction.ts';
 import type { Restore } from '../../hooks/useRestore.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
+import { describeAmount } from '../../lib/amount.ts';
 import { showPart } from '../../lib/motion.ts';
 import { canPutBack } from '../../lib/restore.ts';
-import { totalBytes } from '../../lib/totalBytes.ts';
 import { CopyProgress } from '../copy/CopyProgress.tsx';
 import { ErrorNote } from '../ui/ErrorNote.tsx';
 import { IconTile } from '../ui/IconTile.tsx';
@@ -12,7 +12,8 @@ import { SUMMARY } from './RestoreSummary.tsx';
 
 /** Stays at the bottom of the window until there is nothing left to put back. */
 export function RestoreDock({ restore, areNamesHidden }: { restore: Restore; areNamesHidden: boolean }) {
-  const { t, say, formatBytes, formatList } = useTranslation();
+  const translator = useTranslation();
+  const { t, say, formatList } = translator;
   const { report, results, run, pending, isBusy, isInstalling } = restore;
   const isMoving = run.status === 'copying' || run.status === 'stopping';
   const openApps = [...new Set(pending.flatMap((item) => item.openApp ?? []))];
@@ -27,9 +28,7 @@ export function RestoreDock({ restore, areNamesHidden }: { restore: Restore; are
   }
 
   function describePending(): string {
-    if (isEmpty) return t('backup.nothing');
-    const items = t('backup.items', { count: pending.length });
-    return t('restore.ready', { items, size: formatBytes(totalBytes(pending)) });
+    return isEmpty ? t('backup.nothing') : t('restore.ready', { items: describeAmount(translator, pending) });
   }
 
   return (

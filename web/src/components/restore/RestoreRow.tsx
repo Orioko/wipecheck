@@ -39,12 +39,15 @@ export function RestoreRow({ item, restore, areNamesHidden }: RestoreRowProps) {
   const isDone = isSettled(state);
   const showing = useAction(() => (isDone ? showRestored(item.id) : showSaved(item.id)));
   const moving = useAction(() => moveItem(item.id));
+  const canMove = item.isEncrypted && !isDone;
+  const canShow = isDone ? !item.isSetting : !item.isEncrypted;
   const isEarlier = item.copiedAt.slice(0, DAY_LENGTH) !== report.copy.createdAt.slice(0, DAY_LENGTH);
 
   function describe(): string {
     if (state === 'kept') return t('restore.kept');
     if (state === 'partly') return t('restore.partly');
-    return isDone ? t('restore.returned') : formatBytes(item.sizeBytes);
+    if (isDone) return t('restore.returned');
+    return item.sizeBytes > 0 ? formatBytes(item.sizeBytes) : '';
   }
 
   return (
@@ -67,11 +70,11 @@ export function RestoreRow({ item, restore, areNamesHidden }: RestoreRowProps) {
               {t('restore.earlier', { date: formatDate(new Date(item.copiedAt)) })}
             </span>
           )}
-          {!item.obstacle && <FilePath path={item.path} isHidden={areNamesHidden} />}
+          {!item.obstacle && item.path && <FilePath path={item.path} isHidden={areNamesHidden} />}
         </span>
       </label>
       <span className="item__size">{describe()}</span>
-      {item.isEncrypted && !isDone ? (
+      {canMove && (
         <IconButton
           icon={FolderInput}
           label={t('restore.chooseFolder')}
@@ -79,7 +82,8 @@ export function RestoreRow({ item, restore, areNamesHidden }: RestoreRowProps) {
           isDisabled={isBusy}
           onClick={() => moving.run()}
         />
-      ) : (
+      )}
+      {canShow && (
         <IconButton
           icon={FolderOpen}
           label={t(isDone ? 'item.show' : 'restore.openSaved')}
@@ -90,6 +94,7 @@ export function RestoreRow({ item, restore, areNamesHidden }: RestoreRowProps) {
       {(state === 'attention' || results.get(item.id)?.failure) && (
         <RowAttention
           item={item}
+          titleId={titleId}
           restore={restore}
           areNamesHidden={areNamesHidden}
           /* The pressed button goes away, and the keyboard must not lose its place. */

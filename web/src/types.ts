@@ -125,6 +125,8 @@ export interface RestoreItem {
   oldPath: string;
   path: string;
   copiedAt: string;
+  /** Goes into Windows itself and not into a folder. */
+  isSetting: boolean;
   /** What has to be done before it can be put back. */
   obstacle: Message | null;
   /** The program that has to be closed first. */

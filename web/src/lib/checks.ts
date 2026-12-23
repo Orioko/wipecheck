@@ -16,7 +16,7 @@ export const CHECKS: Record<Category, MessageKey[]> = {
   browsers: ['checkBrowsers', 'checkMozilla'],
   games: ['checkGameSaves', 'checkUnitySaves'],
   notes: ['checkObsidian'],
-  settings: ['checkAppSettings'],
+  settings: ['checkAppSettings', 'checkWindowsSettings'],
   virtual: ['checkVirtualDisks'],
   models: ['checkModels'],
   apps: ['checkPrograms'],

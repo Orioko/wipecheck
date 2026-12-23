@@ -14,6 +14,7 @@ const sample = (changes: Partial<RestoreItem> = {}): RestoreItem => ({
   oldPath: 'C:\\Users\\old\\Notes',
   path: 'C:\\Users\\new\\Notes',
   copiedAt: '2026-12-20T10:00:00',
+  isSetting: false,
   obstacle: null,
   openApp: null,
   isComplete: true,

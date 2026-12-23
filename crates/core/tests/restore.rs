@@ -38,7 +38,10 @@ fn after_a_reinstall_every_file_is_where_it_was() {
     let summary = pcs.put_back(false);
 
     assert!(summary.failed.is_empty() && summary.different.is_empty(), "{summary:?}");
-    assert_eq!(summary.returned.len(), pcs.plan().report.items.len());
+    let plan = pcs.plan();
+    let waiting: Vec<_> = plan.report.items.iter().filter_map(|item| item.obstacle.as_ref()).collect();
+    assert_eq!(waiting, [&Message::TasksByHand, &Message::HostsByHand]);
+    assert_eq!(summary.returned.len() + waiting.len(), plan.report.items.len());
     for saved in
         [r".ssh\id_ed25519", r"Desktop\tax-2026.pdf", r"Second Brain\Ideas.md", r"projects\shop-api\data\orders.sqlite"]
     {

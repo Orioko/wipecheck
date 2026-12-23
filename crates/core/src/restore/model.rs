@@ -53,6 +53,8 @@ pub struct RestoreItem {
     pub is_encrypted: bool,
     /// How many files come from an earlier copy, because the last one lacks them.
     pub older_files: usize,
+    /// It goes to Windows itself and not to a folder.
+    pub is_setting: bool,
 }
 
 /// A drive that this PC does not have, and the folder that takes its files.

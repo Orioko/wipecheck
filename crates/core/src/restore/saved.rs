@@ -35,12 +35,15 @@ pub fn title_of(entry: &Entry) -> Message {
     entry.title_message.clone().unwrap_or_else(|| entry.title.clone().into())
 }
 
+/// The same item has the same one in every copy and in every report.
+pub type Identity = (Category, String, String);
+
 /// Titles often hold a count that changes from copy to copy. Only a project can have two items with the same path, and
-/// damaged items have no path.
-fn identity_of(entry: &Entry) -> (Category, String, String) {
+/// damaged items and settings have no path.
+pub fn identity_of(entry: &Entry) -> Identity {
     let category = entry.category();
-    let title =
-        if category == Category::Code || !entry.stays_inside() { entry.title.to_lowercase() } else { String::new() };
+    let is_named = category == Category::Code || !entry.stays_inside();
+    let title = if is_named { entry.title.to_lowercase() } else { entry.setting.clone().unwrap_or_default() };
     (category, path_key(entry.original_path.as_ref()), title)
 }
 

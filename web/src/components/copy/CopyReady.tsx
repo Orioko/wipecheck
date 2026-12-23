@@ -2,11 +2,11 @@ import { FolderOutput } from 'lucide-react';
 import type { Destination } from '../../hooks/useDestination.ts';
 import type { CopyPassword } from '../../hooks/usePassword.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
+import { describeAmount } from '../../lib/amount.ts';
 import type { CopyFolder } from '../../lib/copy.ts';
 import { letterOf } from '../../lib/destination.ts';
 import { iconOfDrive } from '../../lib/icons.ts';
 import type { Scenario } from '../../lib/places.ts';
-import { totalBytes } from '../../lib/totalBytes.ts';
 import type { Message, ReportItem } from '../../types.ts';
 import { PasswordAdvice } from '../password/PasswordAdvice.tsx';
 import { FilePath } from '../ui/FilePath.tsx';
@@ -31,12 +31,12 @@ interface CopyReadyProps {
 export function CopyReady(props: CopyReadyProps) {
   const { pending, openApps, scenario, destination, areNamesHidden, isRepeated, isBusy, onStart } = props;
   const { password, folders } = props;
-  const { t, formatBytes } = useTranslation();
+  const translator = useTranslation();
+  const { t } = translator;
   const { folder, drive, isUnsafe, setIsChoosing } = destination;
   const isEmpty = pending.length === 0;
   const needsDrive = folder === '' || isUnsafe;
   const letter = letterOf(folder);
-  const values = { items: t('backup.items', { count: pending.length }), size: formatBytes(totalBytes(pending)) };
 
   function nameButton(): string {
     if (isRepeated) return t('backup.saveLeft');
@@ -47,7 +47,7 @@ export function CopyReady(props: CopyReadyProps) {
     <div className="dock__row">
       <IconTile icon={drive ? iconOfDrive(drive) : FolderOutput} tone={isUnsafe ? 'risk' : 'accent'} />
       <div className="dock__text">
-        <p className="dock__title">{isEmpty ? t('backup.nothing') : t(isRepeated ? 'backup.left' : 'backup.ready', values)}</p>
+        <p className="dock__title">{isEmpty ? t('backup.nothing') : t(isRepeated ? 'backup.left' : 'backup.ready', { items: describeAmount(translator, pending) })}</p>
         {!needsDrive && (
           <p className="dock__folder">
             <FilePath path={folder} isHidden={areNamesHidden} />

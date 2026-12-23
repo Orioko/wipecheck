@@ -13,6 +13,7 @@ use crate::files::paths::is_inside;
 use crate::wide::to_verbatim;
 
 const REPLACED: &str = "wipecheck-replaced-";
+const SETTINGS: &str = "Settings";
 
 /// Takes the files that are replaced. They stay on their drive, so moving them costs neither time nor space.
 pub struct Aside {
@@ -47,6 +48,14 @@ impl Aside {
         fs::create_dir_all(place.parent().unwrap_or(&place))?;
         move_file(path, &place)?;
         Ok(place)
+    }
+
+    /// Keeps something that was in no file.
+    pub fn keep(&self, name: &str, content: &[u8]) -> io::Result<()> {
+        let drive = drive_of(&self.home).ok_or(ErrorKind::InvalidInput)?;
+        let folder = self.folder_for(drive)?.join(SETTINGS);
+        fs::create_dir_all(&folder)?;
+        fs::write(folder.join(name), content)
     }
 
     /// The folders that got something. An undone move leaves an empty one.

@@ -10,28 +10,41 @@ use super::model::{MovedDrive, RestoreItem, RestoreReport};
 use super::place::{Relocation, root_of, stays_in_pc};
 use super::profiles::{find_open_app, find_profile, is_whole_profile};
 use super::saved::{SavedItem, choose_newest, title_of};
+use super::settings::SettingsPlace;
 use super::source::{Source, show_time};
 use crate::backup::{Entry, PROGRAM_LIST, PROGRAMS};
 use crate::files::measure::measure_folder;
 use crate::files::paths::{drive_of, is_same_or_inside, is_same_path};
 use crate::message::Message;
 use crate::model::Category;
-use crate::system::SystemInfo;
+use crate::settings::{Homes, Part};
+use crate::system::{HOME, Pc, SystemInfo};
 use crate::vault::Keys;
 use crate::winget::{InstallProgress, SavedPrograms, install_programs};
 
-/// An item together with the folder in the copy and the folder on this PC that takes its files.
+pub enum Place {
+    Folder(PathBuf),
+    /// Settings that are in no folder.
+    Windows(Part),
+    /// The user has to do something first.
+    Nowhere(Message),
+}
+
+/// An item together with the folder in the copy and the place on this PC that takes its files.
 pub struct PlannedItem {
     pub item: RestoreItem,
     pub source: PathBuf,
-    pub target: Option<PathBuf>,
+    pub place: Place,
     /// Files that only an earlier copy has, and where they go.
     pub fillers: Vec<(PathBuf, PathBuf)>,
 }
 
 impl PlannedItem {
     pub fn target(&self) -> Option<&Path> {
-        self.target.as_deref()
+        match &self.place {
+            Place::Folder(folder) => Some(folder),
+            Place::Windows(_) | Place::Nowhere(_) => None,
+        }
     }
 }
 
@@ -40,6 +53,7 @@ pub struct RestorePlan {
     pub report: RestoreReport,
     pub(super) items: Vec<PlannedItem>,
     pub(super) home: PathBuf,
+    pub(super) settings: SettingsPlace,
     /// Real paths, see `Source`.
     pub(super) copies: Vec<PathBuf>,
     /// The same folders as the sources of the items name them.
@@ -78,6 +92,20 @@ fn find_target(root: &Path, category: Category, relocation: &Relocation) -> Resu
     if category == Category::Browsers { find_profile(target) } else { Ok(target) }
 }
 
+fn find_place(entry: &Entry, root: &Path, relocation: &Relocation) -> Place {
+    let Some(setting) = &entry.setting else {
+        return find_target(root, entry.category(), relocation).map_or_else(Place::Nowhere, Place::Folder);
+    };
+    let Some(part) = Part::find(setting) else { return Place::Nowhere(Message::PlaceUnknown) };
+    part.needs_user().map_or(Place::Windows(part), Place::Nowhere)
+}
+
+fn homes(old: &Pc, system: &SystemInfo) -> Homes {
+    let [old, new] = [old.folder(HOME), Some(system.home.as_path())];
+    let show = |home: Option<&Path>| home.map(|home| home.to_string_lossy().into_owned()).unwrap_or_default();
+    Homes { old: show(old), new: show(new) }
+}
+
 /// Whether the copy can tell of every file that it is still intact.
 fn can_be_checked(saved: &SavedItem, checksums: &Checksums) -> bool {
     let is_whole = |count| checksums.count_in(&saved.files) >= count;
@@ -86,7 +114,7 @@ fn can_be_checked(saved: &SavedItem, checksums: &Checksums) -> bool {
 }
 
 fn plan_item(mut saved: SavedItem, relocation: &Relocation, choices: &Choices) -> PlannedItem {
-    if is_whole_profile(saved.entry.original_path.as_ref()) {
+    if is_whole_profile(saved.entry.original_path.as_ref()) || saved.entry.setting.is_some() {
         saved.fillers.clear();
     }
     let size_bytes = size_of(&saved, &choices.keys);
@@ -95,13 +123,15 @@ fn plan_item(mut saved: SavedItem, relocation: &Relocation, choices: &Choices) -
     let root = root_of(&entry, &files);
     let id = entry.saved_in.to_string_lossy().into_owned();
     let chosen = choices.folder_for(&id, &entry.saved_in);
-    let target = chosen.map_or_else(|| find_target(&root, category, relocation), Ok);
-    let path = match &target {
-        Ok(folder) => show_place(folder, &root, entry.original_path.as_ref()),
-        Err(_) => entry.original_path.clone(),
+    let place = chosen.map_or_else(|| find_place(&entry, &root, relocation), Place::Folder);
+    let (path, obstacle) = match &place {
+        Place::Folder(folder) => (show_place(folder, &root, entry.original_path.as_ref()), None),
+        Place::Windows(_) => (String::new(), None),
+        Place::Nowhere(obstacle) => (entry.original_path.clone(), Some(obstacle.clone())),
     };
+    let target = if let Place::Folder(folder) = &place { Some(folder.as_path()) } else { None };
     let is_filled = !fillers.is_empty() && fillers.len() == entry.not_copied.len();
-    let open_app = target.as_ref().ok().filter(|_| category == Category::Browsers).and_then(|path| find_open_app(path));
+    let open_app = target.filter(|_| category == Category::Browsers).and_then(find_open_app);
     let item = RestoreItem {
         id,
         category,
@@ -112,16 +142,16 @@ fn plan_item(mut saved: SavedItem, relocation: &Relocation, choices: &Choices) -
         old_path: entry.original_path,
         path,
         copied_at: show_time(made_at),
-        obstacle: target.as_ref().err().cloned(),
+        obstacle,
         open_app: open_app.map(str::to_owned),
         is_complete: entry.complete || is_filled,
         is_encrypted: entry.is_encrypted,
         older_files: fillers.len(),
+        is_setting: matches!(place, Place::Windows(_)),
     };
-    let target = target.ok();
-    let place = |filler: Filler| Some((filler.source, target.as_ref()?.join(filler.inside)));
-    let fillers = fillers.into_iter().filter_map(place).collect();
-    PlannedItem { item, source: files, target, fillers }
+    let to_pair = |filler: Filler| Some((filler.source, target?.join(filler.inside)));
+    let fillers = fillers.into_iter().filter_map(to_pair).collect();
+    PlannedItem { item, source: files, place, fillers }
 }
 
 /// Drives that the items need and this PC does not have.
@@ -129,7 +159,7 @@ fn list_moved_drives(items: &[PlannedItem], relocation: &Relocation) -> Vec<Move
     let has_moved = |item: &&PlannedItem| {
         let drive = drive_of(item.item.old_path.as_ref())?;
         let folder = relocation.folder_for(&drive);
-        item.target.as_ref().filter(|target| is_same_or_inside(target, &folder)).map(|_| drive)
+        item.target().filter(|target| is_same_or_inside(target, &folder)).map(|_| drive)
     };
     let drives: BTreeSet<_> = items.iter().filter_map(|item| has_moved(&item)).collect();
     let missing = drives.into_iter().filter(|drive| !stays_in_pc(drive, relocation.system));
@@ -166,6 +196,7 @@ impl RestorePlan {
             report,
             items,
             home: system.home.clone(),
+            settings: SettingsPlace { source: system.settings.clone(), homes: homes(&source.pc, system) },
             copies: source.copy_folders(),
             folders,
             keys: choices.keys.clone(),
@@ -177,7 +208,7 @@ impl RestorePlan {
     /// Where the files of an item go. This is the only way from the interface to a path on the PC.
     pub fn place_of(&self, id: &str) -> Result<&Path, Message> {
         let item = self.items.iter().find(|planned| planned.item.id == id).ok_or(Message::NothingSelected)?;
-        item.target.as_ref().map(|_| Path::new(&item.item.path)).ok_or(Message::PlaceUnknown)
+        item.target().map(|_| Path::new(&item.item.path)).ok_or(Message::PlaceUnknown)
     }
 
     /// The folder of an item in the copy, for those who want to take the files by hand.

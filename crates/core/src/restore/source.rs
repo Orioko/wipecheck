@@ -12,7 +12,7 @@ use crate::files::paths::{drive_of, is_same_or_inside, path_key};
 use crate::files::probe::list_folders;
 use crate::files::resolve::resolve;
 use crate::message::Message;
-use crate::system::{Pc, SystemInfo};
+use crate::system::{HOME, Pc, SystemInfo};
 use crate::vault::{Keys, has_key};
 
 /// The interface suggests a folder with this name on every drive, see `destination.ts`.
@@ -72,7 +72,7 @@ fn owner_of(pc: &Pc) -> (String, Option<u32>, String) {
 }
 
 fn home_of(pc: &Pc) -> String {
-    pc.folder("Home").map(path_key).unwrap_or_default()
+    pc.folder(HOME).map(path_key).unwrap_or_default()
 }
 
 fn sort_by_owner(folder: &Path, mut copies: Vec<(Pc, SavedCopy)>) -> Vec<Source> {

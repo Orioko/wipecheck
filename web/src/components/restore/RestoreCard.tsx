@@ -17,6 +17,7 @@ const NEXT: Partial<Record<Category, InterfaceKey>> = {
   notes: 'restore.next.notes',
   browsers: 'restore.next.browsers',
   games: 'restore.next.games',
+  settings: 'restore.next.settings',
 };
 
 export const cardId = (category: Category) => `restore-${category}`;

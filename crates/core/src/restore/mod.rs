@@ -17,6 +17,7 @@ mod put;
 mod run;
 mod same;
 mod saved;
+mod settings;
 mod source;
 mod space;
 mod startup;
