@@ -19,7 +19,14 @@ export function SearchButton({ scope }: { scope: SearchScope }) {
     setQuery('');
     setIsOpen(true);
   }
-  useFindShortcut(open);
+
+  function openByKey(): void {
+    if (isOpen) {
+      field.current?.focus();
+      field.current?.select();
+    } else if (!document.querySelector('dialog[open]')) open();
+  }
+  useFindShortcut(openByKey);
 
   return (
     <>

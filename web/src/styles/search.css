@@ -35,6 +35,23 @@
   color: var(--muted);
 }
 
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+}
+
+/* Between similar names the end of the path makes the difference. */
+.results .path {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+::highlight(found) {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--ink);
+}
+
 .found {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
