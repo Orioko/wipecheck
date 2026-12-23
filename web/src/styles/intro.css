@@ -35,6 +35,24 @@
   stroke-width: 1.4;
 }
 
+/* The choice is more important here than the ring. */
+.intro--start .ring {
+  --size: 6.5rem;
+}
+
+.intro--start .intro__drive {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.intro--start h1 {
+  margin-top: 1.25rem;
+}
+
+.intro--start .intro__question {
+  margin-top: 2rem;
+}
+
 .intro__drive--caution {
   color: var(--caution);
 }
@@ -128,6 +146,17 @@
     translate var(--normal) var(--ease-out);
 }
 
+/* Two cards next to each other have no space for a picture beside the text. */
+.plan:has(.picture):not(:only-child) {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.plan:not(:only-child) .picture {
+  grid-column: 1 / -1;
+  margin-bottom: 0.35rem;
+}
+
 .plan:hover {
   border-color: var(--accent);
   box-shadow: var(--shadow-high);
@@ -215,6 +244,14 @@
 }
 
 @media (width < 34rem) {
+  .plan:has(.picture) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .plan .picture {
+    grid-column: 1 / -1;
+  }
+
   .chips {
     display: grid;
     grid-template-columns: 1fr 1fr;

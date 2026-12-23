@@ -1,4 +1,4 @@
-import { ArchiveRestore, HardDrive, Laptop, RotateCcw, ShieldCheck } from 'lucide-react';
+import { HardDrive, ShieldCheck } from 'lucide-react';
 import { useFoundCopies } from '../../hooks/useFoundCopies.ts';
 import { useMood } from '../../hooks/useMood.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
@@ -7,6 +7,7 @@ import type { Message } from '../../types.ts';
 import { SettingsButton } from '../settings/SettingsButton.tsx';
 import { Ring } from '../ui/Ring.tsx';
 import { PlanCard } from './PlanCard.tsx';
+import { PlanPicture } from './PlanPicture.tsx';
 
 interface StartScreenProps {
   error: Message | null;
@@ -24,7 +25,7 @@ export function StartScreen({ error, onStart, onRestore }: StartScreenProps) {
       <div className="corner">
         <SettingsButton />
       </div>
-      <main className="intro">
+      <main className="intro intro--start">
         <Ring value={0} size="medium" isShared>
           <HardDrive className="intro__drive" aria-hidden="true" />
         </Ring>
@@ -38,17 +39,22 @@ export function StartScreen({ error, onStart, onRestore }: StartScreenProps) {
         <h2 className="intro__question">{t('toolbar.plan')}</h2>
         <div className="plans">
           <PlanCard
-            icon={RotateCcw}
+            image={<PlanPicture id="reinstall" />}
             title={t('plan.reinstall')}
             note={t('plan.reinstallNote')}
             onChoose={() => onStart('reinstall')}
           />
-          <PlanCard icon={Laptop} title={t('plan.newPc')} note={t('plan.newPcNote')} onChoose={() => onStart('newPc')} />
+          <PlanCard
+            image={<PlanPicture id="newPc" />}
+            title={t('plan.newPc')}
+            note={t('plan.newPcNote')}
+            onChoose={() => onStart('newPc')}
+          />
         </div>
         <h2 className="intro__question">{t(isExpected ? 'plan.foundCopy' : 'plan.haveCopy')}</h2>
         <div className="plans">
           <PlanCard
-            icon={ArchiveRestore}
+            image={<PlanPicture id="restore" />}
             isExpected={isExpected}
             title={t('plan.restore')}
             note={

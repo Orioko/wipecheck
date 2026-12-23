@@ -1,0 +1,48 @@
+.picture {
+  width: auto;
+  height: 4.2rem;
+  overflow: visible;
+}
+
+.picture__drive {
+  fill: color-mix(in srgb, var(--accent) 5%, transparent);
+  stroke: var(--control-line);
+  stroke-width: 1.2;
+}
+
+.picture__block {
+  transform-box: fill-box;
+  transform-origin: center;
+  fill: color-mix(in srgb, var(--muted) 45%, transparent);
+  animation: pop 420ms calc(300ms + var(--order) * 35ms) var(--spring) backwards;
+  transition:
+    translate 620ms calc(var(--order) * 22ms) var(--ease-out),
+    scale var(--normal) calc(var(--order) * 22ms) var(--ease-out),
+    opacity var(--normal) calc(var(--order) * 22ms);
+}
+
+.picture__block--risk {
+  fill: var(--risk);
+}
+
+.picture__block--safe {
+  fill: var(--safe);
+}
+
+.plan:is(:hover, :focus-visible) .picture__block {
+  translate: var(--x) var(--y);
+}
+
+.plan:is(:hover, :focus-visible) .picture__block--risk {
+  fill: var(--safe);
+}
+
+/* A reinstall wipes what stays behind, and an old PC keeps it. */
+.plan:is(:hover, :focus-visible) .picture--reinstall .picture__block--plain {
+  opacity: 0;
+  scale: 0;
+}
+
+.plan:is(:hover, :focus-visible) .picture--newPc .picture__block--plain {
+  opacity: 0.45;
+}

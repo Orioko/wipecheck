@@ -14,6 +14,7 @@ import { PlanCard } from '../start/PlanCard.tsx';
 import { ErrorNote } from '../ui/ErrorNote.tsx';
 import { FilePath } from '../ui/FilePath.tsx';
 import { IconButton } from '../ui/IconButton.tsx';
+import { IconTile } from '../ui/IconTile.tsx';
 import { Ring } from '../ui/Ring.tsx';
 
 interface ChooseCopyProps {
@@ -111,7 +112,7 @@ export function ChooseCopy({ areNamesHidden, onOpen, onLeave }: ChooseCopyProps)
           {copies.map((copy) => (
             <PlanCard
               key={copy.id}
-              icon={copy.password === 'nothing' ? Archive : LockKeyhole}
+              image={<IconTile icon={copy.password === 'nothing' ? Archive : LockKeyhole} tone="accent" />}
               title={t('restore.copyOf', { date: formatDate(new Date(copy.createdAt)) })}
               note={describe(copy)}
               path={<FilePath path={copy.folder} isHidden={areNamesHidden} />}
