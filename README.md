@@ -21,6 +21,8 @@ Programs keep their data in `AppData`, and no list has all of them. Folders ther
 
 You can look at the result in two ways: reinstalling Windows on the system drive, or moving to a new PC.
 
+Press `Ctrl+F` in the report to find a folder or a program. The answer says whether it would be lost, and you can tick it right there. If something is in a place that the report only names, such as a synced folder, the search says that too.
+
 A scan can be cancelled at any time. The report leads you through three parts:
 
 1. **Get ready.** Close programs that keep their files locked, and say which repositories of an older Windows are yours.
@@ -29,7 +31,7 @@ A scan can be cancelled at any time. The report leads you through three parts:
 
 A copy can have a password. Set it before you copy, and the files in the copy open only with it. Read [what a password does](#a-copy-with-a-password) first: nobody can recover a forgotten one.
 
-Every file is read back from the other drive and compared with the original. A file that differs is copied again, and if that does not help, it is reported as not saved.
+While a copy runs, Wipecheck says how long it will still take. Every file is read back from the other drive and compared with the original. A file that differs is copied again, and if that does not help, it is reported as not saved.
 
 A copy goes into a new folder with a `manifest.json`. It records where every item came from, whether it is complete, which files could not be copied, and which links to other folders were left out. The file `checksums.sha256` has the SHA-256 of every file. Wipecheck needs it to notice damage and says so if the list itself is gone or incomplete. You can check a copy without Wipecheck too: `sha256sum --check checksums.sha256`.
 
@@ -133,14 +135,16 @@ npm run demo
 | `npm run lint` | Checks the Rust code |
 | `npm run typecheck` | Checks the interface code |
 | `npm run build` | Builds the installer in `target/release/bundle/nsis` |
+| `npm run site:dev` | Shows the page about the program |
+| `npm run site:build` | Builds that page in `dist-site` |
 
-The scanner lives in `crates/core`, and each check is one file in `crates/core/src/detectors`. To add a check, write a `detect` function and list it in `detectors/mod.rs`. The window is in `src-tauri`, the interface in `web`.
+The scanner lives in `crates/core`, and each check is one file in `crates/core/src/detectors`. To add a check, write a `detect` function and list it in `detectors/mod.rs`. The window is in `src-tauri`, the interface in `web`. The page about the program is in `site`. Its demo is the same interface with answers from `site/demo/src` instead of the scanner, so a new command needs an answer there as well.
 
 ### Texts and languages
 
-Every text lives in `locales`, one file per language, and a new feature needs its texts in all of them. `interface` holds the texts of the window, `messages` holds what the scanner says, with the same names as in `crates/core/src/message/mod.rs`. The tests fail when a language lacks a text, a placeholder or a plural form.
+Every text lives in `locales`, one file per language, and a new feature needs its texts in all of them. `interface` holds the texts of the window, `messages` holds what the scanner says, with the same names as in `crates/core/src/message/mod.rs`. The page has texts of its own in `site/locales`. The tests fail when a language lacks a text, a placeholder or a plural form.
 
-To add a language, copy `locales/en.json`, translate it and list it in `web/src/i18n/locales.ts`. Corrections from native speakers are welcome.
+To add a language, copy `locales/en.json` and `site/locales/en.json`, translate them and list the language in `web/src/i18n/locales.ts` and `site/src/i18n/texts.ts`. Corrections from native speakers are welcome.
 
 ## License
 
