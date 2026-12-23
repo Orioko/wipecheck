@@ -6,7 +6,7 @@ Backup tools copy the folders you point them at. The hard part is remembering wh
 
 [Try it in the browser](https://orioko.github.io/wipecheck/) with a made-up PC before you download anything.
 
-![Wipecheck scans a made-up PC, lists what would be lost and copies it to another drive](docs/tour.gif)
+![Wipecheck scans a made-up PC, lists what would be lost, leaves out a folder that nobody needs and copies the rest to another drive](docs/tour.gif)
 
 The PC in the recording is made up, and the copying is sped up.
 
