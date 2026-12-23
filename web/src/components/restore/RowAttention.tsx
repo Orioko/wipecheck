@@ -82,7 +82,7 @@ export function RowAttention({ item, titleId, restore, areNamesHidden, onDecide 
           <div className="attention__buttons" role="group" aria-labelledby={titleId}>
             {!isByHand && item.obstacle.key !== 'placeUnknown' && (
               <button className="button button--soft" type="button" disabled={isBusy} onClick={() => checking.run()}>
-                <RefreshCw aria-hidden="true" />
+                {checking.isRunning ? <span className="spinner" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
                 {t('restore.checkAgain')}
               </button>
             )}
