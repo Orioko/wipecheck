@@ -89,6 +89,7 @@ pub fn check_copies(
             done: 0,
             total: files.len(),
             copied_bytes,
+            kept_bytes: 0,
             total_bytes,
         });
     };

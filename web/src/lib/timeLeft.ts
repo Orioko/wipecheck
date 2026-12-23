@@ -3,6 +3,7 @@ import type { InterfaceKey } from '../i18n/locales.ts';
 export interface Sample {
   /** In milliseconds. */
   at: number;
+  /** What was really moved, without the files that were in place already. */
   bytes: number;
 }
 
@@ -16,11 +17,11 @@ export const addSample = (samples: Sample[], sample: Sample): Sample[] =>
   [...samples, sample].filter(({ at }) => sample.at - at <= WINDOW_MS);
 
 /** Nothing while the speed is not known or nothing moves. */
-export function estimateMinutes(samples: Sample[], totalBytes: number): number | null {
+export function estimateMinutes(samples: Sample[], bytesLeft: number): number | null {
   const [first, last] = [samples[0], samples.at(-1)];
   if (!first || !last || last.at - first.at < SHORTEST_MS || last.bytes <= first.bytes) return null;
   const speed = (last.bytes - first.bytes) / (last.at - first.at);
-  return Math.max(totalBytes - last.bytes, 0) / speed / 60_000;
+  return bytesLeft / speed / 60_000;
 }
 
 /** The longer it takes, the rougher the answer. */

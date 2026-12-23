@@ -36,7 +36,7 @@ export function CopyProgress({ state, title, name, onStop }: CopyProgressProps) 
         <p className="dock__title">{title}</p>
         <p className="dock__amount">
           {t('backup.bytes', { copied: formatBytes(copied), total: formatBytes(state.totalBytes) })}
-          {!isStopping && <TimeLeft copiedBytes={copied} totalBytes={state.totalBytes} />}
+          {!isStopping && <TimeLeft movedBytes={copied - state.keptBytes} bytesLeft={state.totalBytes - copied} />}
         </p>
       </div>
       <button className="button button--soft" type="button" disabled={isStopping} onClick={onStop}>

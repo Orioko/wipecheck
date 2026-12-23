@@ -1,6 +1,7 @@
 use std::fs;
 use std::io;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use rayon::prelude::*;
 
@@ -16,9 +17,17 @@ pub struct Bringing<'a> {
     pub checksums: &'a Checksums,
     pub keys: &'a Keys,
     pub monitor: &'a CopyMonitor<'a>,
+    pub kept_bytes: &'a AtomicU64,
 }
 
 impl Bringing<'_> {
+    /// Counts what the PC has already.
+    pub fn keep(&self, bytes: u64) {
+        self.kept_bytes.fetch_add(bytes, Ordering::Relaxed);
+        self.monitor.add(bytes);
+        self.monitor.add_checked(bytes);
+    }
+
     fn bring_file(&self, source: &Path, target: &Path) -> io::Result<()> {
         let expected = self.checksums.of(source);
         if let Some(key) = self.keys.of(source) {

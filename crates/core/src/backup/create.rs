@@ -65,7 +65,7 @@ pub fn create_backup(
     for (done, (item, plan)) in planned.iter().enumerate() {
         let report = |copied_bytes| {
             let label = item.title.clone();
-            notify(BackupProgress { label, done, total: planned.len(), copied_bytes, total_bytes });
+            notify(BackupProgress { label, done, total: planned.len(), copied_bytes, kept_bytes: 0, total_bytes });
         };
         report(copied_bytes);
         let monitor = CopyMonitor::new(copied_bytes, is_cancelled, &report);

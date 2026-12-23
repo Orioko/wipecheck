@@ -9,7 +9,7 @@ import type { BackupProgress, BackupSummary, Message } from '../types.ts';
 /** There is no label until the first item starts. */
 export type Copying = Omit<BackupProgress, 'label'> & { label: Message | null };
 
-export const startCopying = (total: number): Copying => ({ label: null, done: 0, total, copiedBytes: 0, totalBytes: 0 });
+export const startCopying = (total: number): Copying => ({ label: null, done: 0, total, copiedBytes: 0, keptBytes: 0, totalBytes: 0 });
 
 export type BackupState =
   | { status: 'idle' }

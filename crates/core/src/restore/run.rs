@@ -1,5 +1,5 @@
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use super::aside::Aside;
 use super::bring::Bringing;
@@ -98,16 +98,17 @@ pub fn restore(
     let aside = replaces.then(|| Aside::new(&plan.home));
     let total_bytes = selected.iter().map(|planned| planned.item.size_bytes).sum();
     let mut copied_bytes = 0;
+    let kept_bytes = AtomicU64::new(0);
     let mut summary = RestoreSummary::default();
     for (done, planned) in selected.iter().enumerate() {
         let PlannedItem { item, source, place, .. } = planned;
         let report = |copied_bytes| {
-            let label = item.title.clone();
-            notify(BackupProgress { label, done, total: selected.len(), copied_bytes, total_bytes });
+            let (label, kept_bytes) = (item.title.clone(), kept_bytes.load(Ordering::Relaxed));
+            notify(BackupProgress { label, done, total: selected.len(), copied_bytes, kept_bytes, total_bytes });
         };
         report(copied_bytes);
         let monitor = CopyMonitor::new(copied_bytes, is_cancelled, &report);
-        let bringing = Bringing { checksums: &checksums, keys: &plan.keys, monitor: &monitor };
+        let bringing = Bringing { checksums: &checksums, keys: &plan.keys, monitor: &monitor, kept_bytes: &kept_bytes };
         let outcome = match place {
             Place::Folder(target) => put_into_folder(planned, target, plan, aside.as_ref(), &bringing),
             Place::Windows(part) => Ok(put_settings(*part, source, &plan.settings, aside.as_ref(), &bringing)),

@@ -106,6 +106,8 @@ pub struct BackupProgress {
     pub done: usize,
     pub total: usize,
     pub copied_bytes: u64,
+    /// The part of `copied_bytes` that was in place already, so it says nothing about the speed.
+    pub kept_bytes: u64,
     pub total_bytes: u64,
 }
 

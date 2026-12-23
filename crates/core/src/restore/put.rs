@@ -134,8 +134,7 @@ impl Putting<'_> {
         let there = if unit.existing.is_empty() { Ok(None) } else { size_if_there(unit, self.bringing) };
         let result = match there {
             Ok(Some(size)) => {
-                self.bringing.monitor.add(size);
-                self.bringing.monitor.add_checked(size);
+                self.bringing.keep(size);
                 Ok(())
             }
             Ok(None) if unit.existing.is_empty() => place(unit, None, self.bringing),
@@ -257,7 +256,7 @@ pub fn find_missing(source: &Path, target: &Path, checksums: &Checksums, keys: &
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::AtomicBool;
+    use std::sync::atomic::{AtomicBool, AtomicU64};
     use std::thread::sleep;
     use std::time::Duration;
 
@@ -287,7 +286,12 @@ mod tests {
             &target,
             false,
             None,
-            &Bringing { checksums: NO_CHECKSUMS, keys: &keys, monitor: &CopyMonitor::new(0, &is_cancelled, &|_| {}) },
+            &Bringing {
+                checksums: NO_CHECKSUMS,
+                keys: &keys,
+                monitor: &CopyMonitor::new(0, &is_cancelled, &|_| {}),
+                kept_bytes: &AtomicU64::new(0),
+            },
         );
         assert!(outcome.failed.is_empty() && outcome.different.is_empty());
         let names: Vec<_> = fs::read_dir(&target).unwrap().map(|entry| entry.unwrap().file_name()).collect();
@@ -311,7 +315,12 @@ mod tests {
             &target,
             false,
             None,
-            &Bringing { checksums: NO_CHECKSUMS, keys: &Keys::default(), monitor: &monitor },
+            &Bringing {
+                checksums: NO_CHECKSUMS,
+                keys: &Keys::default(),
+                monitor: &monitor,
+                kept_bytes: &AtomicU64::new(0),
+            },
         );
         assert_eq!((outcome.failed.len(), outcome.different), (0, vec![show(&target.join("a"))]));
         assert_eq!(fs::read_to_string(target.join("a")).unwrap(), "mine");
@@ -333,7 +342,12 @@ mod tests {
             place(
                 &unit,
                 Some(&aside),
-                &Bringing { checksums: NO_CHECKSUMS, keys: &Keys::default(), monitor: &monitor }
+                &Bringing {
+                    checksums: NO_CHECKSUMS,
+                    keys: &Keys::default(),
+                    monitor: &monitor,
+                    kept_bytes: &AtomicU64::new(0)
+                }
             )
             .is_err()
         );

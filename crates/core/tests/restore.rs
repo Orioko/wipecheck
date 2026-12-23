@@ -9,7 +9,7 @@ use std::fs::{self, File};
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use scan_all::scan_all;
 use two_pcs::{TwoPcs, folder, list, put, put_back, read};
@@ -105,6 +105,25 @@ fn the_second_time_changes_nothing() {
     let summary = pcs.put_back(true);
     assert_eq!((summary.returned.len(), summary.replaced.len()), (1, 0), "{summary:?}");
     assert_eq!(list(&pcs.new.home), files);
+}
+
+#[test]
+fn files_that_are_in_place_do_not_count_for_the_speed() {
+    let pcs = TwoPcs::new();
+    let (first, second) = (pcs.old.home.join("first"), pcs.old.home.join("second"));
+    put(&first.join("a.txt"), "12345");
+    put(&second.join("b.txt"), "123");
+    pcs.save(&[&folder(Category::Files, &first), &folder(Category::Files, &second)]);
+    let plan = pcs.plan();
+    let kept_during = |ids: &[String]| {
+        let kept = AtomicU64::new(0);
+        let note = |progress: BackupProgress| kept.store(progress.kept_bytes, Ordering::Relaxed);
+        restore(&plan, ids, false, &AtomicBool::new(false), &note).unwrap();
+        kept.into_inner()
+    };
+    let ids: Vec<_> = plan.report.items.iter().map(|item| item.id.clone()).collect();
+    assert_eq!(kept_during(&ids[..1]), 0);
+    assert_eq!(kept_during(&ids), 5);
 }
 
 #[test]

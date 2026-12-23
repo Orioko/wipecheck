@@ -40,7 +40,7 @@ export async function moveBytes(pieces: Piece[], tell: (progress: BackupProgress
     const ticks = Math.max(1, Math.round((bytes / (totalBytes || 1)) * (COPYING_MS / TICK_MS)));
     for (let tick = 0; tick < ticks; tick += 1) {
       if (work.isStopped) return done;
-      tell({ label, done, total, copiedBytes: before + (bytes * tick) / ticks, totalBytes });
+      tell({ label, done, total, copiedBytes: before + (bytes * tick) / ticks, keptBytes: 0, totalBytes });
       await pause(TICK_MS);
     }
     before += bytes;

@@ -119,6 +119,8 @@ export interface ScanProgress {
 
 export interface BackupProgress extends ScanProgress {
   copiedBytes: number;
+  /** The part of `copiedBytes` that was in place already, so it says nothing about the speed. */
+  keptBytes: number;
   totalBytes: number;
 }
 

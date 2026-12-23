@@ -17,8 +17,8 @@ test('says nothing while nothing moves', () => {
 });
 
 test('a steady copy needs as long as the rest divided by the speed', () => {
-  assert.equal(estimateMinutes(steady(10, 100), 7000), 1);
-  assert.equal(estimateMinutes(steady(10, 100), 900), 0);
+  assert.equal(estimateMinutes(steady(10, 100), 6000), 1);
+  assert.equal(estimateMinutes(steady(10, 100), 0), 0);
 });
 
 test('only the last half a minute counts, so a slow start is forgotten', () => {
@@ -27,7 +27,7 @@ test('only the last half a minute counts, so a slow start is forgotten', () => {
     samples = addSample(samples, { at, bytes: at < MINUTE ? at : MINUTE + (at - MINUTE) * 10 });
   }
   assert.equal(samples[0]?.at, 2 * MINUTE - 30_000);
-  assert.equal(estimateMinutes(samples, 11 * MINUTE + 10 * MINUTE), 1);
+  assert.equal(estimateMinutes(samples, 10 * MINUTE), 1);
 });
 
 test('a long wait is told roughly and never as zero', () => {
