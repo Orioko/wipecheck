@@ -1,0 +1,87 @@
+.earlier {
+  margin-top: 1.5rem;
+  animation: rise 520ms 200ms var(--ease-out) backwards;
+}
+
+.earlier .note {
+  align-items: start;
+}
+
+.earlier .dock__row {
+  border-top: 1px solid var(--line);
+  animation: appear 380ms var(--ease-out);
+}
+
+.earlier .path {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.earlier__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.count {
+  --tone: var(--caution);
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.count svg {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--tone);
+}
+
+.count--same {
+  --tone: var(--safe);
+}
+
+.count--damaged,
+.count--missing {
+  --tone: var(--risk);
+}
+
+.check-result {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.check-result:not(:empty) {
+  margin-top: 0.6rem;
+}
+
+.check-result__bad {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.check-result__good {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.check-result__good .drawn-check {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  color: var(--safe);
+}

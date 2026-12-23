@@ -1,18 +1,9 @@
-import type { BackupSummary, SkippedLink } from '../types.ts';
+import type { BackupSummary, ComparedFolder, SkippedLink } from '../types.ts';
 
 /** Every attempt makes a folder of its own inside the destination. */
-export interface CopyFolder {
-  path: string;
-  destination: string;
-  /** There is a page in it that says how to put the files back. */
-  hasGuide: boolean;
-  /** The files in it open only with a password. */
-  isEncrypted: boolean;
-  /** The program itself lies next to it. */
-  hasProgram: boolean;
-}
+export type CopyFolder = ComparedFolder;
 
-/** Everything that was saved since the scan. Several attempts add up to one copy. */
+/** Everything that is saved. Several attempts add up to one copy. */
 export interface Copy {
   /** Items that are completely in one of the folders. */
   saved: ReadonlySet<string>;
@@ -36,18 +27,17 @@ export function findSecrecy(folders: CopyFolder[]): 'open' | 'partly' | 'encrypt
   return folders.every((folder) => folder.isEncrypted) ? 'encrypted' : 'partly';
 }
 
-export function addSummary(
-  { saved, folders, links }: Copy,
-  summary: BackupSummary,
-  destination: string,
-  hasGuide: boolean,
-): Copy {
-  const isNew = ({ path }: SkippedLink) => !links.some((known) => known.path === path);
-  const { isEncrypted, hasProgram } = summary;
-  const folder = { path: summary.folder, destination, hasGuide, isEncrypted, hasProgram };
+export function joinCopies(one: Copy, other: Copy): Copy {
+  const isNew = ({ path }: { path: string }, known: { path: string }[]) => known.every((item) => item.path !== path);
   return {
-    saved: new Set([...saved, ...summary.saved]),
-    folders: hasFiles(summary) ? [...folders, folder] : folders,
-    links: [...links, ...summary.links.filter(isNew)],
+    saved: new Set([...one.saved, ...other.saved]),
+    folders: [...one.folders, ...other.folders.filter((folder) => isNew(folder, one.folders))],
+    links: [...one.links, ...other.links.filter((link) => isNew(link, one.links))],
   };
+}
+
+export function addSummary(copy: Copy, summary: BackupSummary, destination: string, hasGuide: boolean): Copy {
+  const { folder: path, saved, links, isEncrypted, hasProgram } = summary;
+  const folders = hasFiles(summary) ? [{ path, destination, hasGuide, isEncrypted, hasProgram }] : [];
+  return joinCopies(copy, { saved: new Set(saved), folders, links });
 }

@@ -40,6 +40,8 @@
       "one": "{count} élément n’est pas encore dans la copie",
       "other": "{count} éléments ne sont pas encore dans la copie"
     },
+    "verdict.outdated": "Il manque des éléments dans votre dernière copie",
+    "verdict.upToDate": "Votre dernière copie est toujours à jour",
     "verdict.copied": {
       "one": "La copie est prête. Il reste {count} étape",
       "other": "La copie est prête. Il reste {count} étapes"
@@ -56,6 +58,25 @@
       "one": "Wipecheck ne connaît pas {count} programme. Voyez « {title} » plus bas.",
       "other": "Wipecheck ne connaît pas {count} programmes. Voyez « {title} » plus bas."
     },
+    "earlier.title": "Dernière copie du {date}",
+    "earlier.same": { "one": "{count} inchangé", "other": "{count} inchangés" },
+    "earlier.changed": { "one": "{count} modifié", "other": "{count} modifiés" },
+    "earlier.missing": { "one": "{count} absent de la copie", "other": "{count} absents de la copie" },
+    "earlier.locked": "La copie a un mot de passe. Sans lui, des fichiers inchangés peuvent apparaître comme modifiés.",
+    "earlier.check": "Vérifier les fichiers de la copie",
+    "earlier.checking": "Vérification des fichiers de la copie",
+    "earlier.stopped": "La vérification a été arrêtée.",
+    "earlier.badFiles": {
+      "one": "{count} fichier de la copie est endommagé ou manquant",
+      "other": "{count} fichiers de la copie sont endommagés ou manquants"
+    },
+    "earlier.badFilesNote": "Ce qu’ils contenaient ne compte plus comme enregistré. Copiez-le à nouveau, de préférence sur un autre disque.",
+    "earlier.intact": {
+      "one": "{count} fichier vérifié, aucun dommage",
+      "other": "{count} fichiers vérifiés, aucun dommage"
+    },
+    "earlier.damaged": { "one": "{count} endommagé dans la copie", "other": "{count} endommagés dans la copie" },
+    "earlier.unknown": "Les copies des anciennes versions de Wipecheck ne peuvent pas être vérifiées.",
     "step.before": "Préparez-vous",
     "step.copy": "Enregistrez une copie",
     "step.after": "Terminez vous-même",
@@ -99,10 +120,17 @@
     "item.private": "Privé",
     "item.saved": "Enregistré",
     "item.changed": "Dernière modification : {date}",
+    "item.changedFiles": {
+      "one": "{count} fichier nouveau ou modifié",
+      "other": "{count} fichiers nouveaux ou modifiés"
+    },
+    "item.changedSettings": "A changé depuis la dernière copie",
+    "item.damaged": "Endommagé dans la copie",
     "item.bookmarksOnly": "Favoris seulement",
     "item.show": "Afficher dans le dossier",
     "list.showMore": "Afficher {count} de plus",
     "list.showFewer": "Afficher moins",
+    "list.more": { "one": "Et {count} de plus", "other": "Et {count} de plus" },
     "tasks.title": "À faire vous-même",
     "tasks.note": "Ici, copier des fichiers ne suffit pas.",
     "task.markDone": "Marquer comme fait",

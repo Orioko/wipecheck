@@ -25,13 +25,22 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
   const { t, say, formatBytes, formatDay } = useTranslation();
   const { selection, isBusy, areNamesHidden } = rows;
   const showing = useAction(() => showItem(item.id));
-  const [titleId, detailId, sizeId] = [useId(), useId(), useId()];
+  const [titleId, detailId, noteId, sizeId] = [useId(), useId(), useId(), useId()];
   const title = say(item.title, areNamesHidden && item.titleIsPrivate);
   const state = savedStateOf(item.id, rows);
   const needsTrust = item.manualStep?.key === 'trustRepoHint';
   const hint = item.manualStep && ROW_HINTS.has(item.manualStep.key) ? item.manualStep : null;
   const size = item.sizeBytes === null ? null : formatBytes(item.sizeBytes);
   const result: Record<SavedState, string | null> = { no: size, partly: t('item.bookmarksOnly'), yes: t('item.saved') };
+
+  function describeCopy(): string | null {
+    if (state !== 'no') return null;
+    if (rows.damaged.has(item.id)) return t('item.damaged');
+    const count = rows.changed.get(item.id);
+    if (count === undefined) return null;
+    return item.path ? t('item.changedFiles', { count }) : t('item.changedSettings');
+  }
+  const copyNote = describeCopy();
 
   return (
     <li className="item" data-saved={state}>
@@ -43,7 +52,7 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
               className="checkbox"
               type="checkbox"
               aria-labelledby={titleId}
-              aria-describedby={`${detailId} ${sizeId}`}
+              aria-describedby={`${detailId} ${noteId} ${sizeId}`}
               checked={selection.ids.has(item.id)}
               disabled={isBusy}
               onChange={(event) => selection.toggle([item.id], event.target.checked)}
@@ -59,6 +68,11 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
           {item.detail && !needsTrust && <span className="item__detail">{say(item.detail, areNamesHidden)}</span>}
           {item.changedAt && (
             <span className="item__detail" id={detailId}>{t('item.changed', { date: formatDay(new Date(item.changedAt)) })}</span>
+          )}
+          {copyNote && (
+            <span className="item__caution" id={noteId}>
+              {copyNote}
+            </span>
           )}
           {hint && <span className="item__detail">{say(hint, areNamesHidden)}</span>}
           {/* Names say enough here, and the paths are almost the same. */}

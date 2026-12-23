@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from '../i18n/TranslationProvider.tsx';
 import { runBackup, saveGuide, stopCopying, toMessage } from '../lib/backend.ts';
-import { addSummary, hasFiles, NO_COPY, withoutIncomplete, type Copy } from '../lib/copy.ts';
+import { addSummary, hasFiles, joinCopies, NO_COPY, withoutIncomplete, type Copy } from '../lib/copy.ts';
 import { composeGuide, type CopyOrder } from '../lib/guide.ts';
 import { pause } from '../lib/pause.ts';
 import type { BackupProgress, BackupSummary, Message } from '../types.ts';
@@ -20,12 +20,15 @@ export type BackupState =
 export interface Backup {
   state: BackupState;
   isBusy: boolean;
+  /** What was made now together with what earlier copies still have. */
   copy: Copy;
   /** Items of programs that are still open are copied too, but they do not count as saved. */
   start: (order: CopyOrder, destination: string, inUse: ReadonlySet<string>) => Promise<void>;
   stop: () => void;
-  /** The next report starts without a copy. */
-  forget: () => void;
+  /** Replaces what is known about earlier copies. */
+  recall: (earlier: Copy) => void;
+  /** The next report has only the earlier copies. */
+  startOver: (earlier: Copy) => void;
 }
 
 /** Long enough to notice that something was copied. */
@@ -33,7 +36,8 @@ export const SHORTEST_COPY_MS = 900;
 
 export function useBackup(): Backup {
   const [state, setState] = useState<BackupState>({ status: 'idle' });
-  const [copy, setCopy] = useState(NO_COPY);
+  const [earlier, setEarlier] = useState(NO_COPY);
+  const [made, setMade] = useState(NO_COPY);
 
   const translator = useTranslation();
 
@@ -57,7 +61,7 @@ export function useBackup(): Backup {
       const [result] = await Promise.all([runBackup(ids, destination, showProgress), pause(SHORTEST_COPY_MS)]);
       const summary = withoutIncomplete(result, inUse);
       const hasGuide = await addGuide(order, summary);
-      setCopy((known) => addSummary(known, summary, destination, hasGuide));
+      setMade((known) => addSummary(known, summary, destination, hasGuide));
       setState({ status: 'finished', summary });
     } catch (error) {
       setState({ status: 'failed', message: toMessage(error) });
@@ -69,10 +73,19 @@ export function useBackup(): Backup {
     void stopCopying();
   }
 
-  function forget(): void {
+  function startOver(copy: Copy): void {
     setState({ status: 'idle' });
-    setCopy(NO_COPY);
+    setEarlier(copy);
+    setMade(NO_COPY);
   }
 
-  return { state, isBusy: state.status === 'copying' || state.status === 'stopping', copy, start, stop, forget };
+  return {
+    state,
+    isBusy: state.status === 'copying' || state.status === 'stopping',
+    copy: useMemo(() => joinCopies(earlier, made), [earlier, made]),
+    start,
+    stop,
+    recall: setEarlier,
+    startOver,
+  };
 }

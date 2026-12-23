@@ -40,6 +40,8 @@
       "one": "{count} item is not in the copy yet",
       "other": "{count} items are not in the copy yet"
     },
+    "verdict.outdated": "Your last copy does not have everything",
+    "verdict.upToDate": "Your last copy is up to date",
     "verdict.copied": {
       "one": "The copy is ready. {count} step left",
       "other": "The copy is ready. {count} steps left"
@@ -56,6 +58,25 @@
       "one": "Wipecheck does not know {count} program. See “{title}” below.",
       "other": "Wipecheck does not know {count} programs. See “{title}” below."
     },
+    "earlier.title": "Last copy from {date}",
+    "earlier.same": { "one": "{count} unchanged", "other": "{count} unchanged" },
+    "earlier.changed": { "one": "{count} changed", "other": "{count} changed" },
+    "earlier.missing": { "one": "{count} not in the copy", "other": "{count} not in the copy" },
+    "earlier.locked": "The copy has a password. Without it, some unchanged files may be listed as changed.",
+    "earlier.check": "Check the files of the copy",
+    "earlier.checking": "Checking the files of the copy",
+    "earlier.stopped": "The check was stopped.",
+    "earlier.badFiles": {
+      "one": "{count} file of the copy is damaged or missing",
+      "other": "{count} files of the copy are damaged or missing"
+    },
+    "earlier.badFilesNote": "What was in them no longer counts as saved. Copy it again, better to another drive.",
+    "earlier.intact": {
+      "one": "{count} file checked, no damage found",
+      "other": "{count} files checked, no damage found"
+    },
+    "earlier.damaged": { "one": "{count} damaged in the copy", "other": "{count} damaged in the copy" },
+    "earlier.unknown": "Copies from older versions of Wipecheck cannot be checked.",
     "step.before": "Get ready",
     "step.copy": "Save a copy",
     "step.after": "Do the rest by hand",
@@ -99,10 +120,14 @@
     "item.private": "Private",
     "item.saved": "Saved",
     "item.changed": "Last change: {date}",
+    "item.changedFiles": { "one": "{count} new or changed file", "other": "{count} new or changed files" },
+    "item.changedSettings": "Changed since the last copy",
+    "item.damaged": "Damaged in the copy",
     "item.bookmarksOnly": "Bookmarks only",
     "item.show": "Show in folder",
     "list.showMore": "Show {count} more",
     "list.showFewer": "Show fewer",
+    "list.more": { "one": "And {count} more", "other": "And {count} more" },
     "tasks.title": "What to do yourself",
     "tasks.note": "Copying files is not enough here.",
     "task.markDone": "Mark as done",

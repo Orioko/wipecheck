@@ -16,7 +16,7 @@ const patterns = [...code.matchAll(/`([a-zA-Z]+\.[^`\s]*\$\{[^`\s]*)`/g)].map(
 
 test('every text of the interface is used', () => {
   const unused = Object.keys(LOCALES.en.interface).filter(
-    (key) => !code.includes(`'${key}'`) && !patterns.some((pattern) => pattern.test(key)),
+    (key) => !code.includes(`'${key}'`) && !code.includes(`"${key}"`) && !patterns.some((pattern) => pattern.test(key)),
   );
   assert.deepEqual(unused, [], 'remove these keys from locales/*.json');
 });

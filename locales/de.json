@@ -40,6 +40,8 @@
       "one": "{count} Element ist noch nicht in der Kopie",
       "other": "{count} Elemente sind noch nicht in der Kopie"
     },
+    "verdict.outdated": "In Ihrer letzten Kopie fehlt etwas",
+    "verdict.upToDate": "Ihre letzte Kopie ist noch aktuell",
     "verdict.copied": {
       "one": "Die Kopie ist fertig. Noch {count} Schritt",
       "other": "Die Kopie ist fertig. Noch {count} Schritte"
@@ -56,6 +58,25 @@
       "one": "Wipecheck kennt {count} Programm nicht. Siehe „{title}“ weiter unten.",
       "other": "Wipecheck kennt {count} Programme nicht. Siehe „{title}“ weiter unten."
     },
+    "earlier.title": "Letzte Kopie vom {date}",
+    "earlier.same": { "one": "{count} unverändert", "other": "{count} unverändert" },
+    "earlier.changed": { "one": "{count} geändert", "other": "{count} geändert" },
+    "earlier.missing": { "one": "{count} nicht in der Kopie", "other": "{count} nicht in der Kopie" },
+    "earlier.locked": "Die Kopie hat ein Passwort. Ohne es können unveränderte Dateien als geändert erscheinen.",
+    "earlier.check": "Dateien der Kopie prüfen",
+    "earlier.checking": "Dateien der Kopie werden geprüft",
+    "earlier.stopped": "Die Prüfung wurde angehalten.",
+    "earlier.badFiles": {
+      "one": "{count} Datei der Kopie ist beschädigt oder fehlt",
+      "other": "{count} Dateien der Kopie sind beschädigt oder fehlen"
+    },
+    "earlier.badFilesNote": "Was darin war, gilt nicht mehr als gesichert. Kopieren Sie es noch einmal, am besten auf ein anderes Laufwerk.",
+    "earlier.intact": {
+      "one": "{count} Datei geprüft, keine Schäden",
+      "other": "{count} Dateien geprüft, keine Schäden"
+    },
+    "earlier.damaged": { "one": "{count} in der Kopie beschädigt", "other": "{count} in der Kopie beschädigt" },
+    "earlier.unknown": "Kopien älterer Wipecheck-Versionen lassen sich nicht prüfen.",
     "step.before": "Vorbereiten",
     "step.copy": "Kopie speichern",
     "step.after": "Selbst erledigen",
@@ -99,10 +120,14 @@
     "item.private": "Privat",
     "item.saved": "Gesichert",
     "item.changed": "Letzte Änderung: {date}",
+    "item.changedFiles": { "one": "{count} neue oder geänderte Datei", "other": "{count} neue oder geänderte Dateien" },
+    "item.changedSettings": "Seit der letzten Kopie geändert",
+    "item.damaged": "In der Kopie beschädigt",
     "item.bookmarksOnly": "Nur Lesezeichen",
     "item.show": "Im Ordner anzeigen",
     "list.showMore": "{count} weitere anzeigen",
     "list.showFewer": "Weniger anzeigen",
+    "list.more": { "one": "Und {count} weitere", "other": "Und {count} weitere" },
     "tasks.title": "Was Sie selbst tun müssen",
     "tasks.note": "Hier reicht das Kopieren von Dateien nicht aus.",
     "task.markDone": "Als erledigt markieren",

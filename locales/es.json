@@ -40,6 +40,8 @@
       "one": "{count} elemento aún no está en la copia",
       "other": "{count} elementos aún no están en la copia"
     },
+    "verdict.outdated": "Tu última copia no lo tiene todo",
+    "verdict.upToDate": "Tu última copia sigue al día",
     "verdict.copied": {
       "one": "La copia está lista. Queda {count} paso",
       "other": "La copia está lista. Quedan {count} pasos"
@@ -56,6 +58,25 @@
       "one": "Wipecheck no conoce {count} programa. Mira «{title}» más abajo.",
       "other": "Wipecheck no conoce {count} programas. Mira «{title}» más abajo."
     },
+    "earlier.title": "Última copia del {date}",
+    "earlier.same": { "one": "{count} sin cambios", "other": "{count} sin cambios" },
+    "earlier.changed": { "one": "{count} cambiado", "other": "{count} cambiados" },
+    "earlier.missing": { "one": "{count} no está en la copia", "other": "{count} no están en la copia" },
+    "earlier.locked": "La copia tiene contraseña. Sin ella, algunos archivos sin cambios pueden aparecer como cambiados.",
+    "earlier.check": "Comprobar los archivos de la copia",
+    "earlier.checking": "Comprobando los archivos de la copia",
+    "earlier.stopped": "La comprobación se detuvo.",
+    "earlier.badFiles": {
+      "one": "{count} archivo de la copia está dañado o falta",
+      "other": "{count} archivos de la copia están dañados o faltan"
+    },
+    "earlier.badFilesNote": "Lo que contenían ya no cuenta como guardado. Cópialo de nuevo, mejor en otra unidad.",
+    "earlier.intact": {
+      "one": "{count} archivo comprobado, sin daños",
+      "other": "{count} archivos comprobados, sin daños"
+    },
+    "earlier.damaged": { "one": "{count} dañado en la copia", "other": "{count} dañados en la copia" },
+    "earlier.unknown": "Las copias de versiones antiguas de Wipecheck no se pueden comprobar.",
     "step.before": "Prepárate",
     "step.copy": "Guarda una copia",
     "step.after": "Termina tú mismo",
@@ -99,10 +120,14 @@
     "item.private": "Privado",
     "item.saved": "Guardado",
     "item.changed": "Último cambio: {date}",
+    "item.changedFiles": { "one": "{count} archivo nuevo o cambiado", "other": "{count} archivos nuevos o cambiados" },
+    "item.changedSettings": "Ha cambiado desde la última copia",
+    "item.damaged": "Dañado en la copia",
     "item.bookmarksOnly": "Solo marcadores",
     "item.show": "Mostrar en la carpeta",
     "list.showMore": "Mostrar {count} más",
     "list.showFewer": "Mostrar menos",
+    "list.more": { "one": "Y {count} más", "other": "Y {count} más" },
     "tasks.title": "Lo que debes hacer tú",
     "tasks.note": "Aquí no basta con copiar archivos.",
     "task.markDone": "Marcar como hecho",

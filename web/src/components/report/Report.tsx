@@ -1,9 +1,13 @@
+import { useMemo } from 'react';
 import type { Backup } from '../../hooks/useBackup.ts';
 import { useCloseQuestion } from '../../hooks/useCloseQuestion.ts';
+import type { LastCopy } from '../../hooks/useLastCopy.ts';
 import { isCopyOver, useReport } from '../../hooks/useReport.ts';
 import type { Session } from '../../hooks/useSession.ts';
+import { countChangedFiles, countItems } from '../../lib/comparison.ts';
 import type { ScanReport } from '../../types.ts';
 import { CopyDock } from '../copy/CopyDock.tsx';
+import { EarlierCard } from '../earlier/EarlierCard.tsx';
 import { LossSection } from '../losses/LossSection.tsx';
 import { UnknownSection } from '../losses/UnknownSection.tsx';
 import type { RowContext } from '../losses/rows.ts';
@@ -18,15 +22,29 @@ interface ReportProps {
   report: ScanReport;
   session: Session;
   backup: Backup;
+  lastCopy: LastCopy;
   onRescan: () => void;
 }
 
-export function Report({ report, session, backup, onRescan }: ReportProps) {
+export function Report({ report, session, backup, lastCopy, onRescan }: ReportProps) {
   const { scenario, areNamesHidden } = session;
-  const state = useReport(report, session, backup);
+  const state = useReport(report, session, backup, lastCopy);
   const { places, progress, pending, selection, partlySaved, savedByHand, isBusy } = state;
+  const { comparison } = lastCopy;
+  const { saved } = backup.copy;
   const closing = useCloseQuestion(isBusy);
-  const rows: RowContext = { selection, saved: backup.copy.saved, partlySaved, savedByHand, isBusy, areNamesHidden };
+  const changed = useMemo(() => countChangedFiles(comparison), [comparison]);
+  const damaged = useMemo(() => new Set(comparison?.damaged), [comparison]);
+  const rows: RowContext = {
+    selection,
+    saved,
+    partlySaved,
+    changed,
+    damaged,
+    savedByHand,
+    isBusy,
+    areNamesHidden,
+  };
 
   return (
     <div className="screen">
@@ -38,10 +56,22 @@ export function Report({ report, session, backup, onRescan }: ReportProps) {
           progress={progress}
           pending={pending}
           copy={backup.copy}
+          isFromBefore={comparison !== null && backup.state.status === 'idle'}
           uncheckedCount={report.problems.length}
-          unknownCount={places.unknown.filter((item) => !backup.copy.saved.has(item.id)).length}
+          unknownCount={places.unknown.filter((item) => !saved.has(item.id)).length}
           areNamesHidden={areNamesHidden}
         />
+        {/* A new copy has a report of its own at the bottom. */}
+        {comparison && backup.state.status !== 'finished' && (
+          <EarlierCard
+            comparison={comparison}
+            lastCopy={lastCopy}
+            counts={countItems(comparison, places.lost, saved)}
+            isFolderKnown={progress.done === progress.total}
+            isBusy={isBusy}
+            areNamesHidden={areNamesHidden}
+          />
+        )}
         <TaskSections state={state} session={session} onRescan={onRescan}>
           <LossSection items={places.lost} rows={rows} isSaved={progress.copy === 'done'} />
           <UnknownSection items={places.unknown} rows={rows} />

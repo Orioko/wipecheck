@@ -21,7 +21,7 @@ const SHORTEST_SCAN_MS = 1600;
 const RESULT_MS = 1300;
 
 /** `onReport` runs before a new report opens. A stopped scan brings back the screen from which it was started. */
-export function useScan(onReport: () => void) {
+export function useScan(onReport: (report: ScanReport) => void) {
   const [stage, setStage] = useState<Stage>({ name: 'start', error: null });
   const [progress, setProgress] = useState(FIRST_STEP);
 
@@ -45,7 +45,7 @@ export function useScan(onReport: () => void) {
       await shortest;
       setStage({ name: 'scanning', report, canStop: false });
       await pause(RESULT_MS);
-      onReport();
+      onReport(report);
       startTransition(() => setStage({ name: 'report', report }));
     } catch (error) {
       startTransition(() => setStage({ name: 'start', error: toMessage(error) }));

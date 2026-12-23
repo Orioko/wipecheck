@@ -3,6 +3,8 @@ import type { Settings } from '../settings/settings.ts';
 import type {
   BackupProgress,
   BackupSummary,
+  Comparison,
+  CopyCheck,
   DriveChoice,
   FoundCopy,
   InstallProgress,
@@ -37,6 +39,10 @@ export const runScan = (onProgress: (progress: ScanProgress) => void) =>
 export const runBackup = (ids: string[], destination: string, onProgress: (progress: BackupProgress) => void) =>
   invokeWithProgress<BackupSummary, BackupProgress>('backup', { ids, destination }, onProgress);
 
+/** Reads every file of the last copy again. */
+export const checkLastCopy = (onProgress: (progress: BackupProgress) => void) =>
+  invokeWithProgress<CopyCheck, BackupProgress>('check_last_copy', {}, onProgress);
+
 /** The same letter can be typed in two ways, and a password must not depend on that. */
 const toPassword = (text: string) => text.normalize('NFC');
 
@@ -45,8 +51,12 @@ export const setPassword = (password: string | null) =>
   invoke<void>('set_password', { password: password && toPassword(password) });
 export const hasPassword = () => invoke<boolean>('has_password');
 
+/** Compares again, now also with the content of encrypted copies. */
+export const unlockLastCopy = (password: string) =>
+  invoke<Comparison>('unlock_last_copy', { password: toPassword(password) });
+
 export const stopScan = () => invoke<void>('stop_scan');
-/** Stops a backup or a restore. */
+/** Stops a backup, a restore or a check of a copy. */
 export const stopCopying = () => invoke<void>('stop_copying');
 export const pickFolder = () => invoke<string | null>('pick_folder');
 /** Puts a page into a copy. `title` becomes the name of the file. */

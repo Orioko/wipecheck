@@ -10,6 +10,8 @@ const rowsWith = (changes: Partial<RowContext>): RowContext => ({
   selection: { ids: new Set(), toggle: () => {} },
   saved: new Set(),
   partlySaved: new Set(),
+  changed: new Map(),
+  damaged: new Set(),
   savedByHand: new Set(),
   isBusy: false,
   areNamesHidden: false,

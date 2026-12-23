@@ -40,6 +40,8 @@
       "one": "{count} item ainda não está na cópia",
       "other": "{count} itens ainda não estão na cópia"
     },
+    "verdict.outdated": "Sua última cópia não tem tudo",
+    "verdict.upToDate": "Sua última cópia continua atualizada",
     "verdict.copied": {
       "one": "A cópia está pronta. Falta {count} passo",
       "other": "A cópia está pronta. Faltam {count} passos"
@@ -56,6 +58,25 @@
       "one": "O Wipecheck não conhece {count} programa. Veja “{title}” abaixo.",
       "other": "O Wipecheck não conhece {count} programas. Veja “{title}” abaixo."
     },
+    "earlier.title": "Última cópia de {date}",
+    "earlier.same": { "one": "{count} sem alterações", "other": "{count} sem alterações" },
+    "earlier.changed": { "one": "{count} alterado", "other": "{count} alterados" },
+    "earlier.missing": { "one": "{count} não está na cópia", "other": "{count} não estão na cópia" },
+    "earlier.locked": "A cópia tem senha. Sem ela, alguns arquivos sem alterações podem aparecer como alterados.",
+    "earlier.check": "Verificar os arquivos da cópia",
+    "earlier.checking": "Verificando os arquivos da cópia",
+    "earlier.stopped": "A verificação foi interrompida.",
+    "earlier.badFiles": {
+      "one": "{count} arquivo da cópia está danificado ou faltando",
+      "other": "{count} arquivos da cópia estão danificados ou faltando"
+    },
+    "earlier.badFilesNote": "O que havia neles não conta mais como salvo. Copie de novo, de preferência em outra unidade.",
+    "earlier.intact": {
+      "one": "{count} arquivo verificado, sem danos",
+      "other": "{count} arquivos verificados, sem danos"
+    },
+    "earlier.damaged": { "one": "{count} danificado na cópia", "other": "{count} danificados na cópia" },
+    "earlier.unknown": "Cópias de versões antigas do Wipecheck não podem ser verificadas.",
     "step.before": "Prepare-se",
     "step.copy": "Salve uma cópia",
     "step.after": "Termine você mesmo",
@@ -99,10 +120,14 @@
     "item.private": "Privado",
     "item.saved": "Salvo",
     "item.changed": "Última alteração: {date}",
+    "item.changedFiles": { "one": "{count} arquivo novo ou alterado", "other": "{count} arquivos novos ou alterados" },
+    "item.changedSettings": "Mudou desde a última cópia",
+    "item.damaged": "Danificado na cópia",
     "item.bookmarksOnly": "Só os favoritos",
     "item.show": "Mostrar na pasta",
     "list.showMore": "Mostrar mais {count}",
     "list.showFewer": "Mostrar menos",
+    "list.more": { "one": "E mais {count}", "other": "E mais {count}" },
     "tasks.title": "O que você precisa fazer",
     "tasks.note": "Aqui não basta copiar arquivos.",
     "task.markDone": "Marcar como feito",

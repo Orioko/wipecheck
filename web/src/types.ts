@@ -50,6 +50,52 @@ export interface Neighbour {
   totalBytes: number | null;
 }
 
+export interface ComparedFolder {
+  path: string;
+  /** The folder around it. */
+  destination: string;
+  isEncrypted: boolean;
+  /** There is a page in it that says how to put the files back. */
+  hasGuide: boolean;
+  /** The program itself lies next to it. */
+  hasProgram: boolean;
+}
+
+/** An item that a copy has in another state. */
+export interface ChangedItem {
+  id: string;
+  files: string[];
+  fileCount: number;
+}
+
+/** What the copies of this Windows have of the report. */
+export interface Comparison {
+  /** Local time without a zone. */
+  createdAt: string;
+  folder: string;
+  /** The copies that hold the saved items. */
+  folders: ComparedFolder[];
+  saved: string[];
+  links: SkippedLink[];
+  /** Those of the saved items whose files in the copy were found damaged or gone. */
+  damaged: string[];
+  changed: ChangedItem[];
+  /** Without its password an encrypted copy can only show names, sizes and times. */
+  isLocked: boolean;
+}
+
+/** What came out of reading every file of the copies again. */
+export interface CopyCheck {
+  fileCount: number;
+  badFiles: string[];
+  badCount: number;
+  /** Items that no longer count as saved. */
+  badItems: string[];
+  /** Copies of older versions, which cannot tell a damaged file from a good one. */
+  unknownCopies: number;
+  cancelled: boolean;
+}
+
 export interface ScanReport {
   createdAt: string;
   durationMs: number;
@@ -61,6 +107,8 @@ export interface ScanReport {
   items: ReportItem[];
   problems: ScanProblem[];
   skipped: string[];
+  /** Nothing without a copy of this Windows. */
+  comparison: Comparison | null;
 }
 
 export interface ScanProgress {

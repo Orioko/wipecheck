@@ -19,6 +19,8 @@ interface SummaryProps {
   progress: ReportProgress;
   pending: ReportItem[];
   copy: Copy;
+  /** All of it was there before the scan. */
+  isFromBefore: boolean;
   /** Places that the scan could not look into. */
   uncheckedCount: number;
   /** Programs that only the user can judge. */
@@ -28,7 +30,7 @@ interface SummaryProps {
 
 /** Says what is wrong and what to do next. */
 export function Summary(props: SummaryProps) {
-  const { lost, scenario, progress, pending, copy, uncheckedCount, unknownCount, areNamesHidden } = props;
+  const { lost, scenario, progress, pending, copy, isFromBefore, uncheckedCount, unknownCount, areNamesHidden } = props;
   const translator = useTranslation();
   const { t } = translator;
   const { unsaved, done, total } = progress;
@@ -39,10 +41,12 @@ export function Summary(props: SummaryProps) {
   useMood(isFinished ? 'safe' : 'risk');
 
   function renderTitle() {
-    if (isFinished && done > 0) return t('verdict.done');
+    if (isFinished && done > 0) return t(isFromBefore && progress.copy === 'done' ? 'verdict.upToDate' : 'verdict.done');
     if (lost.length === 0) return t(`verdict.${scenario}Nothing`);
     if (progress.copy === 'done') return t('verdict.copied', { count: total - done });
-    if (progress.copy === 'partial') return t('verdict.partial', { count: unsaved.length });
+    if (progress.copy === 'partial') {
+      return isFromBefore ? t('verdict.outdated') : t('verdict.partial', { count: unsaved.length });
+    }
     const losses = <strong>{describeLosses(lost, translator)}</strong>;
     return <Phrase name={`verdict.${scenario}`} values={{ losses }} />;
   }

@@ -7,6 +7,10 @@ export interface RowContext {
   saved: ReadonlySet<string>;
   /** In the copy, but without a part that the user has to save. */
   partlySaved: ReadonlySet<string>;
+  /** How many files of an item an earlier copy has in another state. */
+  changed: ReadonlyMap<string, number>;
+  /** Items whose files in an earlier copy are damaged or gone. */
+  damaged: ReadonlySet<string>;
   /** Cannot be copied, and the user has saved it in another way. */
   savedByHand: ReadonlySet<string>;
   isBusy: boolean;

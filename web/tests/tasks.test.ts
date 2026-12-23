@@ -136,7 +136,7 @@ test('drives that may be wiped with Windows are not called safe', () => {
 
 test('drives on the disk of Windows get a warning only when Windows is installed again', () => {
   const report = {
-    createdAt: '', durationMs: 0, systemDrive: 'C:', besideWindows: [{ drive: 'G:', totalBytes: 50 }, { drive: 'H:', totalBytes: null }], unknownDisks: [], windowsBytes: 100, items: [], problems: [], skipped: [],
+    createdAt: '', durationMs: 0, systemDrive: 'C:', besideWindows: [{ drive: 'G:', totalBytes: 50 }, { drive: 'H:', totalBytes: null }], unknownDisks: [], windowsBytes: 100, items: [], problems: [], skipped: [], comparison: null,
   };
   const [task, ...others] = listPartitionTasks(report, 'reinstall');
   assert.equal(others.length, 0);

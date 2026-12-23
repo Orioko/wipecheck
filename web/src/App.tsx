@@ -5,6 +5,7 @@ import { RestoreScreen } from './components/restore/RestoreScreen.tsx';
 import { ScanScreen } from './components/scan/ScanScreen.tsx';
 import { StartScreen } from './components/start/StartScreen.tsx';
 import { useBackup } from './hooks/useBackup.ts';
+import { useLastCopy } from './hooks/useLastCopy.ts';
 import { useScan } from './hooks/useScan.ts';
 import { useSession } from './hooks/useSession.ts';
 import { resolveLanguage } from './i18n/language.ts';
@@ -20,9 +21,10 @@ function Screen() {
   const session = useSession();
   const [isRestoring, setIsRestoring] = useState(false);
   const backup = useBackup();
-  const { stage, progress, start, stop } = useScan(() => {
+  const lastCopy = useLastCopy(backup);
+  const { stage, progress, start, stop } = useScan((report) => {
     session.prepareForReport();
-    backup.forget();
+    lastCopy.startOver(report);
   });
 
   function handleStart(scenario: Scenario): void {
@@ -51,7 +53,13 @@ function Screen() {
         />
       )}
       {stage.name === 'report' && (
-        <Report report={stage.report} session={session} backup={backup} onRescan={() => void start()} />
+        <Report
+          report={stage.report}
+          session={session}
+          backup={backup}
+          lastCopy={lastCopy}
+          onRescan={() => void start()}
+        />
       )}
     </ViewTransition>
   );

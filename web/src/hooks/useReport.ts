@@ -7,6 +7,7 @@ import { totalBytes } from '../lib/totalBytes.ts';
 import type { ReportItem, ScanReport } from '../types.ts';
 import type { Backup } from './useBackup.ts';
 import { useDestination } from './useDestination.ts';
+import type { LastCopy } from './useLastCopy.ts';
 import { usePassword } from './usePassword.ts';
 import type { Session } from './useSession.ts';
 
@@ -17,7 +18,7 @@ const isWorthSaving = (item: ReportItem, lost: ReportItem[]) =>
 export type ReportState = ReturnType<typeof useReport>;
 
 /** Joins what the scan has found with what the user has chosen and done. */
-export function useReport(report: ScanReport, session: Session, backup: Backup) {
+export function useReport(report: ScanReport, session: Session, backup: Backup, lastCopy: LastCopy) {
   const { scenario, doneTasks, ticks, tick, folder } = session;
   const { saved } = backup.copy;
   const [isTaskRunning, setIsTaskRunning] = useState(false);
@@ -46,6 +47,7 @@ export function useReport(report: ScanReport, session: Session, backup: Backup) 
     tasks,
     pending,
     backup,
+    lastCopy,
     destination,
     password,
     progress: measureProgress(places, tasks, saved, doneTasks.ids),
@@ -61,14 +63,16 @@ export function useReport(report: ScanReport, session: Session, backup: Backup) 
     /** Files of open programs, which cannot be copied completely. */
     inUse: openItems(tasks, 'close', doneTasks.ids),
     openApps: tasks.flatMap(({ id, kind, name }) => (kind === 'close' && name && !doneTasks.ids.has(id) ? [name] : [])),
-    isBusy: backup.isBusy || isTaskRunning || password.isChanging,
+    isBusy: backup.isBusy || lastCopy.isBusy || isTaskRunning || password.isChanging,
     setIsTaskRunning,
   };
 }
 
-/** Everything is done, and the top of the page says where the copy is. */
+/** There is nothing left to copy, and the top of the page says where the copy is. */
 export function isCopyOver({ backup, pending, progress }: ReportState): boolean {
   const { state } = backup;
+  if (pending.length > 0) return false;
+  if (state.status === 'idle') return progress.copy === 'done';
   const isComplete = state.status === 'finished' && !state.summary.cancelled && state.summary.failed.length === 0;
-  return isComplete && pending.length === 0 && progress.done === progress.total;
+  return isComplete && progress.done === progress.total;
 }
