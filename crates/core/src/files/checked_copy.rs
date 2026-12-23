@@ -60,15 +60,15 @@ pub fn copy_checked(source: &Path, target: &Path, monitor: &CopyMonitor) -> io::
     Err(io::Error::other(Message::CopyDiffers))
 }
 
-/// Writes a text that is in no other file.
+/// Writes a text that is in no other file. Half of it must not stay on the drive.
 pub fn write_checked(content: &[u8], target: &Path, monitor: &CopyMonitor) -> io::Result<Checksum> {
-    fs::write(target, content)?;
     let expected = checksum_of(content);
-    if checksum_on_drive(target, monitor)? == expected {
-        Ok(expected)
-    } else {
-        Err(io::Error::other(Message::CopyDiffers))
+    let written = fs::write(target, content).and_then(|()| checksum_on_drive(target, monitor));
+    if written.as_ref().is_ok_and(|written| *written == expected) {
+        return Ok(expected);
     }
+    delete_file(target);
+    written.and_then(|_| Err(io::Error::other(Message::CopyDiffers)))
 }
 
 /// Copies a file whose content was known before.
