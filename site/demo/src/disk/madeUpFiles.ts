@@ -9,6 +9,10 @@ const GB = 1024 * MB;
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 const lectures = Array.from({ length: 12 }, (_, index) => [`Lecture ${twoDigits(index + 1)}.mp4`, (0.9 + index * 0.015) * GB]);
 
+const walk = Object.fromEntries(
+  Array.from({ length: 14 }, (_, index) => [`IMG_${3110 + index}.jpg`, 3.7 * MB]),
+);
+
 /** Some of the files of every item. A number is the size of an item that is a file itself. */
 const FILES: Record<string, Folder | number> = {
   ssh: { config: 310, github_work: 464, 'github_work.pub': 102, id_ed25519: 464, 'id_ed25519.pub': 102, known_hosts: 1.6 * KB },
@@ -83,6 +87,12 @@ const FILES: Record<string, Folder | number> = {
   },
   blender: { '4.3': { config: { 'startup.blend': 1.2 * MB, 'userpref.blend': 14 * KB }, scripts: { 'addons.zip': 94 * MB } } },
   telegram: { tdata: { 'key_datas': 388, 'user_data.zip': 738 * MB }, 'Telegram.exe': 160 * KB },
+  onedrive: { Family: { 'Recipes.docx': 340 * KB, 'Shopping list.xlsx': 18 * KB }, 'Getting started.pdf': 1.1 * MB },
+  waiting: { 'Winter walk': walk },
+  Audacity: { 'audacity.cfg': 24 * KB, 'Plug-ins': { 'noise-gate.ny': 186 * KB } },
+  HandBrake: { 'presets.json': 96 * KB, logs: { 'activity.txt': 1.3 * MB } },
+  Notion: { Partitions: { 'notion.db': 6.6 * MB }, 'config.json': 3 * KB },
+  'draw.io': { 'config.json': 2 * KB, 'recent.json': 36 * KB },
 };
 
 export const contentOf = ({ id }: ReportItem): Folder | number | undefined => FILES[id];
