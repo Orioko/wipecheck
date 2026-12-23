@@ -14,7 +14,7 @@
     "build": "tauri build",
     "scan": "cargo run --release --quiet -p wipecheck-cli --",
     "test": "cargo test --workspace && npm run test:web",
-    "test:web": "node --test \"web/tests/*.test.ts\"",
+    "test:web": "node --test \"web/tests/*.test.ts\" \"site/tests/*.test.ts\"",
     "lint": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check",
     "typecheck": "tsc --noEmit",
     "web:dev": "vite",

@@ -1,0 +1,44 @@
+/* Inside of the page the window is lower than on a desktop. */
+:root:not(:has(.demo-bar)) {
+  font-size: 14px;
+}
+
+.demo-notice {
+  inset: auto 1rem 1rem;
+  width: fit-content;
+  max-width: min(26rem, 100% - 2rem);
+  margin-inline: auto;
+  padding: 0.8rem 1.1rem;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--ink);
+  color: var(--page);
+  box-shadow: var(--shadow-high);
+}
+
+.demo-notice:popover-open {
+  animation: rise 320ms var(--ease-out);
+}
+
+.demo-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  justify-content: center;
+  padding: 0.6rem 1rem;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 0.93rem;
+}
+
+.demo-bar a {
+  color: inherit;
+}
+
+/* The panel at the bottom of the report stays above the bar. */
+#root:has(.demo-bar) .dock {
+  bottom: 3.6rem;
+}
