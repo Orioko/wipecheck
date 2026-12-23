@@ -8,10 +8,13 @@ import { createAnswers } from './answers.ts';
 import { DemoFrame } from './DemoFrame.tsx';
 import './demo.css';
 import { readOptions } from './options.ts';
+import { createThemeSwitch } from './theme.ts';
 
 const options = readOptions(location.search);
 const attempts = new EventTarget();
-const answers = createAnswers({ ...options, onLeave: () => attempts.dispatchEvent(new Event('leave')) });
+const onTheme = createThemeSwitch();
+onTheme(options.theme);
+const answers = createAnswers({ ...options, onTheme, onLeave: () => attempts.dispatchEvent(new Event('leave')) });
 
 mockIPC((command, args) => {
   const answer = answers[command];

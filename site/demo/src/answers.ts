@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, type Settings, type ThemeChoice } from '../../../web/
 import type { BackupProgress, InstallProgress, ScanProgress } from '../../../web/src/types.ts';
 import { Copies } from './copies.ts';
 import { DRIVES } from './madeUpDrives.ts';
-import { findCopy, install, openCopy, putBack } from './restore.ts';
+import { NewPc } from './newPc.ts';
 import { scan } from './scan.ts';
 import { stopWork } from './work.ts';
 
@@ -14,6 +14,7 @@ export interface DemoOptions {
   act: Act;
   language: string | null;
   theme: ThemeChoice;
+  onTheme: (theme: ThemeChoice) => void;
   /** A button leads out of the program, where the demo has nothing to show. */
   onLeave: () => void;
 }
@@ -26,8 +27,9 @@ const tellBy =
     channel.onmessage(progress);
 
 /** Stands in for the Rust side of the window. */
-export function createAnswers({ act, language, theme, onLeave }: DemoOptions): Record<string, Answer> {
+export function createAnswers({ act, language, theme, onTheme, onLeave }: DemoOptions): Record<string, Answer> {
   const copies = new Copies();
+  const newPc = new NewPc();
   let settings: Settings = { ...DEFAULT_SETTINGS, language, theme };
 
   /** There are no files and no other programs here. */
@@ -40,6 +42,7 @@ export function createAnswers({ act, language, theme, onLeave }: DemoOptions): R
     load_settings: () => settings,
     save_settings: (args: { settings: Settings }) => {
       settings = args.settings;
+      onTheme(settings.theme);
     },
     scan: ({ onProgress }: { onProgress: Channel<ScanProgress> }) => scan(copies.compare(), tellBy(onProgress)),
     stop_scan: stopWork,
@@ -54,14 +57,14 @@ export function createAnswers({ act, language, theme, onLeave }: DemoOptions): R
       copies.hasPassword = password !== null;
     },
     save_guide: () => {},
-    find_copies: () => (act === 'after' ? [findCopy()] : []),
-    open_copy: openCopy,
-    unlock_copies: openCopy,
-    check_copy_again: openCopy,
+    find_copies: () => (act === 'after' ? [newPc.findCopy()] : []),
+    open_copy: newPc.openCopy,
+    unlock_copies: newPc.openCopy,
+    check_copy_again: newPc.openCopy,
     restore: (args: { ids: string[]; replaces: boolean; onProgress: Channel<BackupProgress> }) =>
-      putBack(args.ids, args.replaces, tellBy(args.onProgress)),
+      newPc.putBack(args.ids, args.replaces, tellBy(args.onProgress)),
     install_programs: (args: { ids: string[]; onProgress: Channel<InstallProgress> }) =>
-      install(args.ids, tellBy(args.onProgress)),
+      newPc.install(args.ids, tellBy(args.onProgress)),
     watch_closing: () => {},
     unwatch_closing: () => {},
     stop_and_close: () => {},

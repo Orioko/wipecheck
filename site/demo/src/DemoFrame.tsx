@@ -27,11 +27,11 @@ export function DemoFrame({ attempts }: { attempts: EventTarget }) {
   useEffect(() => {
     const element = notice.current;
     if (count === 0 || !element) return;
-    element.showPopover();
-    const timer = setTimeout(() => element.hidePopover(), NOTICE_MS);
+    element.showPopover?.();
+    const timer = setTimeout(() => element.hidePopover?.(), NOTICE_MS);
     return () => {
       clearTimeout(timer);
-      element.hidePopover();
+      element.hidePopover?.();
     };
   }, [count]);
 

@@ -16,7 +16,7 @@ mock.method(globalThis, 'setTimeout', faster as typeof setTimeout);
 
 function startDemo(act: Act = 'before') {
   let leaves = 0;
-  const answers = createAnswers({ act, language: null, theme: 'system', onLeave: () => (leaves += 1) });
+  const answers = createAnswers({ act, language: null, theme: 'system', onTheme: () => {}, onLeave: () => (leaves += 1) });
   const progress: BackupProgress[] = [];
   const onProgress = { onmessage: (step: BackupProgress) => progress.push(step) };
   const ask = async <Result>(command: string, args: object = {}) =>
@@ -64,6 +64,15 @@ test('the new Windows gets back what was lost, and asks about files that differ'
   assert.deepEqual([kept.returned, kept.different.map(({ id }) => id)], [['ssh'], ['git-config']]);
   const replaced = await ask<RestoreSummary>('restore', { ids: ['git-config'], replaces: true });
   assert.deepEqual(replaced.returned, ['git-config']);
+});
+
+test('an item that waits for Steam can go back as soon as Steam is there', async () => {
+  const { ask } = startDemo('after');
+  const findWaiting = async () =>
+    (await ask<RestoreReport>('open_copy')).items.filter(({ obstacle }) => obstacle).map(({ id }) => id);
+  assert.deepEqual(await findWaiting(), ['screenshots']);
+  await ask('install_programs', { ids: ['Valve.Steam'] });
+  assert.deepEqual(await findWaiting(), []);
 });
 
 test('a button that leads out of the program says so', async () => {
