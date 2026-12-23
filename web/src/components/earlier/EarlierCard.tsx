@@ -53,7 +53,7 @@ export function EarlierCard(props: EarlierCardProps) {
   }, [run.status]);
 
   return (
-    <section className="card earlier" ref={card} tabIndex={-1} aria-labelledby={titleId}>
+    <section className="card earlier" id="earlier" ref={card} tabIndex={-1} aria-labelledby={titleId}>
       <div className="note">
         <IconTile icon={History} tone={isUpToDate ? 'safe' : 'caution'} />
         <div className="note__text">

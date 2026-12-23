@@ -12,6 +12,9 @@ interface PartListProps {
   pending: ReportItem[];
 }
 
+/** After a new scan with nothing left to copy, only the card of the last copy is there. */
+const showCopy = () => showPart(document.getElementById('copy') ? 'copy' : 'earlier', 'nearest');
+
 /** The way through the report in the order in which it works best. Every part leads to its place on the page. */
 export function PartList({ progress, pending }: PartListProps) {
   const translator = useTranslation();
@@ -35,7 +38,7 @@ export function PartList({ progress, pending }: PartListProps) {
             type="button"
             data-done={part.isDone}
             aria-current={part === current ? 'step' : undefined}
-            onClick={() => showPart(part.id, part.id === 'copy' ? 'nearest' : 'start')}
+            onClick={() => (part.id === 'copy' ? showCopy() : showPart(part.id))}
           >
             <span className="part__mark">{part.isDone ? <DrawnCheck /> : index + 1}</span>
             <span className="part__title">{t(`step.${part.id}`)}</span>
