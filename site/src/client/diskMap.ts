@@ -19,7 +19,7 @@ const distanceTo = (cell: HTMLElement, { clientX, clientY }: MouseEvent) => {
   return Math.hypot(left + width / 2 - clientX, top + height / 2 - clientY);
 };
 
-/** Reads the drive square by square, and later names the red square under the mouse. */
+/** Reads the drive square by square, and later names the red square under the mouse or the keyboard. */
 export function startDiskMap(map: HTMLElement): void {
   const grid = map.querySelector<HTMLElement>('[data-map-cells]')!;
   const cells = [...grid.children] as HTMLElement[];
@@ -35,7 +35,7 @@ export function startDiskMap(map: HTMLElement): void {
 
   async function scan(): Promise<void> {
     map.dataset.map = 'reading';
-    again.hidden = true;
+    again.ariaDisabled = 'true';
     choose(null);
     status.replaceChildren(status.dataset.reading!);
     for (const cell of cells) cell.classList.remove('is-read');
@@ -64,18 +64,27 @@ export function startDiskMap(map: HTMLElement): void {
   function finish(): void {
     map.dataset.map = 'done';
     choose(null);
-    again.hidden = isMotionReduced();
+    again.ariaDisabled = 'false';
   }
 
+  const isDone = () => map.dataset.map === 'done';
+
   function chooseNearest(event: MouseEvent): void {
-    if (map.dataset.map !== 'done') return;
+    if (!isDone()) return;
     const nearest = finds.toSorted((left, right) => distanceTo(left, event) - distanceTo(right, event))[0];
     if (nearest && !nearest.classList.contains('is-chosen')) choose(nearest);
   }
 
   grid.addEventListener('pointermove', chooseNearest);
   grid.addEventListener('click', chooseNearest);
-  again.addEventListener('click', () => void scan());
-  if (isMotionReduced()) finish();
-  else void scan();
+  grid.addEventListener('focusin', ({ target }) => {
+    if (isDone()) choose(target as HTMLElement);
+  });
+  again.addEventListener('click', () => {
+    if (isDone()) void scan();
+  });
+  if (isMotionReduced()) {
+    again.hidden = true;
+    finish();
+  } else void scan();
 }

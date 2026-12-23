@@ -7,13 +7,22 @@ const LEGEND: [kind: CellKind, name: TextKey][] = [
   ['only', 'legend.only'],
   ['online', 'legend.online'],
   ['returns', 'legend.returns'],
+  ['free', 'legend.free'],
 ];
 
 function Square({ cell: { kind, item } }: { cell: Cell }) {
   const { program } = usePage();
-  if (!item) return <i className={kind} />;
+  if (!item) return <i className={kind} aria-hidden="true" />;
+  const [title, note] = [program.say(item.title), program.say(item.reason)];
   return (
-    <i className={kind} data-title={program.say(item.title)} data-note={program.say(item.reason)} data-path={item.path} />
+    <button
+      className={kind}
+      type="button"
+      aria-label={`${title}. ${note}`}
+      data-title={title}
+      data-note={note}
+      data-path={item.path}
+    />
   );
 }
 
@@ -25,29 +34,30 @@ export function DiskMap() {
   return (
     <figure className="map" data-map>
       <figcaption className="visually-hidden">{text('map.about', { count })}</figcaption>
-      <div className="map__cells" aria-hidden="true" data-map-cells>
+      <p className="map__title">{text('map.title')}</p>
+      <div className="map__cells" data-map-cells>
         {cells.map((cell, index) => (
           <Square key={index} cell={cell} />
         ))}
       </div>
-      <div className="map__status" aria-hidden="true">
-        <p className="map__find" data-map-find data-reading={text('map.reading', { drive: 'C:' })}>
+      <div className="map__status">
+        <p className="map__find" aria-hidden="true" data-map-find data-reading={text('map.reading', { drive: 'C:' })}>
           <strong>{text('map.done', { count })}</strong>
-          <span>{text('map.hint')}</span>
+          <span className="map__hint">{text('map.hint')}</span>
         </p>
-        <ul className="legend">
-          {LEGEND.map(([kind, name]) => (
-            <li key={kind}>
-              <i className={kind} />
-              {text(name)}
-            </li>
-          ))}
-        </ul>
+        <button className="map__again" type="button" aria-disabled="true" data-map-again>
+          <RotateCcw aria-hidden="true" />
+          {text('map.again')}
+        </button>
       </div>
-      <button className="map__again" type="button" data-map-again hidden>
-        <RotateCcw aria-hidden="true" />
-        {text('map.again')}
-      </button>
+      <ul className="legend" aria-hidden="true">
+        {LEGEND.map(([kind, name]) => (
+          <li key={kind}>
+            <i className={kind} />
+            {text(name)}
+          </li>
+        ))}
+      </ul>
     </figure>
   );
 }

@@ -9,6 +9,12 @@
   background: color-mix(in srgb, var(--panel) 60%, transparent);
 }
 
+.map__title {
+  margin-bottom: 0.9rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
 .map__cells {
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--cell));
@@ -17,8 +23,13 @@
   justify-content: space-between;
 }
 
-.map i {
+.map :is(i, .only) {
   border-radius: 3px;
+}
+
+.map .only {
+  padding: 0;
+  border: 0;
 }
 
 .map .returns {
@@ -37,7 +48,7 @@
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.map__cells i {
+.map__cells > * {
   transition:
     background 220ms,
     opacity 900ms,
@@ -46,16 +57,25 @@
 }
 
 /* What the scan has not reached yet is only an outline. */
-.has-script .map__cells i:not(.is-read):where(:not([data-map='done'] *)) {
+.has-script .map__cells > :not(.is-read):where(:not([data-map='done'] *)) {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
-[data-map='done'] .map__cells :is(.returns, .online) {
-  opacity: 0.38;
+[data-map='done'] .map__cells .returns {
+  opacity: 0.6;
 }
 
-[data-map='done'] .map__cells {
+[data-map='done'] .map__cells .online {
+  opacity: 0.8;
+}
+
+/* One name is enough to look at. */
+[data-map='done'] .map__cells:has(.is-chosen) :is(.returns, .online) {
+  opacity: 0.35;
+}
+
+[data-map='done'] :is(.map__cells, .only) {
   cursor: pointer;
 }
 
@@ -72,6 +92,10 @@
   align-items: flex-start;
   justify-content: space-between;
   margin-top: 1.25rem;
+}
+
+.map__status .map__again {
+  margin: -0.35rem -0.75rem 0 0;
 }
 
 /* Keeps its height, so nothing below jumps while the texts change. */
@@ -96,6 +120,7 @@
 
 .legend {
   display: flex;
+  margin-top: 0.75rem;
   flex-wrap: wrap;
   gap: 0.35rem 1.35rem;
   color: var(--muted);
@@ -114,9 +139,6 @@
 }
 
 .map__again {
-  position: absolute;
-  right: clamp(0.9rem, 2vw, 1.5rem);
-  bottom: clamp(0.7rem, 1.6vw, 1.1rem);
   display: inline-flex;
   gap: 0.5rem;
   align-items: center;
@@ -136,6 +158,18 @@
   display: none;
 }
 
+.map__again[aria-disabled='true'] {
+  opacity: 0;
+  cursor: default;
+}
+
+@media (scripting: none) {
+  .map__again,
+  .map__hint {
+    display: none;
+  }
+}
+
 .map__again:hover {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
@@ -146,17 +180,28 @@
     --gap: 0.2rem;
   }
 
-  .map i {
+  .map :is(i, .only) {
     border-radius: 2px;
   }
 
-  .map__find {
-    flex-basis: 100%;
-    min-height: 6.6rem;
+  /* What is found has to be on the screen together with the first squares. */
+  .map {
+    display: flex;
+    flex-direction: column;
   }
 
-  .map__again {
-    position: static;
-    margin: 0.75rem 0 -0.4rem -0.75rem;
+  .map__status {
+    order: -1;
+    margin-block: 0 0.75rem;
+  }
+
+  .map__title {
+    order: -2;
+    margin-bottom: 0.4rem;
+  }
+
+  .map__find {
+    flex-basis: 12rem;
+    min-height: 6.6rem;
   }
 }

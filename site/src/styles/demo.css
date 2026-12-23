@@ -1,17 +1,38 @@
+#demo {
+  scroll-margin-top: 1.75rem;
+}
+
+.demo__intro {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 0.75rem 3rem;
+  align-items: end;
+}
+
+.demo__intro .section__note {
+  margin-top: 0;
+}
+
 .demo {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 1.5rem;
   align-items: center;
   justify-content: space-between;
-  margin-top: 2.25rem;
+  margin-top: 1.75rem;
+}
+
+@media (scripting: none) {
+  .demo {
+    display: none;
+  }
 }
 
 .tabs {
   display: flex;
   padding: 0.25rem;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
 .tabs a {
@@ -92,7 +113,7 @@
 .window iframe {
   display: block;
   width: 100%;
-  height: min(49rem, 86vh);
+  height: clamp(30rem, 100vh - 9.5rem, 46rem);
   border: 0;
 }
 
@@ -122,8 +143,10 @@
   }
 
   .tabs a {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     padding-inline: 0.6rem;
+    overflow-wrap: anywhere;
   }
 
   .window iframe {

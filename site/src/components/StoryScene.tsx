@@ -1,14 +1,8 @@
 import type { CSSProperties } from 'react';
+import { BLOCK, LABEL, lengthOf, PADDING, placeOf } from '../lib/driveDrawing.ts';
 import { REST, SAVED, SIZES } from '../lib/storyDrives.ts';
 
-const BLOCK = 16;
-const STEP = 21;
-const PADDING = 12;
 const GAP = 46;
-const LABEL = 26;
-
-const lengthOf = (cells: number) => cells * STEP - (STEP - BLOCK) + 2 * PADDING;
-const at = (cell: number) => PADDING + cell * STEP;
 
 const HEIGHT = lengthOf(SIZES.from[1]);
 const OTHER_X = lengthOf(SIZES.from[0]) + GAP;
@@ -43,8 +37,8 @@ export function StoryScene() {
         <rect
           key={index}
           className={isBack ? 'block block--back' : 'block'}
-          x={at(column)}
-          y={at(row)}
+          x={placeOf(column)}
+          y={placeOf(row)}
           width={BLOCK}
           height={BLOCK}
           rx="3"
@@ -52,8 +46,8 @@ export function StoryScene() {
         />
       ))}
       {SAVED.map(({ from, to }, index) => {
-        const way = place(index, OTHER_X + at(to[0]) - at(from[0]), at(to[1]) - at(from[1]));
-        const box = { x: at(from[0]), y: at(from[1]), width: BLOCK, height: BLOCK, rx: 3, style: way };
+        const way = place(index, OTHER_X + placeOf(to[0]) - placeOf(from[0]), placeOf(to[1]) - placeOf(from[1]));
+        const box = { x: placeOf(from[0]), y: placeOf(from[1]), width: BLOCK, height: BLOCK, rx: 3, style: way };
         return (
           <g key={index}>
             <rect className="block block--copy" {...box} />

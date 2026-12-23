@@ -18,6 +18,8 @@ export default defineConfig({
   build: {
     outDir: inSite('../dist-site'),
     emptyOutDir: true,
+    /** The demo is the whole program with its eight languages, and it loads only when it is needed. */
+    chunkSizeWarningLimit: 800,
     rolldownOptions: { input: [inSite('index.html'), inSite('demo/index.html')] },
   },
 });

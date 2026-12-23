@@ -14,10 +14,15 @@ const ACTS: [act: Act, name: TextKey][] = [
 export function DemoSection() {
   const { language, text, addresses } = usePage();
   return (
-    <section className="section" id="demo">
-      <div className="wide">
-        <h2>{text('demo.title')}</h2>
-        <p className="section__note">{text('demo.note')}</p>
+    <section className="section">
+      <div className="wide" id="demo">
+        <div className="demo__intro">
+          <h2>{text('demo.title')}</h2>
+          <p className="section__note">{text('demo.note')}</p>
+        </div>
+        <noscript>
+          <p className="section__note">{text('demo.needsScript')}</p>
+        </noscript>
         <div className="demo" data-demo>
           <nav className="tabs" aria-label={text('demo.tabs')}>
             {ACTS.map(([act, name], index) => (
@@ -46,7 +51,7 @@ export function DemoSection() {
                 <X />
               </span>
             </div>
-            <iframe name={FRAME} title={text('demo.window')} src={addresses.demo(language, 'before')} loading="lazy" />
+            <iframe name={FRAME} title={text('demo.window')} data-src={addresses.demo(language, 'before')} />
             <a className="window__cover" href={addresses.demo(language, 'before')} data-demo-open>
               <span className="button button--main">
                 <Expand aria-hidden="true" />

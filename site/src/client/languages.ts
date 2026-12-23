@@ -1,9 +1,12 @@
 const primary = (language: string) => language.split('-')[0]!.toLowerCase();
 
-/** A click next to the menu or Escape closes it. */
+/** A click next to the menu, the way of the keyboard out of it, or Escape closes it. */
 export function closeOutside(menu: HTMLDetailsElement): void {
   addEventListener('click', ({ target }) => {
     if (!menu.contains(target as Node)) menu.open = false;
+  });
+  menu.addEventListener('focusout', ({ relatedTarget }) => {
+    if (relatedTarget && !menu.contains(relatedTarget as Node)) menu.open = false;
   });
   menu.addEventListener('keydown', ({ key }) => {
     if (key !== 'Escape') return;

@@ -10,7 +10,7 @@ export interface Cell {
 
 const CELLS = 432;
 /** Behind this cell the drive is empty. */
-const USED = 372;
+const USED = 384;
 
 /** Where the things lie that exist only here. */
 const FINDS = new Map([
@@ -44,7 +44,7 @@ export function layOutDrive(): Cell[] {
     if (index > USED) return { kind: 'free' };
     if (left === 0) {
       const chance = random();
-      kind = chance < 0.24 ? 'online' : chance < 0.36 ? 'free' : 'returns';
+      kind = chance < 0.24 ? 'online' : chance < 0.31 ? 'free' : 'returns';
       left = Math.ceil(random() * (kind === 'returns' ? 16 : 5));
     }
     left -= 1;

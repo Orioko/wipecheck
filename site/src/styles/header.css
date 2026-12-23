@@ -141,6 +141,22 @@
   }
 }
 
+.languages,
+.languages__name {
+  min-width: 0;
+}
+
+.languages__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (width < 24rem) {
+  .header__row {
+    gap: 0.75rem;
+  }
+}
+
 @media (width < 62rem) {
   .header__links {
     display: none;

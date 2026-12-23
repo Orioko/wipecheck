@@ -1,14 +1,13 @@
-import { CodeXml, EyeOff, FileCheck, FolderOpen, MessageCircleQuestionMark, PencilOff } from 'lucide-react';
+import { EyeOff, FileCheck, PencilOff } from 'lucide-react';
 import { usePage } from '../PageContext.tsx';
 
-const FACTS = [
+/** Whoever lets a stranger's program look at all files asks for these first. */
+const PROMISES = [
   ['reads', PencilOff],
   ['private', EyeOff],
   ['checked', FileCheck],
-  ['open', FolderOpen],
-  ['limits', MessageCircleQuestionMark],
-  ['source', CodeXml],
 ] as const;
+const MORE = ['open', 'limits', 'source'] as const;
 
 export function Trust() {
   const { text } = usePage();
@@ -16,10 +15,18 @@ export function Trust() {
     <section className="section section--panel" id="trust">
       <div className="wide">
         <h2>{text('trust.title')}</h2>
-        <dl className="facts">
-          {FACTS.map(([id, Icon]) => (
+        <dl className="promises">
+          {PROMISES.map(([id, Icon]) => (
             <div key={id}>
               <Icon aria-hidden="true" />
+              <dt>{text(`trust.${id}.title`)}</dt>
+              <dd>{text(`trust.${id}.text`)}</dd>
+            </div>
+          ))}
+        </dl>
+        <dl className="facts">
+          {MORE.map((id) => (
+            <div key={id}>
               <dt>{text(`trust.${id}.title`)}</dt>
               <dd>{text(`trust.${id}.text`)}</dd>
             </div>

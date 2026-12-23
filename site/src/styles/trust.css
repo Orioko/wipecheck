@@ -1,29 +1,54 @@
-.facts {
+.promises {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 2.75rem clamp(2rem, 4vw, 4rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 2.5rem clamp(2rem, 4vw, 4rem);
   margin-top: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+}
+
+.promises > div {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.promises svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-bottom: 0.4rem;
+  color: var(--safe);
+  stroke-width: 1.5;
+}
+
+.promises dt {
+  font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.65rem);
+  line-height: 1.25;
+}
+
+.facts {
+  margin-top: clamp(2.5rem, 2rem + 2vw, 3.75rem);
+  border-top: 1px solid var(--line);
 }
 
 .facts > div {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.35rem 1rem;
-  align-content: start;
-}
-
-.facts svg {
-  width: 1.6rem;
-  height: 1.6rem;
-  color: var(--safe);
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: 0.35rem 2.25rem;
+  align-items: baseline;
+  padding-block: 1.15rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .facts dt {
-  font-size: 1.2rem;
-  line-height: 1.35;
+  font-size: 1.08rem;
 }
 
-.facts dd {
-  grid-column: 2;
+:is(.promises, .facts) dd {
+  max-width: 62ch;
   color: var(--muted);
+}
+
+@media (width < 54rem) {
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

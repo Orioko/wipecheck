@@ -12,7 +12,7 @@ const languageOf = (address: string, base: string) =>
   LANGUAGES.find((language) => address.split('?')[0] === `${base}${folderOf(language)}`);
 
 /** Functions keep `$` in the texts as it is. */
-const fillPage = (template: string, language: Language, { head, body }: ReturnType<Renderer['renderPage']>) =>
+export const fillPage = (template: string, language: Language, { head, body }: ReturnType<Renderer['renderPage']>) =>
   template
     .replace('lang="en"', () => `lang="${language}"`)
     .replace('<!--head-->', () => head)

@@ -4,11 +4,11 @@ import { usePage } from '../PageContext.tsx';
 import { DiskMap } from './DiskMap.tsx';
 
 export function Hero() {
-  const { text } = usePage();
+  const { text, program } = usePage();
   return (
     <section className="hero night">
       <div className="wide hero__grid">
-        <h1>{text('hero.title')}</h1>
+        <h1>{program.t('start.title')}</h1>
         <div className="hero__side">
           <p className="hero__about">{text('hero.about')}</p>
           <div className="buttons">

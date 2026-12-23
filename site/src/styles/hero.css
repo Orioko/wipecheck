@@ -36,6 +36,10 @@
   font-size: 1.15rem;
 }
 
+.hero .button {
+  padding-inline: 1.15rem;
+}
+
 .hero__facts {
   color: var(--muted);
   font-size: 0.97rem;
@@ -45,11 +49,17 @@
   grid-column: 1 / -1;
 }
 
-@media (width < 54rem) {
+@media (width < 66rem) {
   .hero__grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .hero__side {
+    max-width: 40rem;
+  }
+}
+
+@media (width < 54rem) {
   .hero .buttons > * {
     flex: 1 1 auto;
   }
