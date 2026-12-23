@@ -2,17 +2,19 @@ import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import type { Session } from '../../hooks/useSession.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
 import type { Scenario } from '../../lib/places.ts';
+import { SearchButton, type SearchScope } from '../search/SearchButton.tsx';
 import { SettingsButton } from '../settings/SettingsButton.tsx';
 import { IconButton } from '../ui/IconButton.tsx';
 import { Switch } from '../ui/Switch.tsx';
 
 interface ReportHeaderProps {
   session: Session;
+  search: SearchScope;
   isBusy: boolean;
   onRescan: () => void;
 }
 
-export function ReportHeader({ session, isBusy, onRescan }: ReportHeaderProps) {
+export function ReportHeader({ session, search, isBusy, onRescan }: ReportHeaderProps) {
   const { scenario, setScenario, areNamesHidden, setAreNamesHidden } = session;
   const { t } = useTranslation();
   const scenarios: { id: Scenario; label: string }[] = [
@@ -34,6 +36,7 @@ export function ReportHeader({ session, isBusy, onRescan }: ReportHeaderProps) {
         onChange={setScenario}
       />
       <div className="header__actions">
+        <SearchButton scope={search} />
         <IconButton
           icon={areNamesHidden ? EyeOff : Eye}
           label={t('toolbar.hideNames')}

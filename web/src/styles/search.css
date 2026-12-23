@@ -1,0 +1,47 @@
+/* Does not move while the results change its height. */
+.dialog:has(.search) {
+  margin-top: 8vh;
+}
+
+.search {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0 1rem;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius-small);
+  background: var(--panel);
+  transition: border-color var(--fast);
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+}
+
+.search svg {
+  color: var(--muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.9rem;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+.found {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  animation: appear 320ms var(--ease-out);
+}
+
+.found .card {
+  margin-top: 0.4rem;
+}

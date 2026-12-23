@@ -46,9 +46,16 @@ export function Report({ report, session, backup, lastCopy, onRescan }: ReportPr
     areNamesHidden,
   };
 
+  const isSaved = progress.copy === 'done';
+
   return (
     <div className="screen">
-      <ReportHeader session={session} isBusy={isBusy} onRescan={onRescan} />
+      <ReportHeader
+        session={session}
+        search={{ places, report, rows, isSaved }}
+        isBusy={isBusy}
+        onRescan={onRescan}
+      />
       <main className="report">
         <Summary
           lost={places.lost}
@@ -73,7 +80,7 @@ export function Report({ report, session, backup, lastCopy, onRescan }: ReportPr
           />
         )}
         <TaskSections state={state} session={session} onRescan={onRescan}>
-          <LossSection items={places.lost} rows={rows} isSaved={progress.copy === 'done'} />
+          <LossSection items={places.lost} rows={rows} isSaved={isSaved} />
           <UnknownSection items={places.unknown} rows={rows} />
         </TaskSections>
         <UncheckedSection report={report} areNamesHidden={areNamesHidden} />
