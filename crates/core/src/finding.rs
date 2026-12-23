@@ -4,6 +4,7 @@ use std::time::SystemTime;
 
 use chrono::{DateTime, Local};
 
+use crate::files::measure::FolderSize;
 use crate::message::Message;
 use crate::model::{Category, Fate, ReportItem};
 use crate::settings::{Part, SettingsSource};
@@ -91,6 +92,10 @@ impl Finding {
     pub fn changed(mut self, time: Option<SystemTime>) -> Self {
         self.item.changed_at = time.map(|time| DateTime::<Local>::from(time).format("%Y-%m-%dT%H:%M:%S").to_string());
         self
+    }
+
+    pub fn measured(self, size: &FolderSize) -> Self {
+        self.size(Some(size.bytes)).changed(size.changed)
     }
 
     pub fn sensitive(mut self, is_sensitive: bool) -> Self {

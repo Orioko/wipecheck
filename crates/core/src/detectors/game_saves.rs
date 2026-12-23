@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use rayon::prelude::*;
 
 use crate::context::ScanContext;
+use crate::files::measure::FolderSize;
 use crate::files::paths::base_name;
 use crate::files::probe::list_folders;
 use crate::finding::Finding;
@@ -34,7 +35,7 @@ fn list_save_folders(system: &SystemInfo) -> Vec<SaveFolder> {
     folders
 }
 
-pub fn save_finding(title: Message, folder: &Path, bytes: u64, context: &ScanContext) -> Finding {
+pub fn save_finding(title: Message, folder: &Path, size: &FolderSize, context: &ScanContext) -> Finding {
     let cloud = context.cloud_of(folder);
     let reason = match cloud {
         Some(cloud) => Message::GameSaves.in_cloud(cloud),
@@ -42,12 +43,12 @@ pub fn save_finding(title: Message, folder: &Path, bytes: u64, context: &ScanCon
     };
     Finding::new(Category::Games, title, folder, context.fate_of(folder), reason)
         .manual_step(cloud.is_none().then_some(Message::CloudSavesHint))
-        .size(Some(bytes))
+        .measured(size)
 }
 
 fn to_finding(folder: &SaveFolder, context: &ScanContext) -> Option<Finding> {
     let size = context.measure_folder(&folder.path, &[]).ok().filter(|size| size.files > 0)?;
-    Some(save_finding(folder.title.clone(), &folder.path, size.bytes, context).copy_folder(&folder.path, Vec::new()))
+    Some(save_finding(folder.title.clone(), &folder.path, &size, context).copy_folder(&folder.path, Vec::new()))
 }
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {

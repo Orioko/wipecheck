@@ -24,7 +24,7 @@ pub fn detect(context: &ScanContext) -> Vec<Finding> {
             finding
                 .private_title()
                 .manual_step(is_local.then_some(Message::ObsidianSyncHint))
-                .size(Some(size.bytes))
+                .measured(&size)
                 .copy_folder(&vault, Vec::new()),
         )
     };

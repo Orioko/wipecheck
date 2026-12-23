@@ -62,7 +62,8 @@ export function createTranslator(language: Language): Translator {
     say,
     formatBytes,
     formatDate: (date) => dates.format(date),
-    formatDay: (date) => days.format(date),
+    /* A line must not break in the middle of a date. */
+    formatDay: (date) => days.format(date).replaceAll(' ', '\u00a0'),
     formatList: (parts) => lists.format(parts),
   };
 }

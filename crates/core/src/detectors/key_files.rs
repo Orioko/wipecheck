@@ -1,8 +1,8 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::slice;
 
 use crate::context::ScanContext;
 use crate::files::paths::base_name;
-use crate::files::probe::file_size;
 use crate::finding::Finding;
 use crate::message::Message;
 use crate::model::Category;
@@ -13,14 +13,14 @@ fn describe(file: &Path) -> Message {
 }
 
 pub fn detect(context: &ScanContext) -> Vec<Finding> {
-    let to_finding = |file: &std::path::PathBuf| {
+    let to_finding = |file: &PathBuf| {
         let reason = match context.cloud_of(file) {
             Some(cloud) => describe(file).in_cloud(cloud),
             None => describe(file),
         };
         Finding::new(Category::Secrets, base_name(file), file, context.fate_of(file), reason)
             .private_title()
-            .size(Some(file_size(file)))
+            .measured(&context.measure_paths(slice::from_ref(file), &[]))
             .sensitive(true)
             .copy_files(file.parent().unwrap_or(file), vec![file.clone()])
     };

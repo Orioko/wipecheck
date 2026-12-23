@@ -621,6 +621,7 @@
     "holdsWifiPasswords": "Names and passwords that this PC remembers",
     "environmentVariables": "Environment variables",
     "holdsVariables": "You or your programs added them, and some may hold access keys",
+    "settingEntries": { "one": "{count} entry", "other": "{count} entries" },
     "scheduledTasks": { "one": "{count} scheduled task", "other": "{count} scheduled tasks" },
     "holdsTasks": "Tasks that were added to Task Scheduler under your name",
     "holdsAddresses": {

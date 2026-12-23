@@ -546,6 +546,7 @@
     "holdsWifiPasswords": "这台电脑记住的名称和密码",
     "environmentVariables": "环境变量",
     "holdsVariables": "由您或您的程序添加，其中可能有访问密钥",
+    "settingEntries": "{count} 条记录",
     "scheduledTasks": "{count} 个计划任务",
     "holdsTasks": "以您的名义添加到任务计划程序的任务",
     "holdsAddresses": "这个 Windows 文件里添加了 {count} 个地址",

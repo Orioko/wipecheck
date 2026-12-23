@@ -5,7 +5,6 @@ use rayon::prelude::*;
 
 use crate::context::ScanContext;
 use crate::files::paths::{base_name, nearest_parent};
-use crate::files::probe::total_size;
 use crate::finding::Finding;
 use crate::git::git;
 use crate::message::Message;
@@ -51,7 +50,7 @@ fn to_finding(root: &Path, files: &[PathBuf], context: &ScanContext) -> Option<F
         Finding::new(Category::Secrets, base_name(root), root, context.fate_of(root), reason)
             .private_title()
             .detail(Some(Message::names(&names, SHOWN_FILES)))
-            .size(Some(total_size(&files)))
+            .measured(&context.measure_paths(&files, &[]))
             .sensitive(true)
             .copy_files(root, files),
     )

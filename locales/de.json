@@ -621,6 +621,7 @@
     "holdsWifiPasswords": "Namen und Passwörter, die sich dieser PC gemerkt hat",
     "environmentVariables": "Umgebungsvariablen",
     "holdsVariables": "Von Ihnen oder Ihren Programmen angelegt, manche können Zugangsschlüssel enthalten",
+    "settingEntries": { "one": "{count} Eintrag", "other": "{count} Einträge" },
     "scheduledTasks": { "one": "{count} geplante Aufgabe", "other": "{count} geplante Aufgaben" },
     "holdsTasks": "Aufgaben, die unter Ihrem Namen in der Aufgabenplanung stehen",
     "holdsAddresses": {

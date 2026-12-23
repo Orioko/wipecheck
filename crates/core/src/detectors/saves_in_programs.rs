@@ -48,7 +48,7 @@ fn list_shelves(context: &ScanContext) -> Vec<PathBuf> {
 fn list_findings(program: &Path, context: &ScanContext) -> Vec<Finding> {
     let to_finding = |folder: PathBuf| {
         let size = context.measure_or_report(&folder, &[]).filter(|size| size.files > 0)?;
-        Some(save_finding(base_name(program).into(), &folder, size.bytes, context).copy_folder(&folder, Vec::new()))
+        Some(save_finding(base_name(program).into(), &folder, &size, context).copy_folder(&folder, Vec::new()))
     };
     find_saves(program, DEPTH).into_iter().filter_map(to_finding).collect()
 }

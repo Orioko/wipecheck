@@ -58,6 +58,8 @@ fn the_report_names_what_no_folder_holds() {
     }
     let shown = serde_json::to_string(&found.iter().map(|finding| &finding.item).collect::<Vec<_>>()).unwrap();
     assert!(!shown.contains("demo-password"), "the report never holds a password");
+    let variables = settings_of(&pcs.old).into_iter().find(|found| found.item.title == Message::EnvironmentVariables);
+    assert_eq!(variables.unwrap().item.detail, Some(Message::SettingEntries { count: 3 }));
 }
 
 #[test]

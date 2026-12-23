@@ -546,6 +546,7 @@
     "holdsWifiPasswords": "この PC が記憶している名前とパスワード",
     "environmentVariables": "環境変数",
     "holdsVariables": "あなたやプログラムが追加したもの。アクセスキーを含む場合があります",
+    "settingEntries": "{count} 件の項目",
     "scheduledTasks": "スケジュールされたタスク {count} 個",
     "holdsTasks": "タスク スケジューラにあなたの名前で追加されたタスク",
     "holdsAddresses": "この Windows ファイルに追加されたアドレス: {count} 個",

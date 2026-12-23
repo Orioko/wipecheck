@@ -37,7 +37,7 @@ pub fn folder_finding(folder: &Path, title: Message, context: &ScanContext) -> O
     let reason = context.describe_place(Message::Files { count: size.files }, folder);
     Some(
         Finding::new(Category::Files, title, folder, context.fate_of(folder), reason)
-            .size(Some(size.bytes))
+            .measured(&size)
             .copy_folder(folder, exclude),
     )
 }

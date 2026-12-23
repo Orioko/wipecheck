@@ -140,8 +140,7 @@ fn to_finding(app: App, context: &ScanContext) -> Option<Finding> {
     Some(
         Finding::new(Category::Settings, app.name, paths.first()?, Fate::Unknown, Message::UnknownAppData)
             .private_title()
-            .size(Some(total.bytes))
-            .changed(total.changed)
+            .measured(&total)
             .copy_paths(&root, paths, exclude),
     )
 }

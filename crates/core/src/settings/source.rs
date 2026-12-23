@@ -86,7 +86,7 @@ impl SettingsSource {
             Part::Networks => self.networks.count(),
             Part::Tasks => Ok(self.tasks.read()?.count()),
             Part::Hosts => count_own_lines(&self.hosts),
-            Part::Keys(known) => Ok(self.registry.read(known)?.len()),
+            Part::Keys(known) => Ok(self.registry.read(known)?.iter().map(|key| key.values.len()).sum()),
         }
     }
 

@@ -712,6 +712,7 @@
     "holdsWifiPasswords": "Имена и пароли, которые помнит этот ПК",
     "environmentVariables": "Переменные среды",
     "holdsVariables": "Их добавили вы или ваши программы, в некоторых могут быть ключи доступа",
+    "settingEntries": { "one": "{count} запись", "few": "{count} записи", "many": "{count} записей" },
     "scheduledTasks": {
       "one": "{count} задача планировщика",
       "few": "{count} задачи планировщика",

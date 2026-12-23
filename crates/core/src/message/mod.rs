@@ -31,6 +31,9 @@ pub enum Message {
     NotInCloud {
         what: Box<Message>,
     },
+    SettingEntries {
+        count: u64,
+    },
     CloudFolder {
         cloud: String,
     },

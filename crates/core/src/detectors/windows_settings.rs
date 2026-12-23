@@ -20,7 +20,8 @@ fn to_finding(part: Part, count: u64, settings: &SettingsSource) -> Finding {
         Part::Keys(known) => known.sensitive,
     };
     let finding = Finding::new(Category::Settings, title, path, Fate::Lost, reason);
-    finding.sensitive(is_sensitive).copy_settings(settings, part)
+    let entries = matches!(part, Part::Keys(_)).then_some(Message::SettingEntries { count });
+    finding.detail(entries).sensitive(is_sensitive).copy_settings(settings, part)
 }
 
 /// What Windows keeps in places that no folder of the user holds.

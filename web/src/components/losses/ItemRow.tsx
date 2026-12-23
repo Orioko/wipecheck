@@ -66,7 +66,8 @@ export function ItemRow({ item, rows, isReasonKnown }: ItemRowProps) {
           </span>
           {!isReasonKnown && <span>{say(item.reason, areNamesHidden)}</span>}
           {item.detail && !needsTrust && <span className="item__detail">{say(item.detail, areNamesHidden)}</span>}
-          {item.changedAt && (
+          {/* Tells whether the user still works with a program that Wipecheck does not know. */}
+          {item.fate === 'unknown' && item.changedAt && (
             <span className="item__detail" id={detailId}>{t('item.changed', { date: formatDay(new Date(item.changedAt)) })}</span>
           )}
           {copyNote && (

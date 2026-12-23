@@ -27,7 +27,7 @@ fn is_game(name: &str) -> bool {
 fn pictures_finding(title: Message, folder: &Path, context: &ScanContext) -> Option<Finding> {
     let size = context.measure_or_report(folder, &[]).filter(|size| size.files > 0)?;
     let finding = Finding::new(Category::Games, title, folder, Fate::Lost, Message::OnlyHereUnlessUploaded);
-    Some(finding.size(Some(size.bytes)).copy_folder(folder, Vec::new()))
+    Some(finding.measured(&size).copy_folder(folder, Vec::new()))
 }
 
 /// Next to the folders is the list of the recordings. Steam makes it also when there are none, but does not find them
@@ -42,7 +42,7 @@ fn game_finding(folder: &Path, names: &HashMap<String, String>, context: &ScanCo
     let size = context.measure_or_report(folder, &[]).filter(|size| size.files > notes)?;
     let number = base_name(folder);
     let title = names.get(&number).cloned().map_or(Message::SteamGame { number }, Message::from);
-    Some(save_finding(title, folder, size.bytes, context).copy_folder(folder, Vec::new()))
+    Some(save_finding(title, folder, &size, context).copy_folder(folder, Vec::new()))
 }
 
 fn to_finding(folder: &Path, names: &HashMap<String, String>, context: &ScanContext) -> Option<Finding> {
