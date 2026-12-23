@@ -24,7 +24,7 @@ export function ReportHeader({ session, search, isBusy, onRescan }: ReportHeader
   return (
     <header className="header">
       <span className="header__brand">
-        <img src="/icon.svg" alt="" width="24" height="24" />
+        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="24" height="24" />
         Wipecheck
       </span>
       <Switch

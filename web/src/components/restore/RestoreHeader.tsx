@@ -18,7 +18,7 @@ export function RestoreHeader({ session, restore, onLeave }: RestoreHeaderProps)
     <header className="header header--short">
       <span className="header__brand">
         <IconButton icon={ArrowLeft} label={t('restore.back')} isDisabled={restore.isBusy} onClick={onLeave} />
-        <img src="/icon.svg" alt="" width="24" height="24" />
+        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="24" height="24" />
         Wipecheck
       </span>
       <div className="header__actions">

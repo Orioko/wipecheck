@@ -1,6 +1,7 @@
 import type { Message, MessageValue } from '../types.ts';
 import { maskText } from '../lib/maskText.ts';
-import { LOCALES, type InterfaceKey, type Language, type Locale, type Wording } from './locales.ts';
+import { LOCALES, type InterfaceKey, type Language, type Locale } from './locales.ts';
+import { createFiller } from './wording.ts';
 
 export type Values = Record<string, string | number>;
 
@@ -19,27 +20,15 @@ export interface Translator {
   formatList: (parts: string[]) => string;
 }
 
-const PLACEHOLDER = /\{(\w+)\}/;
-const EVERY_PLACEHOLDER = new RegExp(PLACEHOLDER, 'g');
 const PUBLIC_ARGUMENTS = new Set(['app', 'cloud']);
 
 export function createTranslator(language: Language): Translator {
   const locale: Locale = LOCALES[language];
-  const plurals = new Intl.PluralRules(language);
+  const { fill, split } = createFiller(language);
   const numbers = new Intl.NumberFormat(language);
   const lists = new Intl.ListFormat(language, { type: 'conjunction' });
   const days = new Intl.DateTimeFormat(language, { dateStyle: 'medium' });
   const dates = new Intl.DateTimeFormat(language, { dateStyle: 'long', timeStyle: 'short' });
-
-  function choose(wording: Wording, count: unknown): string {
-    if (typeof wording === 'string') return wording;
-    const form = typeof count === 'number' ? wording[plurals.select(count)] : undefined;
-    return form ?? wording.other ?? '';
-  }
-
-  function fill(wording: Wording, count: unknown, show: (name: string) => string): string {
-    return choose(wording, count).replace(EVERY_PLACEHOLDER, (_, name: string) => show(name));
-  }
 
   function showValue(value: MessageValue | undefined, isHidden: boolean, areNamesHidden: boolean): string {
     if (value === undefined) return '';
@@ -69,7 +58,7 @@ export function createTranslator(language: Language): Translator {
   return {
     language,
     t: (key, values = {}) => fill(locale.interface[key], values.count, (name) => showValue(values[name], false, false)),
-    split: (key) => choose(locale.interface[key], undefined).split(PLACEHOLDER),
+    split: (key) => split(locale.interface[key]),
     say,
     formatBytes,
     formatDate: (date) => dates.format(date),
