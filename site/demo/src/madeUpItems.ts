@@ -25,6 +25,20 @@ const item = (draft: Draft): ReportItem => ({
   ...draft,
 });
 
+const smallPrograms = (programs: Record<string, [changedAt: string, sizeBytes: number]>): ReportItem[] =>
+  Object.entries(programs).map(([name, [changedAt, sizeBytes]]) =>
+    item({
+      id: name,
+      category: 'settings',
+      title: plain(name),
+      path: `${HOME}\\AppData\\Roaming\\${name}`,
+      fate: 'unknown',
+      reason: { key: 'unknownAppData' },
+      sizeBytes,
+      changedAt,
+    }),
+  );
+
 /** What the scan finds on a PC that does not exist. */
 export const ITEMS: ReportItem[] = [
   item({
@@ -261,6 +275,12 @@ export const ITEMS: ReportItem[] = [
     reason: { key: 'unknownAppData' },
     sizeBytes: 740 * MB,
     changedAt: '2026-12-21T09:12:00',
+  }),
+  ...smallPrograms({
+    Audacity: ['2026-12-18T18:05:00', 210 * KB],
+    HandBrake: ['2026-11-30T23:12:00', 1.4 * MB],
+    Notion: ['2026-12-20T10:31:00', 6.8 * MB],
+    'draw.io': ['2026-10-02T15:47:00', 38 * KB],
   }),
 ];
 

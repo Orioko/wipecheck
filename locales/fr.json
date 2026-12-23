@@ -36,7 +36,9 @@
     "verdict.reinstall": "Si vous effacez ce PC aujourd’hui, vous perdez {losses}.",
     "verdict.newPc": "Si vous quittez ce PC aujourd’hui, vous perdez {losses}.",
     "verdict.reinstallNothing": "Si vous effacez ce PC aujourd’hui, rien de ce qui a été vérifié ne sera perdu.",
+    "verdict.reinstallUnneeded": "Si vous effacez ce PC aujourd’hui, de ce qui a été vérifié vous ne perdez que ce que vous avez retiré.",
     "verdict.newPcNothing": "Si vous quittez ce PC aujourd’hui, rien de ce qui a été vérifié ne sera perdu.",
+    "verdict.newPcUnneeded": "Si vous quittez ce PC aujourd’hui, de ce qui a été vérifié vous ne perdez que ce que vous avez retiré.",
     "verdict.secrets": { "one": "{count} clé d’accès", "other": "{count} clés d’accès" },
     "verdict.projects": { "one": "{count} projet de code", "other": "{count} projets de code" },
     "verdict.data": "{size} de données",
@@ -61,6 +63,10 @@
     "verdict.unknown": {
       "one": "Wipecheck ne connaît pas {count} programme. Voyez « {title} » plus bas.",
       "other": "Wipecheck ne connaît pas {count} programmes. Voyez « {title} » plus bas."
+    },
+    "verdict.notNeeded": {
+      "one": "{count} élément que vous avez retiré n’est dans aucune copie. Voyez « {title} » plus bas.",
+      "other": "{count} éléments que vous avez retirés ne sont dans aucune copie. Voyez « {title} » plus bas."
     },
     "earlier.title": "Dernière copie du {date}",
     "earlier.same": { "one": "{count} inchangé", "other": "{count} inchangés" },
@@ -91,10 +97,21 @@
     "losses.note": "Tout ce qui est coché ira dans la copie. Ouvrez une carte pour voir ce qu’elle contient.",
     "losses.include": "Copier : {name}",
     "unknown.title": "À vérifier vous-même",
-    "unknown.note": "Wipecheck ne connaît pas ces programmes. Repérez ceux que vous utilisez et cochez-les.",
-    "unknown.cardTitle": "Données d’autres programmes",
+    "unknown.note": "Wipecheck ne connaît pas ces programmes. Cochez ceux que vous utilisez et retirez les autres.",
+    "unknown.cardTitle": "Grosses données d’autres programmes",
     "unknown.order": "Les derniers modifiés d’abord",
     "unknown.ticked": { "one": "{count} programme coché", "other": "{count} programmes cochés" },
+    "notNeeded.title": "Retiré par vous",
+    "notNeeded.note": "Serait perdu, comme vous l’avez décidé. Revient s’il contient du nouveau.",
+    "notNeeded.leftOutOne": "« {name} » retiré. Rien n’est supprimé.",
+    "notNeeded.allBack": "Tout remettre",
+    "notNeeded.leftOut": {
+      "one": "{count} élément retiré. Rien n’est supprimé.",
+      "other": "{count} éléments retirés. Rien n’est supprimé."
+    },
+    "notNeeded.undo": "Annuler",
+    "unknown.smallTitle": "Petites données d’autres programmes",
+    "unknown.smallNote": "Ne prennent presque pas de place dans la copie",
     "losses.savedTitle": "Ce que contient la copie",
     "losses.savedNote": "Tout ce qui peut être copié dans cette liste est enregistré.",
     "losses.byHand": {
@@ -132,6 +149,12 @@
     "item.damaged": "Endommagé dans la copie",
     "item.bookmarksOnly": "Favoris seulement",
     "item.show": "Afficher dans le dossier",
+    "item.notNeeded": "Retirer du rapport (aucun fichier n’est supprimé)",
+    "item.neededAgain": "Remettre dans le rapport",
+    "item.leaveOutRest": {
+      "one": "Retirer {count} élément non coché",
+      "other": "Retirer les {count} éléments non cochés"
+    },
     "list.showMore": "Afficher {count} de plus",
     "list.showFewer": "Afficher moins",
     "list.more": { "one": "Et {count} de plus", "other": "Et {count} de plus" },

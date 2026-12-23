@@ -1,32 +1,40 @@
-import { CircleQuestionMark } from 'lucide-react';
+import { CircleQuestionMark, PackageCheck } from 'lucide-react';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
-import type { ReportItem } from '../../types.ts';
-import { CardTotals } from '../ui/CardTotals.tsx';
-import { Expander } from '../ui/Expander.tsx';
+import type { ItemsByPlace } from '../../lib/places.ts';
 import { Section } from '../ui/Section.tsx';
-import { ItemList } from './ItemList.tsx';
-import type { RowContext } from './rows.ts';
+import { ItemCard } from './ItemCard.tsx';
+import { listOpen, type RowContext } from './rows.ts';
 
-/** There can be more than a hundred, and the user has to see them all. */
-const STEP = 100;
-
-/** Data that only the user can judge. Nothing of it is ticked until the user does it. */
-export function UnknownSection({ items, rows }: { items: ReportItem[]; rows: RowContext }) {
+/** Data that only the user can judge. What is large waits for a tick, and the rest goes into the copy anyway. */
+export function UnknownSection({ places, rows }: { places: ItemsByPlace; rows: RowContext }) {
   const { t } = useTranslation();
-  const { selection, saved } = rows;
-  if (items.length === 0) return null;
-  const checkedCount = items.filter(({ id }) => selection.ids.has(id) && !saved.has(id)).length;
+  const { unknown, small } = places;
+  if (unknown.length + small.length === 0) return null;
+  const checkedCount = listOpen(unknown, rows).filter(({ id }) => rows.selection.ids.has(id)).length;
+  const isSaved = small.every(({ id }) => rows.saved.has(id));
   return (
     <Section title={t('unknown.title')} note={t('unknown.note')}>
-      <Expander
-        icon={CircleQuestionMark}
-        tone="accent"
-        title={t('unknown.cardTitle')}
-        note={checkedCount > 0 ? t('unknown.ticked', { count: checkedCount }) : t('unknown.order')}
-        aside={<CardTotals items={items} />}
-      >
-        <ItemList items={items} rows={rows} step={STEP} />
-      </Expander>
+      {unknown.length > 0 && (
+        <ItemCard
+          icon={CircleQuestionMark}
+          tone="accent"
+          title={t('unknown.cardTitle')}
+          note={checkedCount > 0 ? t('unknown.ticked', { count: checkedCount }) : t('unknown.order')}
+          items={unknown}
+          rows={rows}
+        />
+      )}
+      {small.length > 0 && (
+        <ItemCard
+          icon={PackageCheck}
+          tone="accent"
+          title={t('unknown.smallTitle')}
+          note={t(isSaved ? 'item.saved' : 'unknown.smallNote')}
+          isDone={isSaved}
+          items={small}
+          rows={rows}
+        />
+      )}
     </Section>
   );
 }

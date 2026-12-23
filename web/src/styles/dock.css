@@ -11,6 +11,71 @@
   animation: rise 620ms 700ms var(--ease-out) backwards;
 }
 
+/* Holds the bar and the notes above it. Between them the page can still be pressed. */
+.report__bottom {
+  position: sticky;
+  bottom: 1.25rem;
+  z-index: 2;
+  display: grid;
+  margin-top: 2.75rem;
+  pointer-events: none;
+}
+
+.report__bottom > * {
+  pointer-events: auto;
+}
+
+.report__bottom > .dock {
+  position: static;
+  margin-top: 0;
+}
+
+/* Floats above the bar, so the page does not jump. */
+.left-out {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0.45rem 0.6rem 0.45rem 1.1rem;
+  border-radius: 1.4rem;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 0.93rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow-high);
+  transition:
+    opacity var(--normal),
+    translate 360ms var(--ease-out),
+    visibility var(--normal);
+}
+
+.left-out[data-open='false'] {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 10px;
+}
+
+.report__bottom > .left-out[data-open='false'] {
+  pointer-events: none;
+}
+
+.left-out .button {
+  flex: none;
+  color: inherit;
+}
+
+.left-out svg {
+  width: 1rem;
+  height: 1rem;
+}
+
 .dock__panel {
   display: grid;
   max-height: 60vh;
@@ -114,7 +179,8 @@
 }
 
 @media (width < 36rem) {
-  .dock {
+  .dock,
+  .report__bottom {
     bottom: 0.75rem;
   }
 

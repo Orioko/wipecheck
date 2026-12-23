@@ -1,9 +1,11 @@
 import type { IdSet } from '../../hooks/useIdSet.ts';
+import type { NotNeededState } from '../../hooks/useNotNeeded.ts';
 import type { ReportItem } from '../../types.ts';
 
 /** What every row of the report needs to know. */
 export interface RowContext {
   selection: IdSet;
+  notNeeded: NotNeededState;
   saved: ReadonlySet<string>;
   /** In the copy, but without a part that the user has to save. */
   partlySaved: ReadonlySet<string>;
@@ -16,6 +18,10 @@ export interface RowContext {
   isBusy: boolean;
   areNamesHidden: boolean;
 }
+
+/** Rows that still have a checkbox. */
+export const listOpen = (items: ReportItem[], { saved }: Pick<RowContext, 'saved'>) =>
+  items.filter((item) => item.canCopy && !saved.has(item.id));
 
 export type SavedState = 'no' | 'partly' | 'yes';
 

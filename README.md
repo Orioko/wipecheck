@@ -21,7 +21,9 @@ The PC in the recording is made up, and the copying is sped up.
 | **Windows itself** | Wi-Fi networks with their passwords, environment variables, tasks that you added to Task Scheduler, your own lines in `hosts`, network drives, Remote Desktop addresses | |
 | **Apps** | Browser profiles without sync, Firefox and Thunderbird, editors, OBS, Anki, hidden folders of command-line tools, WSL and Docker disks, settings that PuTTY, WinSCP, HeidiSQL, WinRAR and a few others keep in the registry | Browsers that sync with an account, AI model caches, installed programs |
 
-Programs keep their data in `AppData`, and no list has all of them. Folders there that Wipecheck does not know are shown as **Check these yourself**, with their size and the date of the last change. They are not ticked, so look through them and tick what you want to keep.
+Programs keep their data in `AppData`, and no list has all of them. Folders there that Wipecheck does not know are shown as **Check these yourself**, with their size and the date of the last change. Up to 10 MB each they go into the copy right away. The larger ones are not ticked, so look through them and tick what you want to keep.
+
+Whatever you do not need, leave out with the button in its row. No file is deleted. The item moves to **Left out by you** at the end of the report and stays there in the next scans until something new is in it. The data of an unknown program changes all the time, so it comes back only when it has more than doubled. You can put everything back at any time.
 
 You can look at the result in two ways: reinstalling Windows on the system drive, or moving to a new PC.
 

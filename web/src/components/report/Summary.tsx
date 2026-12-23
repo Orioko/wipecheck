@@ -25,12 +25,15 @@ interface SummaryProps {
   uncheckedCount: number;
   /** Programs that only the user can judge. */
   unknownCount: number;
+  /** What the user has decided to lose. */
+  notNeededCount: number;
   areNamesHidden: boolean;
 }
 
 /** Says what is wrong and what to do next. */
 export function Summary(props: SummaryProps) {
-  const { lost, scenario, progress, pending, copy, isFromBefore, uncheckedCount, unknownCount, areNamesHidden } = props;
+  const { lost, scenario, progress, pending, copy, isFromBefore, areNamesHidden } = props;
+  const { uncheckedCount, unknownCount, notNeededCount } = props;
   const translator = useTranslation();
   const { t } = translator;
   const { unsaved, done, total } = progress;
@@ -42,7 +45,7 @@ export function Summary(props: SummaryProps) {
 
   function renderTitle() {
     if (isFinished && done > 0) return t(isFromBefore && progress.copy === 'done' ? 'verdict.upToDate' : 'verdict.done');
-    if (lost.length === 0) return t(`verdict.${scenario}Nothing`);
+    if (lost.length === 0) return t(`verdict.${scenario}${notNeededCount > 0 ? 'Unneeded' : 'Nothing'}`);
     if (progress.copy === 'done') return t('verdict.copied', { count: total - done });
     if (progress.copy === 'partial') {
       return isFromBefore ? t('verdict.outdated') : t('verdict.partial', { count: unsaved.length });
@@ -77,6 +80,9 @@ export function Summary(props: SummaryProps) {
         )}
         {(isFinished || lost.length === 0) && unknownCount > 0 && (
           <p className="summary__caution">{t('verdict.unknown', { count: unknownCount, title: t('unknown.title') })}</p>
+        )}
+        {(isFinished || lost.length === 0) && notNeededCount > 0 && (
+          <p>{t('verdict.notNeeded', { count: notNeededCount, title: t('notNeeded.title') })}</p>
         )}
         {isFinished ? (
           <CopyFolders folders={copy.folders} areNamesHidden={areNamesHidden} withGuide />

@@ -49,7 +49,11 @@ test('nothing is found before the user writes something', () => {
 });
 
 test('a drive on the disk with Windows is not called safe in the results', () => {
-  const places = sortIntoPlaces([sampleItem({ id: 'a', path: 'G:\\photos' })], 'reinstall', 'C:');
+  const places = sortIntoPlaces([sampleItem({ id: 'a', path: 'G:\\photos' })], {
+    scenario: 'reinstall',
+    systemDrive: 'C:',
+    notNeeded: {},
+  });
   const report = { besideWindows: [{ drive: 'G:', totalBytes: 1 }], unknownDisks: [] };
   assert.deepEqual(explainPlace('stays', places, report), { note: 'placeNote.staysBeside', isRisky: true });
   assert.deepEqual(explainPlace('stays', places, { ...report, besideWindows: [] }), { note: 'placeNote.stays', isRisky: false });

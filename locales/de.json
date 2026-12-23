@@ -36,7 +36,9 @@
     "verdict.reinstall": "Wenn Sie diesen PC heute zurücksetzen, verlieren Sie {losses}.",
     "verdict.newPc": "Wenn Sie diesen PC heute abgeben, verlieren Sie {losses}.",
     "verdict.reinstallNothing": "Wenn Sie diesen PC heute zurücksetzen, geht nichts verloren, was wir geprüft haben.",
+    "verdict.reinstallUnneeded": "Wenn Sie diesen PC heute zurücksetzen, geht vom Geprüften nur verloren, was Sie herausgenommen haben.",
     "verdict.newPcNothing": "Wenn Sie diesen PC heute abgeben, geht nichts verloren, was wir geprüft haben.",
+    "verdict.newPcUnneeded": "Wenn Sie diesen PC heute abgeben, geht vom Geprüften nur verloren, was Sie herausgenommen haben.",
     "verdict.secrets": { "one": "{count} Zugangsschlüssel", "other": "{count} Zugangsschlüssel" },
     "verdict.projects": { "one": "{count} Code-Projekt", "other": "{count} Code-Projekte" },
     "verdict.data": "{size} Daten",
@@ -61,6 +63,10 @@
     "verdict.unknown": {
       "one": "Wipecheck kennt {count} Programm nicht. Siehe „{title}“ weiter unten.",
       "other": "Wipecheck kennt {count} Programme nicht. Siehe „{title}“ weiter unten."
+    },
+    "verdict.notNeeded": {
+      "one": "{count} herausgenommenes Element ist in keiner Kopie. Siehe „{title}“ weiter unten.",
+      "other": "{count} herausgenommene Elemente sind in keiner Kopie. Siehe „{title}“ weiter unten."
     },
     "earlier.title": "Letzte Kopie vom {date}",
     "earlier.same": { "one": "{count} unverändert", "other": "{count} unverändert" },
@@ -91,10 +97,21 @@
     "losses.note": "Alles Markierte kommt in die Kopie. Öffnen Sie eine Karte, um den Inhalt zu sehen.",
     "losses.include": "Kopieren: {name}",
     "unknown.title": "Bitte selbst prüfen",
-    "unknown.note": "Wipecheck kennt diese Programme nicht. Suchen Sie die, die Sie nutzen, und haken Sie sie an.",
-    "unknown.cardTitle": "Daten anderer Programme",
+    "unknown.note": "Wipecheck kennt diese Programme nicht. Haken Sie an, was Sie nutzen, und nehmen Sie den Rest heraus.",
+    "unknown.cardTitle": "Große Daten anderer Programme",
     "unknown.order": "Zuletzt geänderte stehen oben",
     "unknown.ticked": { "one": "{count} Programm angehakt", "other": "{count} Programme angehakt" },
+    "notNeeded.title": "Von Ihnen herausgenommen",
+    "notNeeded.note": "Ginge verloren, wie Sie entschieden haben. Kommt wieder, wenn etwas Neues darin ist.",
+    "notNeeded.leftOutOne": "„{name}“ herausgenommen. Nichts wird gelöscht.",
+    "notNeeded.allBack": "Alles zurückholen",
+    "notNeeded.leftOut": {
+      "one": "{count} Element herausgenommen. Nichts wird gelöscht.",
+      "other": "{count} Elemente herausgenommen. Nichts wird gelöscht."
+    },
+    "notNeeded.undo": "Rückgängig",
+    "unknown.smallTitle": "Kleine Daten anderer Programme",
+    "unknown.smallNote": "Brauchen in der Kopie kaum Platz",
     "losses.savedTitle": "Was in der Kopie liegt",
     "losses.savedNote": "Alles aus dieser Liste, was sich kopieren lässt, ist gesichert.",
     "losses.byHand": {
@@ -129,6 +146,12 @@
     "item.damaged": "In der Kopie beschädigt",
     "item.bookmarksOnly": "Nur Lesezeichen",
     "item.show": "Im Ordner anzeigen",
+    "item.notNeeded": "Aus dem Bericht nehmen (keine Datei wird gelöscht)",
+    "item.neededAgain": "Zurück in den Bericht",
+    "item.leaveOutRest": {
+      "one": "{count} Element ohne Haken herausnehmen",
+      "other": "{count} Elemente ohne Haken herausnehmen"
+    },
     "list.showMore": "{count} weitere anzeigen",
     "list.showFewer": "Weniger anzeigen",
     "list.more": { "one": "Und {count} weitere", "other": "Und {count} weitere" },

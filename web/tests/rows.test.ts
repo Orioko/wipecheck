@@ -8,6 +8,14 @@ const drive = sampleItem({ id: 'drive', category: 'secrets', canCopy: false });
 
 const rowsWith = (changes: Partial<RowContext>): RowContext => ({
   selection: { ids: new Set(), toggle: () => {} },
+  notNeeded: {
+    open: new Set(),
+    decided: new Set(),
+    leaveOut: () => {},
+    takeBack: () => {},
+    latest: [],
+    forgetLatest: () => {},
+  },
   saved: new Set(),
   partlySaved: new Set(),
   changed: new Map(),

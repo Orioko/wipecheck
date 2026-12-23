@@ -7,11 +7,13 @@ interface LongListProps<Item> {
   items: Item[];
   /** How many rows every press of the button adds. */
   step?: number;
+  /** Stands under the last row as soon as no row is hidden. */
+  after?: ReactNode;
   children: (item: Item) => ReactNode;
 }
 
 /** Shows the first rows and the others on request. */
-export function LongList<Item>({ items, step = 20, children }: LongListProps<Item>) {
+export function LongList<Item>({ items, step = 20, after, children }: LongListProps<Item>) {
   const { t } = useTranslation();
   const [limit, setLimit] = useState(SHORT_LENGTH);
   const hiddenCount = Math.max(items.length - limit, 0);
@@ -34,6 +36,7 @@ export function LongList<Item>({ items, step = 20, children }: LongListProps<Ite
           )}
         </p>
       )}
+      {hiddenCount === 0 && after}
     </>
   );
 }

@@ -31,13 +31,14 @@ export function SearchResults({ query, places, report, rows, isSaved }: SearchRe
   const textsOf = (item: ReportItem) => [say(item.title), item.path, t(`category.${item.category}`)];
   const groups = [
     { id: 'lost', title: t(isSaved ? 'losses.savedTitle' : 'losses.title'), note: null, items: places.lost },
-    { id: 'unknown', title: t('unknown.title'), note: t('unknown.note'), items: places.unknown },
+    { id: 'unknown', title: t('unknown.title'), note: t('unknown.note'), items: [...places.unknown, ...places.small] },
     ...SAFE_PLACES.map((place) => ({
       id: place,
       title: t(`place.${place}`),
       note: t(explainPlace(place, places, report).note, { drives: formatList(report.unknownDisks) }),
       items: places[place],
     })),
+    { id: 'notNeeded', title: t('notNeeded.title'), note: t('notNeeded.note'), items: places.notNeeded },
   ];
   const found = groups
     .map((group) => ({ ...group, items: findItems(group.items, query, textsOf) }))

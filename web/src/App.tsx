@@ -14,11 +14,9 @@ import { sortIntoPlaces, type Scenario } from './lib/places.ts';
 import { useSettings } from './settings/SettingsProvider.tsx';
 import type { ScanReport } from './types.ts';
 
-const countLosses = ({ items, systemDrive }: ScanReport, scenario: Scenario) =>
-  sortIntoPlaces(items, scenario, systemDrive).lost.length;
-
 function Screen() {
   const session = useSession();
+  const { notNeeded } = useSettings().settings;
   const [isRestoring, setIsRestoring] = useState(false);
   const backup = useBackup();
   const lastCopy = useLastCopy(backup);
@@ -31,6 +29,9 @@ function Screen() {
     session.setScenario(scenario);
     void start();
   }
+
+  const countLosses = ({ items, systemDrive }: ScanReport) =>
+    sortIntoPlaces(items, { scenario: session.scenario, systemDrive, notNeeded }).lost.length;
 
   if (isRestoring) {
     return <RestoreScreen session={session} onLeave={() => startTransition(() => setIsRestoring(false))} />;
@@ -47,7 +48,7 @@ function Screen() {
       {stage.name === 'scanning' && (
         <ScanScreen
           progress={progress}
-          lossCount={stage.report && countLosses(stage.report, session.scenario)}
+          lossCount={stage.report && countLosses(stage.report)}
           canStop={stage.canStop}
           onStop={stop}
         />

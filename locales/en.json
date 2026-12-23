@@ -36,7 +36,9 @@
     "verdict.reinstall": "Wipe this PC today and you lose {losses}.",
     "verdict.newPc": "Leave this PC behind today and you lose {losses}.",
     "verdict.reinstallNothing": "Wipe this PC today and nothing we checked would be lost.",
+    "verdict.reinstallUnneeded": "Wipe this PC today and, of what we checked, you lose only what you left out.",
     "verdict.newPcNothing": "Leave this PC behind today and nothing we checked would be lost.",
+    "verdict.newPcUnneeded": "Leave this PC behind today and, of what we checked, you lose only what you left out.",
     "verdict.secrets": { "one": "{count} access key", "other": "{count} access keys" },
     "verdict.projects": { "one": "{count} code project", "other": "{count} code projects" },
     "verdict.data": "{size} of data",
@@ -61,6 +63,10 @@
     "verdict.unknown": {
       "one": "Wipecheck does not know {count} program. See “{title}” below.",
       "other": "Wipecheck does not know {count} programs. See “{title}” below."
+    },
+    "verdict.notNeeded": {
+      "one": "{count} item that you left out is in no copy. See “{title}” below.",
+      "other": "{count} items that you left out are in no copy. See “{title}” below."
     },
     "earlier.title": "Last copy from {date}",
     "earlier.same": { "one": "{count} unchanged", "other": "{count} unchanged" },
@@ -91,10 +97,21 @@
     "losses.note": "Everything that is ticked goes into the copy. Open a card to see what is inside.",
     "losses.include": "Copy: {name}",
     "unknown.title": "Check these yourself",
-    "unknown.note": "Wipecheck does not know these programs. Look for the ones you use and tick them.",
-    "unknown.cardTitle": "Data of other programs",
+    "unknown.note": "Wipecheck does not know these programs. Tick the ones you use and leave out the rest.",
+    "unknown.cardTitle": "Large data of other programs",
     "unknown.order": "Recently changed first",
     "unknown.ticked": { "one": "{count} program is ticked", "other": "{count} programs are ticked" },
+    "notNeeded.title": "Left out by you",
+    "notNeeded.note": "Would be lost, as you decided. Comes back when something new is in it.",
+    "notNeeded.leftOutOne": "“{name}” left out. No file is deleted.",
+    "notNeeded.allBack": "Put everything back",
+    "notNeeded.leftOut": {
+      "one": "{count} item left out. No file is deleted.",
+      "other": "{count} items left out. No file is deleted."
+    },
+    "notNeeded.undo": "Undo",
+    "unknown.smallTitle": "Small data of other programs",
+    "unknown.smallNote": "Take almost no space in the copy",
     "losses.savedTitle": "What is in the copy",
     "losses.savedNote": "Everything on this list that can be copied is saved.",
     "losses.byHand": {
@@ -129,6 +146,12 @@
     "item.damaged": "Damaged in the copy",
     "item.bookmarksOnly": "Bookmarks only",
     "item.show": "Show in folder",
+    "item.notNeeded": "Leave out of the report (no file is deleted)",
+    "item.neededAgain": "Put back into the report",
+    "item.leaveOutRest": {
+      "one": "Leave out {count} unticked item",
+      "other": "Leave out the {count} unticked items"
+    },
     "list.showMore": "Show {count} more",
     "list.showFewer": "Show fewer",
     "list.more": { "one": "And {count} more", "other": "And {count} more" },

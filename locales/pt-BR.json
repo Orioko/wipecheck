@@ -36,7 +36,9 @@
     "verdict.reinstall": "Se você formatar este PC hoje, vai perder {losses}.",
     "verdict.newPc": "Se você deixar este PC hoje, vai perder {losses}.",
     "verdict.reinstallNothing": "Se você formatar este PC hoje, nada do que verificamos será perdido.",
+    "verdict.reinstallUnneeded": "Se você formatar este PC hoje, do que verificamos só perde o que tirou.",
     "verdict.newPcNothing": "Se você deixar este PC hoje, nada do que verificamos será perdido.",
+    "verdict.newPcUnneeded": "Se você deixar este PC hoje, do que verificamos só perde o que tirou.",
     "verdict.secrets": { "one": "{count} chave de acesso", "other": "{count} chaves de acesso" },
     "verdict.projects": { "one": "{count} projeto de código", "other": "{count} projetos de código" },
     "verdict.data": "{size} de dados",
@@ -61,6 +63,10 @@
     "verdict.unknown": {
       "one": "O Wipecheck não conhece {count} programa. Veja “{title}” abaixo.",
       "other": "O Wipecheck não conhece {count} programas. Veja “{title}” abaixo."
+    },
+    "verdict.notNeeded": {
+      "one": "{count} item que você tirou não está em nenhuma cópia. Veja “{title}” abaixo.",
+      "other": "{count} itens que você tirou não estão em nenhuma cópia. Veja “{title}” abaixo."
     },
     "earlier.title": "Última cópia de {date}",
     "earlier.same": { "one": "{count} sem alterações", "other": "{count} sem alterações" },
@@ -91,10 +97,21 @@
     "losses.note": "Tudo o que está marcado vai para a cópia. Abra um cartão para ver o que há dentro.",
     "losses.include": "Copiar: {name}",
     "unknown.title": "Confira você mesmo",
-    "unknown.note": "O Wipecheck não conhece estes programas. Procure os que você usa e marque-os.",
-    "unknown.cardTitle": "Dados de outros programas",
+    "unknown.note": "O Wipecheck não conhece estes programas. Marque os que você usa e tire o resto.",
+    "unknown.cardTitle": "Dados grandes de outros programas",
     "unknown.order": "Alterados recentemente primeiro",
     "unknown.ticked": { "one": "{count} programa marcado", "other": "{count} programas marcados" },
+    "notNeeded.title": "O que você tirou do relatório",
+    "notNeeded.note": "Seria perdido, como você decidiu. Volta quando houver algo novo.",
+    "notNeeded.leftOutOne": "“{name}” fora do relatório. Nada é apagado.",
+    "notNeeded.allBack": "Devolver tudo",
+    "notNeeded.leftOut": {
+      "one": "{count} item fora do relatório. Nada é apagado.",
+      "other": "{count} itens fora do relatório. Nada é apagado."
+    },
+    "notNeeded.undo": "Desfazer",
+    "unknown.smallTitle": "Dados pequenos de outros programas",
+    "unknown.smallNote": "Quase não ocupam espaço na cópia",
     "losses.savedTitle": "O que está na cópia",
     "losses.savedNote": "Tudo desta lista que pode ser copiado está salvo.",
     "losses.byHand": {
@@ -129,6 +146,9 @@
     "item.damaged": "Danificado na cópia",
     "item.bookmarksOnly": "Só os favoritos",
     "item.show": "Mostrar na pasta",
+    "item.notNeeded": "Tirar do relatório (nenhum arquivo é apagado)",
+    "item.neededAgain": "Devolver ao relatório",
+    "item.leaveOutRest": { "one": "Tirar {count} item desmarcado", "other": "Tirar os {count} itens desmarcados" },
     "list.showMore": "Mostrar mais {count}",
     "list.showFewer": "Mostrar menos",
     "list.more": { "one": "E mais {count}", "other": "E mais {count}" },

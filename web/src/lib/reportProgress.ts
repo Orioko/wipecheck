@@ -1,5 +1,5 @@
 import type { ReportItem } from '../types.ts';
-import type { ItemsByPlace } from './places.ts';
+import { listForCopy, type ItemsByPlace } from './places.ts';
 import { isBeforeCopy, type Task } from './tasks.ts';
 
 type CopyStep = 'none' | 'todo' | 'partial' | 'done';
@@ -14,7 +14,7 @@ export interface Part {
 
 export interface ReportProgress {
   copy: CopyStep;
-  /** What would be lost, can be copied, and is in no copy yet. */
+  /** What belongs into a copy and is in none yet. */
   unsaved: ReportItem[];
   done: number;
   total: number;
@@ -39,7 +39,7 @@ export function measureProgress(
   saved: ReadonlySet<string>,
   doneTasks: ReadonlySet<string>,
 ): ReportProgress {
-  const toSave = places.lost.filter((item) => item.canCopy);
+  const toSave = listForCopy(places);
   const unsaved = toSave.filter((item) => !saved.has(item.id));
   const copy = copyStepOf(toSave, unsaved);
   const copyPart: Part[] = copy === 'none' ? [] : [{ id: 'copy', isDone: copy === 'done', left: copy === 'done' ? 0 : 1 }];

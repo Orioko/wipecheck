@@ -26,7 +26,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Category, DriveChoice } from '../types.ts';
-import type { Place } from './places.ts';
+import type { SafePlace } from './placeNotes.ts';
 import type { TaskKind } from './tasks.ts';
 
 export const CATEGORY_ICONS: Record<Category, LucideIcon> = {
@@ -42,7 +42,7 @@ export const CATEGORY_ICONS: Record<Category, LucideIcon> = {
   apps: LayoutGrid,
 };
 
-export const PLACE_ICONS: Record<Exclude<Place, 'lost' | 'unknown'>, LucideIcon> = {
+export const PLACE_ICONS: Record<SafePlace, LucideIcon> = {
   cloud: CloudCheck,
   redownload: Download,
   stays: HardDrive,

@@ -2,7 +2,7 @@ import type { InterfaceKey } from '../i18n/locales.ts';
 import type { ScanReport } from '../types.ts';
 import { findDiskRisk, type ItemsByPlace, type Place } from './places.ts';
 
-export type SafePlace = Exclude<Place, 'lost' | 'unknown'>;
+export type SafePlace = Exclude<Place, 'lost' | 'unknown' | 'small' | 'notNeeded'>;
 
 export const SAFE_PLACES: SafePlace[] = ['stays', 'cloud', 'redownload'];
 

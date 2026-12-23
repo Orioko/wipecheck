@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findDiskRisk, sortIntoPlaces } from '../src/lib/places.ts';
+import { findDiskRisk, sortIntoPlaces, type Scenario } from '../src/lib/places.ts';
 import { measureProgress } from '../src/lib/reportProgress.ts';
 import { isRecheckedByScan, listPartitionTasks, listTasks, openItems } from '../src/lib/tasks.ts';
 import type { ReportItem } from '../src/types.ts';
 import { sampleItem } from './samples.ts';
 
-const placesOf = (items: ReportItem[]) => sortIntoPlaces(items, 'reinstall', 'C:');
+const placesOf = (items: ReportItem[], scenario: Scenario = 'reinstall') =>
+  sortIntoPlaces(items, { scenario, systemDrive: 'C:', notNeeded: {} });
 const NONE = new Set<string>();
 
 const documents = sampleItem({ id: 'documents' });
@@ -64,6 +65,13 @@ test('the folder of a cloud is no drive that a reinstall leaves alone', () => {
   assert.deepEqual(listTasks(places).map(({ kind }) => kind), ['cloud']);
 });
 
+test('small data of unknown programs has to be in the copy too', () => {
+  const small = sampleItem({ id: 'small', fate: 'unknown', reason: { key: 'unknownAppData' } });
+  const places = placesOf([documents, small]);
+  assert.equal(measureProgress(places, [], new Set(['documents']), NONE).copy, 'partial');
+  assert.equal(measureProgress(places, [], new Set(['documents', 'small']), NONE).copy, 'done');
+});
+
 test('a cloud that was fine is a new task when files start to wait', () => {
   const root = sampleItem({ id: 'root', fate: 'cloud', reason: { key: 'cloudFolder', args: { cloud: 'OneDrive' } } });
   const waiting = (count: number, changedAt: string | null = null) =>
@@ -88,7 +96,7 @@ test('the key of an encrypted drive is lost in both plans, although the drive st
     manualStep: { key: 'recoveryKeyHint', args: { name: 'D:' } },
   });
   for (const plan of ['reinstall', 'newPc'] as const) {
-    const places = sortIntoPlaces([key], plan, 'C:');
+    const places = placesOf([key], plan);
     assert.deepEqual(places.lost, [key]);
     assert.deepEqual(listTasks(places).map(({ kind, name }) => [kind, name?.args?.text]), [['recoveryKey', 'D:']]);
   }
