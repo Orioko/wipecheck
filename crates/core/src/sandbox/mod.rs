@@ -5,12 +5,13 @@ pub mod repos;
 mod settings;
 mod winget;
 
-use std::fs;
+use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
 
 use serde_json::json;
 
+use crate::cloud::UploadMarks;
 use crate::system::{NamedPath, Steam, SystemInfo};
 pub use fresh_pc::create_fresh_pc;
 use repos::create_repos;
@@ -24,11 +25,18 @@ fn put(file: PathBuf, content: impl AsRef<[u8]>) -> io::Result<()> {
     fs::write(file, content)
 }
 
+/// Looks large and takes no time to write.
+fn put_large(file: &Path, bytes: u64) -> io::Result<()> {
+    fs::create_dir_all(file.parent().unwrap_or(file))?;
+    File::create(file)?.set_len(bytes)
+}
+
 pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
     let home = root.join("home");
     let roaming = home.join(r"AppData\Roaming");
     let local = home.join(r"AppData\Local");
     let one_drive = home.join("OneDrive");
+    let new_invoice = one_drive.join(r"Invoices\december.pdf");
     let vault = home.join("Second Brain");
     let chrome = local.join(r"Google\Chrome\User Data\Default");
     let steam = root.join("Steam");
@@ -46,12 +54,16 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
     put(home.join(r"Documents\My Games\Skyrim\save1.ess"), vec![0; 1_300_000])?;
     put(home.join(r"Saved Games\Hollow Knight\user1.dat"), vec![0; 80_000])?;
     put(one_drive.join(r"Pictures\trip.jpg"), vec![0; 2_000_000])?;
+    put(one_drive.join(r"Invoices\november.pdf"), vec![0; 40_000])?;
+    put(new_invoice.clone(), vec![0; 60_000])?;
     put(vault.join("Ideas.md"), "demo\n")?;
     put(roaming.join(r"obsidian\obsidian.json"), json!({ "vaults": { "one": { "path": &vault } } }).to_string())?;
     put(roaming.join(r"Code\User\settings.json"), "{}\n")?;
     put(roaming.join(r"Telegram Desktop\tdata\key_datas"), vec![0; 240_000])?;
+    put_large(&roaming.join(r"Telegram Desktop\tdata\user_data\media"), 12_000_000)?;
     put(roaming.join(r"Blender Foundation\Blender\5.0\config\startup.blend"), vec![0; 700_000])?;
     put(local.join(r"Blender Foundation\Blender\Cache\preview"), vec![0; 90_000])?;
+    put_large(&roaming.join(r"Blender Foundation\Blender\5.0\scripts\addons\models.zip"), 15_000_000)?;
     put(local.join(r"Packages\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\LocalState\messages.db"), vec![0; 510_000])?;
     put(steam.join(r"userdata\100\632470\remote\save.ntwtf"), vec![0; 620_000])?;
     put(steam.join(r"userdata\100\632470\remotecache.vdf"), "demo\n")?;
@@ -75,6 +87,7 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
             NamedPath::new("Pictures", one_drive.join("Pictures")),
         ],
         cloud_roots: vec![NamedPath::new("OneDrive", one_drive)],
+        uploads: UploadMarks::Waiting(vec![new_invoice]),
         apps: list_apps(),
         system_drive: root.to_string_lossy().chars().take(2).collect(),
         drives: Vec::new(),

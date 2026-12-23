@@ -175,6 +175,11 @@
       "one": "{count} item is safe only when everything is uploaded. Wait until {name} finishes and shows no errors.",
       "other": "{count} items are safe only when everything is uploaded. Wait until {name} finishes and shows no errors."
     },
+    "task.cloud.waiting": {
+      "one": "{name} has not uploaded {count} file yet. Wait for it, or save the file with the copy: it is on the list above.",
+      "other": "{name} has not uploaded {count} files yet. Wait for it, or save them with the copy: they are on the list above."
+    },
+    "task.cloud.looksDone": "Wipecheck found no files that wait for the upload. Still, look at the icon of {name} near the clock: it should show no errors.",
     "task.cloud.button": "Show in folder",
     "task.partition.title": "Delete only the partition with Windows",
     "task.partition.text": "These partitions are on one disk. Windows Setup shows them without letters, so go by the size. If you delete or format another one, its files are gone. Take a photo of this list with your phone.",
@@ -456,6 +461,13 @@
     "andMore": "{names} and {count} more",
     "inCloud": "{what}, in {cloud}",
     "notInCloud": "{what}, not in a cloud folder or git",
+    "cloudFolder": "The folder of {cloud}",
+    "uploadsDone": "Windows shows no files here that {cloud} still has to upload",
+    "notUploaded": "Not in {cloud} yet",
+    "waitingUploads": {
+      "one": "{count} file is only on this PC, {cloud} has not uploaded it",
+      "other": "{count} files are only on this PC, {cloud} has not uploaded them"
+    },
     "checkDrives": "Walking through your drives",
     "checkFolders": "Folders on your drives",
     "checkSshKeys": "SSH keys",
@@ -478,6 +490,7 @@
     "checkModels": "AI model caches",
     "checkPrograms": "Installed programs",
     "checkPersonalFolders": "Personal folders",
+    "checkClouds": "Cloud folders",
     "checkOtherFolders": "Other folders on your drives",
     "checkOtherAccounts": "Other Windows accounts",
     "checkEarlierCopies": "Earlier copies",

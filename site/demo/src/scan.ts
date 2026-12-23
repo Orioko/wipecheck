@@ -27,6 +27,7 @@ const CHECKS: MessageKey[] = [
   'checkOtherAccounts',
   'checkLooseFiles',
   'checkHiddenFolders',
+  'checkClouds',
   'checkOtherFolders',
   'checkPersonalFolders',
   'checkUnknownApps',

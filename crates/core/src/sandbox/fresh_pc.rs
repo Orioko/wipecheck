@@ -5,6 +5,7 @@ use std::path::Path;
 use super::put;
 use super::settings::create_new_settings;
 use super::winget::create_winget;
+use crate::cloud::UploadMarks;
 use crate::system::{NamedPath, Steam, SystemInfo};
 
 /// The same PC after Windows was installed again: the user has another name, OneDrive holds the desktop, and some
@@ -30,6 +31,7 @@ pub fn create_fresh_pc(root: &Path) -> io::Result<SystemInfo> {
         installed_at: Some(2),
         folders: [NamedPath::new("Desktop", desktop)].into_iter().chain(folders).collect(),
         cloud_roots: vec![NamedPath::new("OneDrive", one_drive)],
+        uploads: UploadMarks::Waiting(Vec::new()),
         apps: Vec::new(),
         system_drive: root.to_string_lossy().chars().take(2).collect(),
         drives: Vec::new(),

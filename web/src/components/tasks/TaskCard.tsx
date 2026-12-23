@@ -28,7 +28,7 @@ export function TaskCard({ task, isDone, isOpen, areNamesHidden, runner, onToggl
   const { t, say } = useTranslation();
   const { run, start } = useTaskRun(task, runner, () => onDoneChange(true));
   const contentId = useId();
-  const { kind, items, links, folders, name, isNamePrivate, partitions } = task;
+  const { kind, items, links, folders, name, isNamePrivate, partitions, uploads } = task;
   const values = { name: name ? say(name, areNamesHidden && isNamePrivate) : '', count: links?.length ?? items.length };
   const isWorking = run.status === 'working';
   const isNoteFresh = run.status === 'finished' && (!isDone || run.isDone);
@@ -47,7 +47,9 @@ export function TaskCard({ task, isDone, isOpen, areNamesHidden, runner, onToggl
       </div>
       <Collapse isOpen={isOpen} id={contentId}>
         <div className="task__body">
-          <p className="task__text">{t(`task.${kind}.text`, values)}</p>
+          <p className="task__text">
+            {uploads ? t(uploads.key, { ...values, count: uploads.count }) : t(`task.${kind}.text`, values)}
+          </p>
           {kind === 'trust' && <TaskFolders items={items} areNamesHidden={areNamesHidden} />}
           {links && <LinkList links={links} areNamesHidden={areNamesHidden} />}
           {folders && <CopyPlaces paths={folders} areNamesHidden={areNamesHidden} />}

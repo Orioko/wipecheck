@@ -175,6 +175,11 @@
       "one": "{count} item só está seguro quando tudo foi enviado. Espere até o {name} terminar e não mostrar erros.",
       "other": "{count} itens só estão seguros quando tudo foi enviado. Espere até o {name} terminar e não mostrar erros."
     },
+    "task.cloud.waiting": {
+      "one": "O {name} ainda não enviou {count} arquivo. Espere ou salve-o na cópia: ele está na lista acima.",
+      "other": "O {name} ainda não enviou {count} arquivos. Espere ou salve-os na cópia: eles estão na lista acima."
+    },
+    "task.cloud.looksDone": "O Wipecheck não encontrou arquivos esperando envio. Mesmo assim, veja o ícone do {name} perto do relógio: ele não deve mostrar erros.",
     "task.cloud.button": "Mostrar na pasta",
     "task.partition.title": "Exclua somente a partição do Windows",
     "task.partition.text": "Estas partições estão no mesmo disco. O instalador do Windows as mostra sem letra, então guie-se pelo tamanho. Se você excluir ou formatar outra, os arquivos dela serão perdidos. Tire uma foto desta lista com o celular.",
@@ -453,6 +458,13 @@
     "andMore": "{names} e mais {count}",
     "inCloud": "{what}, no {cloud}",
     "notInCloud": "{what}, fora da nuvem e do git",
+    "cloudFolder": "A pasta do {cloud}",
+    "uploadsDone": "Segundo o Windows, o {cloud} não tem nada pendente de envio aqui",
+    "notUploaded": "Ainda não está no {cloud}",
+    "waitingUploads": {
+      "one": "{count} arquivo está só neste PC, o {cloud} não o enviou",
+      "other": "{count} arquivos estão só neste PC, o {cloud} não os enviou"
+    },
     "checkDrives": "Percorrendo suas unidades",
     "checkFolders": "Pastas das suas unidades",
     "checkSshKeys": "Chaves SSH",
@@ -475,6 +487,7 @@
     "checkModels": "Modelos de IA baixados",
     "checkPrograms": "Programas instalados",
     "checkPersonalFolders": "Pastas pessoais",
+    "checkClouds": "Pastas na nuvem",
     "checkOtherFolders": "Outras pastas das suas unidades",
     "checkOtherAccounts": "Outras contas do Windows",
     "checkEarlierCopies": "Cópias anteriores",

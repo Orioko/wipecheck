@@ -175,6 +175,11 @@
       "one": "{count} Element ist erst sicher, wenn alles hochgeladen ist. Warten Sie, bis {name} fertig ist und keine Fehler zeigt.",
       "other": "{count} Elemente sind erst sicher, wenn alles hochgeladen ist. Warten Sie, bis {name} fertig ist und keine Fehler zeigt."
     },
+    "task.cloud.waiting": {
+      "one": "{name} hat {count} Datei noch nicht hochgeladen. Warten Sie darauf oder sichern Sie sie mit der Kopie: Sie steht oben in der Liste.",
+      "other": "{name} hat {count} Dateien noch nicht hochgeladen. Warten Sie darauf oder sichern Sie sie mit der Kopie: Sie stehen oben in der Liste."
+    },
+    "task.cloud.looksDone": "Wipecheck hat keine Dateien gefunden, die noch hochgeladen werden müssen. Sehen Sie trotzdem auf das Symbol von {name} neben der Uhr: Es sollte keine Fehler zeigen.",
     "task.cloud.button": "Im Ordner anzeigen",
     "task.partition.title": "Nur die Partition mit Windows löschen",
     "task.partition.text": "Diese Partitionen liegen auf einem Datenträger. Das Windows-Setup zeigt sie ohne Buchstaben, richten Sie sich also nach der Größe. Wenn Sie eine andere löschen oder formatieren, sind ihre Dateien weg. Fotografieren Sie diese Liste mit dem Handy.",
@@ -456,6 +461,13 @@
     "andMore": "{names} und {count} weitere",
     "inCloud": "{what}, in {cloud}",
     "notInCloud": "{what}, weder in der Cloud noch in Git",
+    "cloudFolder": "Der Ordner von {cloud}",
+    "uploadsDone": "Laut Windows muss {cloud} hier nichts mehr hochladen",
+    "notUploaded": "Noch nicht in {cloud}",
+    "waitingUploads": {
+      "one": "{count} Datei ist nur auf diesem PC, {cloud} hat sie nicht hochgeladen",
+      "other": "{count} Dateien sind nur auf diesem PC, {cloud} hat sie nicht hochgeladen"
+    },
     "checkDrives": "Ihre Laufwerke werden durchsucht",
     "checkFolders": "Ordner auf Ihren Laufwerken",
     "checkSshKeys": "SSH-Schlüssel",
@@ -478,6 +490,7 @@
     "checkModels": "Heruntergeladene KI-Modelle",
     "checkPrograms": "Installierte Programme",
     "checkPersonalFolders": "Persönliche Ordner",
+    "checkClouds": "Cloud-Ordner",
     "checkOtherFolders": "Andere Ordner auf Ihren Laufwerken",
     "checkOtherAccounts": "Andere Windows-Konten",
     "checkEarlierCopies": "Frühere Kopien",

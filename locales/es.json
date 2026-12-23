@@ -175,6 +175,11 @@
       "one": "{count} elemento solo está a salvo cuando todo se ha subido. Espera a que {name} termine y no muestre errores.",
       "other": "{count} elementos solo están a salvo cuando todo se ha subido. Espera a que {name} termine y no muestre errores."
     },
+    "task.cloud.waiting": {
+      "one": "{name} aún no ha subido {count} archivo. Espera o guárdalo en la copia: está en la lista de arriba.",
+      "other": "{name} aún no ha subido {count} archivos. Espera o guárdalos en la copia: están en la lista de arriba."
+    },
+    "task.cloud.looksDone": "Wipecheck no encontró archivos pendientes de subir. Aun así, mira el icono de {name} junto al reloj: no debe mostrar errores.",
     "task.cloud.button": "Mostrar en la carpeta",
     "task.partition.title": "Elimina solo la partición de Windows",
     "task.partition.text": "Estas particiones están en un mismo disco. El instalador de Windows las muestra sin letra, así que guíate por el tamaño. Si eliminas o formateas otra, sus archivos se pierden. Haz una foto de esta lista con el móvil.",
@@ -456,6 +461,13 @@
     "andMore": "{names} y {count} más",
     "inCloud": "{what}, en {cloud}",
     "notInCloud": "{what}, ni en la nube ni en git",
+    "cloudFolder": "La carpeta de {cloud}",
+    "uploadsDone": "Según Windows, {cloud} no tiene nada pendiente de subir aquí",
+    "notUploaded": "Aún no está en {cloud}",
+    "waitingUploads": {
+      "one": "{count} archivo solo está en este PC, {cloud} no lo ha subido",
+      "other": "{count} archivos solo están en este PC, {cloud} no los ha subido"
+    },
     "checkDrives": "Recorriendo tus unidades",
     "checkFolders": "Carpetas de tus unidades",
     "checkSshKeys": "Claves SSH",
@@ -478,6 +490,7 @@
     "checkModels": "Modelos de IA descargados",
     "checkPrograms": "Programas instalados",
     "checkPersonalFolders": "Carpetas personales",
+    "checkClouds": "Carpetas en la nube",
     "checkOtherFolders": "Otras carpetas de tus unidades",
     "checkOtherAccounts": "Otras cuentas de Windows",
     "checkEarlierCopies": "Copias anteriores",

@@ -39,6 +39,40 @@ test('every browser has its own task, and every cloud has one for all its folder
   );
 });
 
+test('a cloud task says what Windows knows about the uploads', () => {
+  const root = (key: 'cloudFolder' | 'uploadsDone', cloud: string) =>
+    sampleItem({ id: `${cloud} ${key}`, fate: 'cloud', reason: { key, args: { cloud } } });
+  const waiting = sampleItem({ id: 'new', reason: { key: 'waitingUploads', args: { count: 5, cloud: 'OneDrive' } } });
+  const uploadsOf = (...items: ReportItem[]) =>
+    listTasks(placesOf(items)).map(({ uploads }) => uploads && [uploads.key, uploads.count]);
+  const onOtherDrive = (item: ReportItem) => ({ ...item, id: `other ${item.id}`, path: 'E:\\OneDrive' });
+
+  assert.deepEqual(uploadsOf(root('cloudFolder', 'OneDrive'), waiting), [['task.cloud.waiting', 5]]);
+  assert.deepEqual(uploadsOf(root('uploadsDone', 'OneDrive'), inCloud('a', 'OneDrive')), [['task.cloud.looksDone', 0]]);
+  assert.deepEqual(uploadsOf(root('cloudFolder', 'Dropbox'), waiting), [null]);
+  assert.deepEqual(uploadsOf(inCloud('a', 'Dropbox')), [null]);
+  assert.deepEqual(
+    uploadsOf(root('uploadsDone', 'OneDrive'), onOtherDrive(root('cloudFolder', 'OneDrive')), onOtherDrive(waiting)),
+    [null],
+  );
+});
+
+test('the folder of a cloud is no drive that a reinstall leaves alone', () => {
+  const reason = { key: 'cloudFolder', args: { cloud: 'Google Drive' } } as const;
+  const places = placesOf([sampleItem({ id: 'g', path: 'G:\\', fate: 'cloud', reason })]);
+  assert.deepEqual(places.stays, []);
+  assert.deepEqual(listTasks(places).map(({ kind }) => kind), ['cloud']);
+});
+
+test('a cloud that was fine is a new task when files start to wait', () => {
+  const root = sampleItem({ id: 'root', fate: 'cloud', reason: { key: 'cloudFolder', args: { cloud: 'OneDrive' } } });
+  const waiting = (count: number, changedAt: string | null = null) =>
+    sampleItem({ id: 'new', reason: { key: 'waitingUploads', args: { count, cloud: 'OneDrive' } }, changedAt });
+  const states = [[], [waiting(1)], [waiting(2)], [waiting(2, '2026-12-20T10:00:00')]];
+  const ids = states.map((items) => listTasks(placesOf([root, ...items]))[0]?.id);
+  assert.equal(new Set(ids).size, 4);
+});
+
 test('repositories of another account are one question', () => {
   const [task, ...others] = listTasks(placesOf([untrusted('a'), untrusted('b')]));
   assert.equal(others.length, 0);

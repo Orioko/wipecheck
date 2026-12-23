@@ -1,6 +1,7 @@
 mod ai_models;
 mod app_settings;
 mod chromium_browsers;
+mod cloud_folders;
 mod earlier_copies;
 mod env_files;
 mod folder_finding;
@@ -56,8 +57,9 @@ pub const SPECIFIC_DETECTORS: [Detector; 20] = [
 ];
 
 /// These run last, because they leave out everything the specific detectors have listed.
-pub const FOLDER_DETECTORS: [Detector; 6] = [
+pub const FOLDER_DETECTORS: [Detector; 7] = [
     Detector { label: Message::CheckPersonalFolders, detect: personal_folders::detect },
+    Detector { label: Message::CheckClouds, detect: cloud_folders::detect },
     Detector { label: Message::CheckOtherFolders, detect: loose_folders::detect },
     Detector { label: Message::CheckOtherAccounts, detect: other_accounts::detect },
     Detector { label: Message::CheckLooseFiles, detect: loose_files::detect },

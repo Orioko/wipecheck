@@ -1,6 +1,7 @@
 import type { MessageKey } from '../i18n/locales.ts';
 import type { Message, ReportItem, ScanReport, SkippedLink } from '../types.ts';
 import type { ItemsByPlace, Scenario } from './places.ts';
+import { describeUploads, type UploadNote } from './uploads.ts';
 
 export type TaskKind =
   | 'close'
@@ -30,6 +31,8 @@ export interface Task {
   folders?: string[];
   links?: SkippedLink[];
   partitions?: Partition[];
+  /** Says more than the usual text of a cloud. */
+  uploads?: UploadNote | null;
 }
 
 /** A part of the disk with Windows, as Windows Setup shows it. */
@@ -98,7 +101,8 @@ function groupOf(kind: TaskKind, item: ReportItem): string {
 }
 
 /** Names the findings, so a task that was done opens again when the next scan adds something to it. */
-const idOf = ({ kind, items }: Omit<Task, 'id'>) => [kind, ...items.map((item) => item.id).sort()].join(' ');
+const idOf = ({ kind, items, uploads }: Omit<Task, 'id'>) =>
+  [kind, ...(uploads ? Object.values(uploads) : []), ...items.map((item) => item.id).sort()].join(' ');
 
 /** What stays on other drives needs no work. */
 export function listTasks(places: ItemsByPlace): Task[] {
@@ -112,6 +116,10 @@ export function listTasks(places: ItemsByPlace): Task[] {
     const group = groups.get(key) ?? { kind, items: [], name, isNamePrivate };
     group.items.push(item);
     groups.set(key, group);
+  }
+  for (const group of groups.values()) {
+    const cloud = group.kind === 'cloud' && group.items[0] && cloudOf(group.items[0]);
+    if (cloud) group.uploads = describeUploads(cloud, places.lost, places.cloud);
   }
   return [...groups.values()]
     .map((group) => ({ ...group, id: idOf(group) }))

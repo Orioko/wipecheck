@@ -31,6 +31,19 @@ pub enum Message {
     NotInCloud {
         what: Box<Message>,
     },
+    CloudFolder {
+        cloud: String,
+    },
+    UploadsDone {
+        cloud: String,
+    },
+    NotUploaded {
+        cloud: String,
+    },
+    WaitingUploads {
+        count: u64,
+        cloud: String,
+    },
 
     // What the scan is checking.
     CheckDrives,
@@ -55,6 +68,7 @@ pub enum Message {
     CheckModels,
     CheckPrograms,
     CheckPersonalFolders,
+    CheckClouds,
     CheckOtherFolders,
     CheckOtherAccounts,
     CheckEarlierCopies,

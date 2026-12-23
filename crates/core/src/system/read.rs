@@ -6,6 +6,7 @@ use super::drives::{is_beside_windows, list_drives, list_fixed_roots, read_fixed
 use super::registry::{installed_apps, one_drive_roots, read_steam, windows_installed_at, wsl_distros};
 use super::{NamedPath, Neighbour, SystemInfo};
 use crate::backup::check_drive;
+use crate::cloud::UploadMarks;
 use crate::files::paths::{drive_of, is_same_path};
 use crate::files::probe::read_json;
 use crate::message::Message;
@@ -104,6 +105,7 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
         unknown_disks,
         windows_bytes,
         cloud_roots,
+        uploads: UploadMarks::Windows,
         apps: installed_apps(),
         wsl_distros: wsl_distros(),
         steam: read_steam(),

@@ -16,7 +16,7 @@ The PC in the recording is made up, and the copying is sped up.
 |---|---|---|
 | **Code** | Unpushed commits, uncommitted files, stashes, submodules, commits under your own tags, repositories without an online remote, files that Git ignores | Repositories that look fully pushed |
 | **Keys and passwords** | SSH and GPG keys, `.env` files, KeePass databases, certificates, recovery keys of drives encrypted with BitLocker | |
-| **Files** | Personal and public folders, other folders and loose files on your drives | Folders inside OneDrive, Dropbox or Google Drive |
+| **Files** | Personal and public folders, other folders and loose files on your drives, files that OneDrive has not uploaded yet | Folders inside OneDrive, Dropbox or Google Drive |
 | **Notes and games** | Obsidian vaults, saves in `Saved Games`, `My Games`, `LocalLow` and Unreal folders, saves, screenshots and recordings in Steam, saves next to the game itself | |
 | **Windows itself** | Wi-Fi networks with their passwords, environment variables, tasks that you added to Task Scheduler, your own lines in `hosts`, network drives, Remote Desktop addresses | |
 | **Apps** | Browser profiles without sync, Firefox and Thunderbird, editors, OBS, Anki, hidden folders of command-line tools, WSL and Docker disks, settings that PuTTY, WinSCP, HeidiSQL, WinRAR and a few others keep in the registry | Browsers that sync with an account, AI model caches, installed programs |
@@ -113,7 +113,8 @@ Wipecheck is tested on Windows 11. [Git](https://git-scm.com) is needed to check
 - Move a copy over the network. You carry it to the new Windows on a drive.
 - Save settings that count for all users of the PC, such as system variables, tasks that only an administrator can see, or what other programs keep in the registry. Variables that start a program at every sign-in are left out on purpose.
 - Export browser passwords or Docker volumes. The report opens the right program and says what to do there. WSL distros can be saved with a button.
-- Check that a cloud has finished syncing, or that a Git remote still exists.
+- Check the uploads of Dropbox and Google Drive. Only OneDrive marks its files in a way that Windows can tell. For the others the report asks you to look yourself.
+- Check that a Git remote still exists.
 - Find saves that a game keeps in its own folder under an unusual name, or your mods there. It looks for folders such as `saves` and `SaveGames`.
 - Say whether Steam already keeps a save in its cloud. Such a game is listed as well.
 - Say what is in the folders of programs that it does not know, or look into `ProgramData`, where services such as databases keep their files.

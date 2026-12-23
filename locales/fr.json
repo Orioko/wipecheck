@@ -178,6 +178,11 @@
       "one": "{count} élément n’est à l’abri qu’une fois tout envoyé. Attendez que {name} ait terminé sans erreur.",
       "other": "{count} éléments ne sont à l’abri qu’une fois tout envoyé. Attendez que {name} ait terminé sans erreur."
     },
+    "task.cloud.waiting": {
+      "one": "{name} n’a pas encore envoyé {count} fichier. Attendez ou enregistrez-le dans la copie : il est dans la liste plus haut.",
+      "other": "{name} n’a pas encore envoyé {count} fichiers. Attendez ou enregistrez-les dans la copie : ils sont dans la liste plus haut."
+    },
+    "task.cloud.looksDone": "Wipecheck n’a trouvé aucun fichier en attente d’envoi. Regardez tout de même l’icône de {name} près de l’horloge : elle ne doit signaler aucune erreur.",
     "task.cloud.button": "Afficher dans le dossier",
     "task.partition.title": "Supprimez uniquement la partition de Windows",
     "task.partition.text": "Ces partitions se trouvent sur un même disque. Le programme d’installation de Windows les affiche sans lettre : fiez-vous à la taille. Si vous en supprimez ou formatez une autre, ses fichiers sont perdus. Prenez cette liste en photo avec votre téléphone.",
@@ -456,6 +461,13 @@
     "andMore": "{names} et {count} de plus",
     "inCloud": "{what}, dans {cloud}",
     "notInCloud": "{what}, ni dans le cloud ni dans git",
+    "cloudFolder": "Le dossier de {cloud}",
+    "uploadsDone": "Selon Windows, {cloud} n’a plus rien à envoyer ici",
+    "notUploaded": "Pas encore dans {cloud}",
+    "waitingUploads": {
+      "one": "{count} fichier n’existe que sur ce PC, {cloud} ne l’a pas envoyé",
+      "other": "{count} fichiers n’existent que sur ce PC, {cloud} ne les a pas envoyés"
+    },
     "checkDrives": "Parcours de vos disques",
     "checkFolders": "Dossiers de vos disques",
     "checkSshKeys": "Clés SSH",
@@ -478,6 +490,7 @@
     "checkModels": "Modèles d’IA téléchargés",
     "checkPrograms": "Programmes installés",
     "checkPersonalFolders": "Dossiers personnels",
+    "checkClouds": "Dossiers dans le cloud",
     "checkOtherFolders": "Autres dossiers de vos disques",
     "checkOtherAccounts": "Autres comptes Windows",
     "checkEarlierCopies": "Copies précédentes",

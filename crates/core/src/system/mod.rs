@@ -17,6 +17,7 @@ pub use registry::windows_installed_at;
 
 use serde::{Deserialize, Serialize};
 
+use crate::cloud::UploadMarks;
 use crate::files::paths::path_key;
 use crate::settings::SettingsSource;
 pub use crate::steam::Steam;
@@ -69,6 +70,7 @@ pub struct SystemInfo {
     pub windows_bytes: Option<u64>,
     pub folders: Vec<NamedPath>,
     pub cloud_roots: Vec<NamedPath>,
+    pub uploads: UploadMarks,
     pub apps: Vec<InstalledApp>,
     pub wsl_distros: Vec<NamedPath>,
     pub steam: Option<Steam>,

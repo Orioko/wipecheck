@@ -1,4 +1,5 @@
 import type { Fate, ReportItem, ScanReport } from '../types.ts';
+import { isWholeCloud } from './uploads.ts';
 
 export type Scenario = 'reinstall' | 'newPc';
 export type Place = Fate | 'stays';
@@ -11,7 +12,7 @@ const driveOf = (path: string) => path.slice(0, 2).toUpperCase();
 function placeOf(item: ReportItem, scenario: Scenario, systemDrive: string): Place {
   /* What has no place on a drive, such as a key that only Windows knows, goes away together with Windows. */
   const survivesReinstall = item.path !== '' && driveOf(item.path) !== systemDrive.toUpperCase();
-  return scenario === 'reinstall' && survivesReinstall ? 'stays' : item.fate;
+  return scenario === 'reinstall' && survivesReinstall && !isWholeCloud(item) ? 'stays' : item.fate;
 }
 
 export function sortIntoPlaces(items: ReportItem[], scenario: Scenario, systemDrive: string): ItemsByPlace {
