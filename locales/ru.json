@@ -268,6 +268,17 @@
     "backup.copying": "Копирование и проверка: {label}",
     "backup.progress": "Ход копирования",
     "backup.bytes": "{copied} из {total}",
+    "backup.lastMinute": "Осталось меньше минуты",
+    "backup.minutesLeft": {
+      "one": "Осталась примерно {count} минута",
+      "few": "Осталось примерно {count} минуты",
+      "many": "Осталось примерно {count} минут"
+    },
+    "backup.hoursLeft": {
+      "one": "Остался примерно {count} час",
+      "few": "Осталось примерно {count} часа",
+      "many": "Осталось примерно {count} часов"
+    },
     "backup.stop": "Остановить",
     "backup.stopping": "Останавливаю",
     "backup.done": "Сохранено и проверено: {items}",

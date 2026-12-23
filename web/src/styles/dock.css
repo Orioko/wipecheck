@@ -42,6 +42,18 @@
   overflow-wrap: anywhere;
 }
 
+.dock__amount {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.dock__time {
+  animation: fade-in var(--slow);
+}
+
 .dock__warning {
   color: var(--risk);
 }

@@ -2,6 +2,7 @@ import type { Copying } from '../../hooks/useBackup.ts';
 import { useSmoothNumber } from '../../hooks/useSmoothNumber.ts';
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
 import { Ring } from '../ui/Ring.tsx';
+import { TimeLeft } from './TimeLeft.tsx';
 
 interface CopyProgressProps {
   state: Copying & { status: 'copying' | 'stopping' };
@@ -33,7 +34,10 @@ export function CopyProgress({ state, title, name, onStop }: CopyProgressProps) 
       </div>
       <div className="dock__text">
         <p className="dock__title">{title}</p>
-        <p>{t('backup.bytes', { copied: formatBytes(copied), total: formatBytes(state.totalBytes) })}</p>
+        <p className="dock__amount">
+          {t('backup.bytes', { copied: formatBytes(copied), total: formatBytes(state.totalBytes) })}
+          {!isStopping && <TimeLeft copiedBytes={copied} totalBytes={state.totalBytes} />}
+        </p>
       </div>
       <button className="button button--soft" type="button" disabled={isStopping} onClick={onStop}>
         {t(isStopping ? 'backup.stopping' : 'backup.stop')}

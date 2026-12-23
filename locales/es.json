@@ -221,6 +221,12 @@
     "backup.copying": "Copiando y comprobando: {label}",
     "backup.progress": "Progreso de la copia",
     "backup.bytes": "{copied} de {total}",
+    "backup.lastMinute": "Queda menos de un minuto",
+    "backup.minutesLeft": {
+      "one": "Falta aproximadamente {count} minuto",
+      "other": "Faltan aproximadamente {count} minutos"
+    },
+    "backup.hoursLeft": { "one": "Falta aproximadamente {count} hora", "other": "Faltan aproximadamente {count} horas" },
     "backup.stop": "Detener",
     "backup.stopping": "Deteniendo",
     "backup.done": "Guardado y comprobado: {items}",
