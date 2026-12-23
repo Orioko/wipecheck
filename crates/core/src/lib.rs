@@ -6,6 +6,7 @@ mod detectors;
 mod files;
 mod finding;
 mod git;
+mod library;
 mod message;
 pub mod model;
 mod mozilla;
@@ -14,6 +15,7 @@ pub mod restore;
 #[cfg(feature = "demo")]
 pub mod sandbox;
 mod scan;
+pub mod settings;
 mod skip;
 mod steam;
 pub mod system;

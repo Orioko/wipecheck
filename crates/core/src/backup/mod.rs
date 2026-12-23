@@ -13,6 +13,7 @@ pub use create::create_backup;
 pub(crate) use create::describe_failure;
 pub use destination::check_drive;
 pub(crate) use entry::Entry;
+pub(crate) use file_name::to_file_name;
 pub use folder::is_copy;
 pub(crate) use folder::{create_folder, made_at};
 pub use guide::save_guide;

@@ -50,6 +50,7 @@ pub enum Message {
     CheckBrowsers,
     CheckMozilla,
     CheckAppSettings,
+    CheckWindowsSettings,
     CheckVirtualDisks,
     CheckModels,
     CheckPrograms,
@@ -246,6 +247,27 @@ pub enum Message {
     },
     UnknownAppData,
 
+    // Settings of Windows.
+    WifiNetworks {
+        count: u64,
+    },
+    HoldsWifiPasswords,
+    EnvironmentVariables,
+    HoldsVariables,
+    ScheduledTasks {
+        count: u64,
+    },
+    HoldsTasks,
+    HoldsAddresses {
+        count: u64,
+    },
+    NetworkDrives,
+    HoldsNetworkDrives,
+    RemoteDesktop,
+    HoldsRemotePcs,
+    HoldsServers,
+    KeptInRegistry,
+
     // Virtual disks, models and programs.
     WslDisk,
     WslExportHint {
@@ -318,6 +340,13 @@ pub enum Message {
         code: String,
     },
     PlaceUnknown,
+    TasksByHand,
+    HostsByHand,
+    NoWifi,
+    SettingsNotReturned {
+        count: u64,
+        error: Box<Message>,
+    },
     /// The folder that was chosen for the files is a part of the copy.
     InsideCopy,
     OnCopyDrive {
