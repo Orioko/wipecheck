@@ -45,13 +45,16 @@
 .dock__amount {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1rem;
-  justify-content: space-between;
+  gap: 0 0.45rem;
   font-variant-numeric: tabular-nums;
 }
 
 .dock__time {
   animation: fade-in var(--slow);
+}
+
+.dock__time::before {
+  content: '· ';
 }
 
 .dock__warning {
@@ -136,6 +139,15 @@
 
   .dock__row > .button {
     grid-column: 1 / -1;
+  }
+
+  /* In a line of its own a dot would hang in the air. */
+  .dock__amount {
+    justify-content: space-between;
+  }
+
+  .dock__time::before {
+    content: none;
   }
 
   .failures {
