@@ -68,6 +68,8 @@ h2,
 h3 {
   font-family: var(--display);
   font-weight: 600;
+  /* This font moves a question mark away from the letter y. */
+  font-kerning: none;
   text-wrap: balance;
 }
 
