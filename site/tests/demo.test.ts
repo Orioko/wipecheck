@@ -1,28 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { mock, test } from 'node:test';
-import type { BackupProgress, BackupSummary, FoundCopy, RestoreReport, RestoreSummary, ScanReport } from '../../web/src/types.ts';
-import { createAnswers, type Act } from '../demo/src/answers.ts';
+import { test } from 'node:test';
+import type { BackupSummary, FoundCopy, RestoreReport, RestoreSummary, ScanReport } from '../../web/src/types.ts';
 import { ITEMS } from '../demo/src/madeUpItems.ts';
 import { readOptions } from '../demo/src/options.ts';
+import { startDemo } from './startDemo.ts';
 
 const BACKEND = path.resolve(import.meta.dirname, '../../web/src/lib/backend.ts');
-
-/** The demo takes its time so that people can watch. Nobody watches here. */
-const wait = globalThis.setTimeout;
-const faster = (callback: () => void, milliseconds: number) => wait(callback, milliseconds / 40);
-mock.method(globalThis, 'setTimeout', faster as typeof setTimeout);
-
-function startDemo(act: Act = 'before') {
-  let leaves = 0;
-  const answers = createAnswers({ act, language: null, theme: 'system', onTheme: () => {}, onLeave: () => (leaves += 1) });
-  const progress: BackupProgress[] = [];
-  const onProgress = { onmessage: (step: BackupProgress) => progress.push(step) };
-  const ask = async <Result>(command: string, args: object = {}) =>
-    (await answers[command]!({ ...args, onProgress })) as Result;
-  return { answers, ask, progress, countLeaves: () => leaves };
-}
 
 test('the demo answers every command of the window', () => {
   const code = readFileSync(BACKEND, 'utf8');
@@ -68,17 +53,32 @@ test('the new Windows gets back what was lost, and asks about files that differ'
 
 test('an item that waits for Steam can go back as soon as Steam is there', async () => {
   const { ask } = startDemo('after');
-  const findWaiting = async () =>
-    (await ask<RestoreReport>('open_copy')).items.filter(({ obstacle }) => obstacle).map(({ id }) => id);
-  assert.deepEqual(await findWaiting(), ['screenshots']);
+  const findWaiting = async (command: string) =>
+    (await ask<RestoreReport>(command)).items.filter(({ obstacle }) => obstacle).map(({ id }) => id);
+  assert.deepEqual(await findWaiting('open_copy'), ['screenshots']);
+  assert.deepEqual(await findWaiting('check_copy_again'), ['screenshots']);
   await ask('install_programs', { ids: ['Valve.Steam'] });
-  assert.deepEqual(await findWaiting(), []);
+  assert.deepEqual(await findWaiting('check_copy_again'), []);
 });
 
-test('a button that leads out of the program says so', async () => {
-  const { ask, countLeaves } = startDemo();
-  assert.equal(await ask('show_item', { id: 'ssh' }), null);
-  assert.equal(countLeaves(), 1);
+test('the report leaves out what the settings skip', async () => {
+  const { ask } = startDemo();
+  const settings = await ask<object>('load_settings');
+  await ask('save_settings', { settings: { ...settings, skippedFolders: ['D:\\', 'C:\\Recordings'] } });
+  const { items, skipped } = await ask<ScanReport>('scan');
+  assert.deepEqual(skipped, ['D:\\', 'C:\\Recordings']);
+  assert.deepEqual(
+    ITEMS.filter((item) => !items.includes(item)).map(({ id }) => id),
+    ['recordings', 'photos'],
+  );
+});
+
+test('a new Windows has in its report only what is there again', async () => {
+  const { ask } = startDemo('after');
+  const findIds = async () => (await ask<ScanReport>('scan')).items.map(({ id }) => id);
+  assert.deepEqual(await findIds(), ['git-config', 'photos']);
+  await ask('restore', { ids: ['ssh', 'wifi'], replaces: false });
+  assert.deepEqual(await findIds(), ['ssh', 'wifi', 'git-config', 'photos']);
 });
 
 test('the address of the demo chooses its part', () => {

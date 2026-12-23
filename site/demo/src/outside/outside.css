@@ -1,0 +1,209 @@
+/* Windows has straight and denser windows, so nobody takes them for a part of the program. */
+.outside {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--control-line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow-high);
+  opacity: 0;
+  translate: 0 10px;
+  transition:
+    opacity var(--fast),
+    translate var(--fast),
+    display var(--fast) allow-discrete,
+    overlay var(--fast) allow-discrete;
+}
+
+.outside[data-wide='true'] {
+  width: min(48rem, calc(100vw - 2rem));
+}
+
+.outside[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  translate: 0;
+  transition-duration: var(--normal);
+  transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+  .outside[open] {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+.outside::backdrop {
+  background: rgb(8 16 23 / 45%);
+}
+
+.outside__bar {
+  display: flex;
+  flex: none;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.3rem 0.3rem 0.3rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--ink) 6%, var(--panel));
+}
+
+.outside__bar > svg {
+  color: var(--accent);
+}
+
+.outside__bar h2 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outside__bar .icon-button {
+  margin-inline-start: auto;
+}
+
+.outside__tag {
+  flex: none;
+  padding: 0.05rem 0.55rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--caution) 16%, transparent);
+  color: var(--caution);
+  font-size: 0.82rem;
+}
+
+.outside__place {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.5rem 0.9rem 0.5rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.outside__path {
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.outside__files {
+  flex: 0 1 18rem;
+  min-height: 9rem;
+  padding: 0.4rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: outside-files var(--normal) var(--ease-out);
+}
+
+@keyframes outside-files {
+  from {
+    opacity: 0;
+    translate: 8px 0;
+  }
+}
+
+.outside__row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+}
+
+button.outside__row {
+  cursor: pointer;
+  transition: background var(--fast);
+}
+
+button.outside__row:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.outside__row svg {
+  color: var(--accent);
+}
+
+.outside__row svg:last-child,
+span.outside__row svg {
+  color: var(--muted);
+}
+
+.outside__row[aria-current] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.outside__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.outside__row small {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+.outside__empty {
+  padding: 2.5rem 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.outside__note {
+  flex: none;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.outside__message {
+  padding: 1.4rem 1.2rem 0.4rem;
+}
+
+.outside__buttons {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: end;
+  padding: 0.4rem 1rem 1rem;
+}
+
+.outside__text {
+  flex: 0 1 auto;
+  margin: 0;
+  padding: 1rem 1.2rem;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.outside__page {
+  flex: 0 1 38rem;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+}
+
+@media (width < 34rem) {
+  .outside__buttons .button {
+    flex: 1 0 auto;
+  }
+}

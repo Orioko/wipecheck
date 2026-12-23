@@ -3,23 +3,6 @@
   font-size: 14px;
 }
 
-.demo-notice {
-  inset: auto 1rem 1rem;
-  width: fit-content;
-  max-width: min(26rem, 100% - 2rem);
-  margin-inline: auto;
-  padding: 0.8rem 1.1rem;
-  border: 0;
-  border-radius: var(--radius-small);
-  background: var(--ink);
-  color: var(--page);
-  box-shadow: var(--shadow-high);
-}
-
-.demo-notice:popover-open {
-  animation: rise 320ms var(--ease-out);
-}
-
 .demo-bar {
   position: sticky;
   bottom: 0;

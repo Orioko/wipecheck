@@ -8,4 +8,7 @@ export const toLocalTime = (date: Date) =>
     [date.getHours(), date.getMinutes(), date.getSeconds()].map(twoDigits).join(':'),
   ].join('T');
 
+/** A folder with its time in the name. */
+export const nameByTime = (prefix: string, localTime: string) => `${prefix}${localTime.replace(/[T:]/g, '-')}`;
+
 export const yesterday = () => new Date(Date.now() - DAY_MS);

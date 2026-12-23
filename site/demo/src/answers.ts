@@ -1,9 +1,16 @@
 import type { Channel } from '@tauri-apps/api/core';
+import { pause } from '../../../web/src/lib/pause.ts';
 import { DEFAULT_SETTINGS, type Settings, type ThemeChoice } from '../../../web/src/settings/settings.ts';
-import type { BackupProgress, InstallProgress, ScanProgress } from '../../../web/src/types.ts';
+import type { BackupProgress, InstallProgress, ReportItem, ScanProgress } from '../../../web/src/types.ts';
 import { Copies } from './copies.ts';
+import type { Disk } from './disk/Disk.ts';
 import { DRIVES } from './madeUpDrives.ts';
+import { narrowReport } from './narrowReport.ts';
 import { NewPc } from './newPc.ts';
+import type { Outside } from './outside/Outside.ts';
+import { createOutsideAnswers } from './outside/outsideAnswers.ts';
+import { Programs } from './programs.ts';
+import { SavedCopy } from './savedCopy.ts';
 import { scan } from './scan.ts';
 import { stopWork } from './work.ts';
 
@@ -15,11 +22,14 @@ export interface DemoOptions {
   language: string | null;
   theme: ThemeChoice;
   onTheme: (theme: ThemeChoice) => void;
-  /** A button leads out of the program, where the demo has nothing to show. */
-  onLeave: () => void;
+  disk: Disk;
+  outside: Outside;
 }
 
 type Answer = (args: any) => unknown;
+
+/** An answer that changes nothing has to be seen as well. */
+const CHECK_MS = 700;
 
 const tellBy =
   <Progress>(channel: Channel<Progress>) =>
@@ -27,16 +37,14 @@ const tellBy =
     channel.onmessage(progress);
 
 /** Stands in for the Rust side of the window. */
-export function createAnswers({ act, language, theme, onTheme, onLeave }: DemoOptions): Record<string, Answer> {
-  const copies = new Copies();
-  const newPc = new NewPc();
+export function createAnswers({ act, language, theme, onTheme, disk, outside }: DemoOptions): Record<string, Answer> {
+  const copies = new Copies(disk);
+  const copy = new SavedCopy(act, disk);
+  const programs = new Programs();
+  const newPc = new NewPc(disk, copy, programs);
   let settings: Settings = { ...DEFAULT_SETTINGS, language, theme };
 
-  /** There are no files and no other programs here. */
-  const leave = () => {
-    onLeave();
-    return null;
-  };
+  const isThere = (item: ReportItem) => act === 'before' || newPc.has(item);
 
   return {
     load_settings: () => settings,
@@ -44,7 +52,10 @@ export function createAnswers({ act, language, theme, onTheme, onLeave }: DemoOp
       settings = args.settings;
       onTheme(settings.theme);
     },
-    scan: ({ onProgress }: { onProgress: Channel<ScanProgress> }) => scan(copies.compare(), tellBy(onProgress)),
+    scan: async ({ onProgress }: { onProgress: Channel<ScanProgress> }) => {
+      const report = await scan(copies.compare(), tellBy(onProgress));
+      return report && narrowReport(report, isThere, settings.skippedFolders);
+    },
     stop_scan: stopWork,
     list_drives: () => DRIVES,
     backup: (args: { ids: string[]; destination: string; onProgress: Channel<BackupProgress> }) =>
@@ -56,37 +67,24 @@ export function createAnswers({ act, language, theme, onTheme, onLeave }: DemoOp
     set_password: ({ password }: { password: string | null }) => {
       copies.hasPassword = password !== null;
     },
-    save_guide: () => {},
-    find_copies: () => (act === 'after' ? [newPc.findCopy()] : []),
+    save_guide: ({ folder, title, page }: { folder: string; title: string; page: string }) =>
+      copies.addGuide(folder, `${title}.html`, page),
+    find_copies: () => (act === 'after' ? [copy.describe()] : []),
     open_copy: newPc.openCopy,
     unlock_copies: newPc.openCopy,
-    check_copy_again: newPc.openCopy,
+    check_copy_again: async () => {
+      await pause(CHECK_MS);
+      return newPc.openCopy();
+    },
     restore: (args: { ids: string[]; replaces: boolean; onProgress: Channel<BackupProgress> }) =>
       newPc.putBack(args.ids, args.replaces, tellBy(args.onProgress)),
     install_programs: (args: { ids: string[]; onProgress: Channel<InstallProgress> }) =>
-      newPc.install(args.ids, tellBy(args.onProgress)),
+      programs.install(args.ids, tellBy(args.onProgress)),
     watch_closing: () => {},
     unwatch_closing: () => {},
     stop_and_close: () => {},
     trust_repos: () => {},
     close_app: () => {},
-    pick_folder: leave,
-    browse_copies: leave,
-    pick_drive_folder: leave,
-    pick_item_folder: leave,
-    open_guide: leave,
-    open_backup: leave,
-    open_browser: leave,
-    open_copy_folder: leave,
-    open_docker: leave,
-    open_page: leave,
-    open_program_list: leave,
-    open_replaced: leave,
-    show_item: leave,
-    show_link: leave,
-    show_restored: leave,
-    show_saved: leave,
-    export_wsl: leave,
-    find_recovery_key: leave,
+    ...createOutsideAnswers({ outside, disk, copies, copy, newPc }),
   };
 }

@@ -7,14 +7,18 @@ import '../../../web/src/styles/index.css';
 import { createAnswers } from './answers.ts';
 import { DemoFrame } from './DemoFrame.tsx';
 import './demo.css';
+import { createNewPc, createOldPc } from './disk/pcs.ts';
 import { readOptions } from './options.ts';
+import { Outside } from './outside/Outside.ts';
+import './outside/outside.css';
 import { createThemeSwitch } from './theme.ts';
 
 const options = readOptions(location.search);
-const attempts = new EventTarget();
+const outside = new Outside();
+const disk = options.act === 'after' ? createNewPc() : createOldPc();
 const onTheme = createThemeSwitch();
 onTheme(options.theme);
-const answers = createAnswers({ ...options, onTheme, onLeave: () => attempts.dispatchEvent(new Event('leave')) });
+const answers = createAnswers({ ...options, onTheme, disk, outside });
 
 mockIPC((command, args) => {
   const answer = answers[command];
@@ -26,7 +30,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <SettingsProvider>
       <App />
-      <DemoFrame attempts={attempts} />
+      <DemoFrame outside={outside} disk={disk} />
     </SettingsProvider>
   </StrictMode>,
 );
