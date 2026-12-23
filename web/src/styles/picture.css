@@ -1,6 +1,6 @@
 .picture {
   width: auto;
-  height: 4.2rem;
+  height: 4.8rem;
   overflow: visible;
 }
 
@@ -8,6 +8,7 @@
   fill: color-mix(in srgb, var(--accent) 5%, transparent);
   stroke: var(--control-line);
   stroke-width: 1.2;
+  stroke-linecap: round;
 }
 
 .picture__block {
@@ -35,6 +36,23 @@
 
 .plan:is(:hover, :focus-visible) .picture__block--risk {
   fill: var(--safe);
+}
+
+/* Without a mouse the files show their way once by themselves. */
+@media (hover: none) {
+  .picture__block:is(.picture__block--risk, .picture__block--safe) {
+    animation:
+      pop 420ms calc(300ms + var(--order) * 35ms) var(--spring) backwards,
+      show-way 3s calc(1.4s + var(--order) * 22ms) var(--ease-out);
+  }
+}
+
+@keyframes show-way {
+  25%,
+  70% {
+    translate: var(--x) var(--y);
+    fill: var(--safe);
+  }
 }
 
 /* A reinstall wipes what stays behind, and an old PC keeps it. */

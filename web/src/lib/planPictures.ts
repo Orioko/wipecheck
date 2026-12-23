@@ -12,15 +12,23 @@ interface Block {
   to?: Cell;
 }
 
+export interface Drive {
+  /** How many columns of blocks fit on it. */
+  columns: number;
+  isPc: boolean;
+}
+
 export interface Picture {
-  /** How many columns of blocks fit on the two drives. */
-  drives: [from: number, to: number];
+  drives: [from: Drive, to: Drive];
   blocks: Block[];
 }
 
+const PC: Drive = { columns: 4, isPc: true };
+const STICK: Drive = { columns: 2, isPc: false };
+
 const plain = (...cells: Cell[]): Block[] => cells.map((from) => ({ tone: 'plain', from }));
 
-const PC: Block[] = [
+const ON_PC: Block[] = [
   ...plain([0, 0], [2, 0], [3, 0], [0, 1], [1, 1], [3, 1], [1, 2], [2, 2]),
   { tone: 'risk', from: [1, 0], to: [0, 0] },
   { tone: 'risk', from: [2, 1], to: [1, 0] },
@@ -28,10 +36,10 @@ const PC: Block[] = [
 ];
 
 export const PICTURES: Record<PictureId, Picture> = {
-  reinstall: { drives: [4, 2], blocks: PC },
-  newPc: { drives: [4, 4], blocks: PC },
+  reinstall: { drives: [PC, STICK], blocks: ON_PC },
+  newPc: { drives: [PC, PC], blocks: ON_PC },
   restore: {
-    drives: [2, 4],
+    drives: [STICK, PC],
     blocks: [
       { tone: 'safe', from: [0, 0], to: [1, 0] },
       { tone: 'safe', from: [1, 0], to: [2, 1] },
