@@ -7,10 +7,12 @@ mod two_pcs;
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 use scan_all::scan_all;
 use sha2::{Digest, Sha256};
 use two_pcs::{TwoPcs, list, put, put_back, read};
+use wipecheck_core::compare::OwnCopies;
 use wipecheck_core::model::{Category, Fate};
 use wipecheck_core::restore::{Choices, RestoreItem, RestorePlan};
 use wipecheck_core::settings::{Networks, Part, Registry, SettingsSource};
@@ -145,10 +147,36 @@ fn with_a_password_no_setting_gets_to_the_drive_as_it_is() {
             assert!(!has(secret.as_bytes()) && !has(&wide), "{}", file.display());
         }
     }
+    let findings = settings_of(&pcs.old);
+    let is_cancelled = AtomicBool::new(false);
+    let mut copies = OwnCopies::find(&pcs.old.pc(), &pcs.old.copy_places).unwrap();
+    let locked = copies.compare(&findings, &is_cancelled).report;
+    assert_eq!((locked.saved.len(), locked.changed.len()), (0, findings.len()), "nobody can tell without the password");
+    copies.unlock(PASSWORD).unwrap();
+    assert_eq!(copies.compare(&findings, &is_cancelled).report.saved.len(), findings.len());
+
     let summary = put_back(&pcs.plan_with(&[PASSWORD]), false);
     assert!(summary.failed.is_empty(), "{:?}", summary.failed);
     assert_eq!(variable(&pcs.new.settings, "SHOP_KEY").unwrap(), "demo");
     assert_eq!(network(&pcs.new.settings, "Home 5G.xml"), network(&pcs.old.settings, "Home 5G.xml"));
+}
+
+#[test]
+fn a_changed_setting_is_not_called_saved() {
+    let pcs = TwoPcs::new();
+    save(&pcs, None);
+    let compare = |system: &SystemInfo| {
+        let copies = OwnCopies::find(&system.pc(), &system.copy_places).unwrap();
+        copies.compare(&settings_of(system), &AtomicBool::new(false)).report
+    };
+    assert_eq!(compare(&pcs.old).saved.len(), 5);
+    let registry = pcs.old.settings.registry.open().unwrap();
+    registry.create_subkey("Environment").unwrap().0.set_value("SHOP_KEY", &"changed").unwrap();
+    let Networks::Folder(wifi) = &pcs.old.settings.networks else { panic!() };
+    put(&wifi.join("Cafe.xml"), "<name>Cafe</name>");
+    let after = compare(&pcs.old);
+    let files: Vec<_> = after.changed.iter().flat_map(|item| item.files.clone()).collect();
+    assert_eq!((after.saved.len(), files), (3, vec!["Cafe.xml".to_owned(), "variables.reg".to_owned()]));
 }
 
 #[test]

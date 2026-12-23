@@ -2,6 +2,7 @@ use std::fmt;
 use std::fs::File;
 use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::iter;
+use std::ops::RangeInclusive;
 use std::path::Path;
 
 use age::secrecy::SecretString;
@@ -10,6 +11,19 @@ use age::{DecryptError, Decryptor, Encryptor, pq};
 
 use crate::message::Message;
 use crate::wide::to_verbatim;
+
+/// What stands before the content of an encrypted file. Its length is not always the same.
+const HEADER: RangeInclusive<u64> = 1_500..=8_000;
+const NONCE: u64 = 16;
+/// The content is encrypted in parts, each with a proof of its own.
+const PART: u64 = 1 << 16;
+const PROOF: u64 = 16;
+
+/// Whether an encrypted file of this length can have a content of that size. A more exact answer needs the key.
+pub fn can_hold(sealed: u64, plain: u64) -> bool {
+    let parts = plain.div_ceil(PART).max(1);
+    sealed.checked_sub(NONCE + plain + parts * PROOF).is_some_and(|header| HEADER.contains(&header))
+}
 
 /// Every copy has a key of its own, and the password opens only the key. So a file needs no slow work of its own.
 #[derive(Clone)]
@@ -110,6 +124,19 @@ mod tests {
     fn open(key: &Key, sealed: &[u8]) -> io::Result<Vec<u8>> {
         let mut content = Vec::new();
         key.open(sealed)?.read_to_end(&mut content).map(|_| content)
+    }
+
+    #[test]
+    fn the_length_tells_nearly_how_much_is_inside() {
+        let key = Key::generate();
+        for size in [0, 1, 65_535, 65_536, 65_537, 200_000] {
+            for _ in 0..50 {
+                let sealed = seal(&key, &vec![7; size]).len() as u64;
+                assert!(can_hold(sealed, size as u64), "{size}: {sealed}");
+                assert!(!can_hold(sealed - 1_000, size as u64), "{size}: {sealed}");
+                assert!(!can_hold(sealed, size as u64 + 1_000), "{size}: {sealed}");
+            }
+        }
     }
 
     #[test]

@@ -16,5 +16,6 @@ pub mod properties;
 pub mod resolve;
 pub mod skipped;
 pub mod sqlite;
+pub mod state;
 pub mod transfer;
 pub mod version;

@@ -6,6 +6,8 @@ use std::time::Instant;
 use chrono::Utc;
 use rayon::prelude::*;
 
+use crate::backup::check_drive;
+use crate::compare::{Compared, Damage, OwnCopies};
 use crate::context::{Detector, ScanContext};
 use crate::detectors::{FOLDER_DETECTORS, SPECIFIC_DETECTORS};
 use crate::files::paths::is_same_or_inside;
@@ -14,12 +16,25 @@ use crate::message::Message;
 use crate::model::{Category, Progress, ScanReport};
 use crate::skip::SkippedFolders;
 use crate::system::{Pc, SystemInfo};
-use crate::tree::find_in_tree;
+use crate::tree::{TreeFindings, find_in_tree};
 
 pub struct ScanResult {
     pub report: ScanReport,
     pub findings: Vec<Finding>,
     pub pc: Pc,
+    /// Copies that this Windows has made earlier.
+    pub copies: Option<OwnCopies>,
+    pub compared: Option<Compared>,
+}
+
+impl ScanResult {
+    /// Takes over what checks of the copies have found before this scan.
+    pub fn note_damage(&mut self, damage: &Damage) {
+        if let Some(compared) = &mut self.compared {
+            compared.note_damage(damage);
+            self.report.comparison = Some(compared.report.clone());
+        }
+    }
 }
 
 struct ProgressCounter<'a> {
@@ -54,6 +69,12 @@ fn scan_roots(system: &SystemInfo, skipped: &SkippedFolders) -> Vec<PathBuf> {
     roots
 }
 
+/// The drive with Windows is either wiped or left behind, so a copy on it saves nothing.
+fn copy_places(system: &SystemInfo, tree: &TreeFindings) -> Vec<PathBuf> {
+    let found = tree.copies.iter().filter(|copy| check_drive(copy, &system.system_drive).is_ok());
+    system.copy_places.iter().chain(found).cloned().collect()
+}
+
 /// Returns nothing if it was cancelled, because a part of a report looks as if the rest were safe.
 pub fn scan(
     system: &SystemInfo,
@@ -63,7 +84,7 @@ pub fn scan(
 ) -> Option<ScanResult> {
     let started = Instant::now();
     let created_at = Utc::now().to_rfc3339();
-    let total = 1 + SPECIFIC_DETECTORS.len() + FOLDER_DETECTORS.len();
+    let total = 2 + SPECIFIC_DETECTORS.len() + FOLDER_DETECTORS.len();
     notify(Progress { label: Message::CheckDrives, done: 0, total });
 
     let counter = ProgressCounter { done: Mutex::new(0), total, notify };
@@ -88,6 +109,10 @@ pub fn scan(
     let browsers = findings.iter().filter(|finding| finding.item.category == Category::Browsers);
     context.browser_profiles = browsers.flat_map(Finding::listed_paths).collect();
     findings.extend(run_detectors(&FOLDER_DETECTORS, &context, &counter));
+    let pc = system.pc();
+    let copies = OwnCopies::find(&pc, &copy_places(system, &tree));
+    let compared = copies.as_ref().map(|copies| copies.compare(&findings, is_cancelled));
+    counter.finish(Message::CheckLastCopy);
     if is_cancelled.load(Ordering::Relaxed) {
         return None;
     }
@@ -102,6 +127,7 @@ pub fn scan(
         items: findings.iter().map(|finding| finding.item.clone()).collect(),
         problems: problems.into_inner().unwrap_or_else(PoisonError::into_inner),
         skipped: skipped.names(),
+        comparison: compared.as_ref().map(|compared| compared.report.clone()),
     };
-    Some(ScanResult { report, findings, pc: system.pc() })
+    Some(ScanResult { report, findings, pc, copies, compared })
 }

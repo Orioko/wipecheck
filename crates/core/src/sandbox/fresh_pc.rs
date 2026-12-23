@@ -42,6 +42,7 @@ pub fn create_fresh_pc(root: &Path) -> io::Result<SystemInfo> {
         steam: Some(root.join("New Steam")).filter(|folder| folder.is_dir()).map(Steam::at),
         winget: Some(create_winget(root)?),
         program_folders: Vec::new(),
+        copy_places: vec![root.join("backup")],
         settings: create_new_settings(root)?,
         home,
         roaming,

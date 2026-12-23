@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::compare::Comparison;
 use crate::message::Message;
 use crate::system::Neighbour;
 
@@ -87,6 +88,8 @@ pub struct ScanReport {
     pub items: Vec<ReportItem>,
     pub problems: Vec<Problem>,
     pub skipped: Vec<String>,
+    /// Nothing without an earlier copy of this Windows.
+    pub comparison: Option<Comparison>,
 }
 
 #[derive(Clone, Debug, Serialize)]

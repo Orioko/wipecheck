@@ -2,12 +2,14 @@ use std::env;
 use std::path::{Path, PathBuf};
 
 use super::bitlocker::encrypted_drives;
-use super::drives::{is_beside_windows, list_fixed_roots, read_fixed_drive, system_drive};
+use super::drives::{is_beside_windows, list_drives, list_fixed_roots, read_fixed_drive, system_drive};
 use super::registry::{installed_apps, one_drive_roots, read_steam, windows_installed_at, wsl_distros};
 use super::{NamedPath, Neighbour, SystemInfo};
+use crate::backup::check_drive;
 use crate::files::paths::{drive_of, is_same_path};
 use crate::files::probe::read_json;
 use crate::message::Message;
+use crate::restore::USUAL_FOLDER;
 use crate::settings::{Networks, Registry, SettingsSource, Tasks};
 
 const GOOGLE_DRIVE_LABEL: &str = "Google Drive";
@@ -48,6 +50,14 @@ fn settings() -> SettingsSource {
         tasks: Tasks::Windows,
         hosts: windows.join(r"System32\drivers\etc\hosts"),
     }
+}
+
+/// Also on USB sticks and network drives, where the scan does not look.
+fn copy_places() -> Vec<PathBuf> {
+    let system_drive = system_drive();
+    let roots = list_drives().into_iter().map(|drive| drive.root);
+    let safe = roots.filter(|root| check_drive(root, &system_drive).is_ok());
+    safe.flat_map(|root| [root.join(USUAL_FOLDER), root]).collect()
 }
 
 pub fn read_system_info() -> Result<SystemInfo, Message> {
@@ -98,6 +108,7 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
         wsl_distros: wsl_distros(),
         steam: read_steam(),
         program_folders: program_folders(),
+        copy_places: copy_places(),
         settings: settings(),
     })
 }

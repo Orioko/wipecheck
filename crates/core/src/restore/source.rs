@@ -1,13 +1,15 @@
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
-use chrono::NaiveDateTime;
+use chrono::{Local, NaiveDateTime};
 
 use super::model::{FoundCopy, PasswordNeed};
 use super::place::{find_old_home, stays_in_pc};
 use super::saved::choose_newest;
-use crate::backup::{Entry, made_at, read_manifest, read_pc};
+use crate::backup::{Entry, PC, made_at, read_manifest, read_pc};
 use crate::files::paths::{drive_of, is_same_or_inside, path_key};
 use crate::files::probe::list_folders;
 use crate::files::resolve::resolve;
@@ -16,7 +18,7 @@ use crate::system::{HOME, Pc, SystemInfo};
 use crate::vault::{Keys, has_key};
 
 /// The interface suggests a folder with this name on every drive, see `destination.ts`.
-const USUAL_FOLDER: &str = "wipecheck-backup";
+pub const USUAL_FOLDER: &str = "wipecheck-backup";
 /// How far up to look when somebody opened the copy and chose a folder in it.
 const PARENTS: usize = 4;
 
@@ -27,6 +29,8 @@ pub struct SavedCopy {
     pub entries: Vec<Entry>,
     /// The files cannot be read without a password.
     pub is_encrypted: bool,
+    /// Nothing that has changed later can be in the copy.
+    pub started_at: SystemTime,
     attempt: u32,
 }
 
@@ -35,6 +39,13 @@ impl SavedCopy {
     fn age(&self) -> Reverse<(NaiveDateTime, u32)> {
         Reverse((self.made_at, self.attempt))
     }
+}
+
+/// The name of a copy has the time of a clock that the user can have moved since, so its first file is asked too.
+fn find_start(folder: &Path, made_at: NaiveDateTime) -> SystemTime {
+    let by_name = made_at.and_local_timezone(Local).earliest().map(SystemTime::from);
+    let by_file = fs::metadata(folder.join(PC)).and_then(|info| info.modified()).ok();
+    by_name.into_iter().chain(by_file).min().unwrap_or(SystemTime::UNIX_EPOCH)
 }
 
 /// Copies of one PC in one folder. Every attempt to save something has made a copy of its own, and only together they
@@ -62,7 +73,8 @@ fn read_copy(folder: &Path) -> Option<(Pc, SavedCopy)> {
     let pc = read_pc(folder).unwrap_or_else(guess);
     /* A copy that has lost its key must not look like one without a password. */
     let is_encrypted = has_key(folder) || entries.iter().any(|entry| entry.is_encrypted);
-    Some((pc, SavedCopy { folder: folder.to_owned(), made_at, entries, is_encrypted, attempt }))
+    let started_at = find_start(folder, made_at);
+    Some((pc, SavedCopy { folder: folder.to_owned(), made_at, entries, is_encrypted, started_at, attempt }))
 }
 
 /// One drive can hold the copies of several PCs, and also those of a PC before and after a reinstall. Their files must not
@@ -112,10 +124,34 @@ fn sort_by_time(mut sources: Vec<Source>) -> Vec<Source> {
     sources
 }
 
-/// Looks where copies usually are on every drive.
-pub fn find_sources(drives: &[PathBuf]) -> Vec<Source> {
-    let folders = drives.iter().flat_map(|drive| [drive.join(USUAL_FOLDER), drive.clone()]);
-    sort_by_time(folders.flat_map(|folder| sources_in(&folder)).collect())
+/// Looks where copies usually are: on every drive and in the given folders.
+pub fn find_sources(drives: &[PathBuf], others: &[PathBuf]) -> Vec<Source> {
+    let mut seen = BTreeSet::new();
+    let mut folders: Vec<_> = drives.iter().flat_map(|drive| [drive.join(USUAL_FOLDER), drive.clone()]).collect();
+    folders.extend_from_slice(others);
+    folders.retain(|folder| seen.insert(path_key(&resolve(folder))));
+    sort_by_time(folders.iter().flat_map(|folder| sources_in(folder)).collect())
+}
+
+/// The same copy can be found in several ways.
+type CopiesByPath = BTreeMap<String, (Pc, SavedCopy)>;
+
+/// Copies that the given Windows has made, sorted by the folders around them. `places` are copies and folders with copies.
+/// Copies made before version 0.3 do not say where they come from, so they do not count.
+pub fn sources_of(pc: &Pc, places: &[PathBuf]) -> Vec<Source> {
+    let mut by_folder: BTreeMap<String, (PathBuf, CopiesByPath)> = BTreeMap::new();
+    let inside = places.iter().flat_map(|place| list_folders(place));
+    for copy in places.iter().cloned().chain(inside) {
+        let Some((owner, saved)) = read_copy(&copy) else { continue };
+        if pc.name.is_empty() || pc.installed_at.is_none() || owner_of(&owner) != owner_of(pc) {
+            continue;
+        }
+        let folder = copy.parent().unwrap_or(&copy).to_owned();
+        let (_, copies) = by_folder.entry(path_key(&resolve(&folder))).or_insert_with(|| (folder, CopiesByPath::new()));
+        copies.insert(path_key(&resolve(&copy)), (owner, saved));
+    }
+    let to_sources = |(folder, copies): (PathBuf, CopiesByPath)| sort_by_owner(&folder, copies.into_values().collect());
+    sort_by_time(by_folder.into_values().flat_map(to_sources).collect())
 }
 
 /// Finds copies by a folder that the user has chosen: the copy itself, a folder around it or a folder in it.

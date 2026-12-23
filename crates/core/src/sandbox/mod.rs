@@ -87,6 +87,7 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
         steam: Some(Steam { folder: steam, games: [("632470".to_owned(), "Disco Elysium".to_owned())].into() }),
         winget: Some(create_winget(root)?),
         program_folders: vec![root.join("Program Files")],
+        copy_places: vec![root.join("backup")],
         settings: create_old_settings(root)?,
         home,
         roaming,

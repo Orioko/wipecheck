@@ -4,6 +4,7 @@ use std::env;
 use std::process::ExitCode;
 use std::sync::atomic::AtomicBool;
 
+use wipecheck_core::compare::Comparison;
 use wipecheck_core::model::{Fate, Progress, ScanReport};
 use wipecheck_core::system::read_system_info;
 use wipecheck_core::{Message, ScanResult, SkippedFolders, scan};
@@ -28,6 +29,13 @@ fn print_report(report: &ScanReport) {
         let drives: Vec<_> = report.beside_windows.iter().map(|beside| beside.drive.as_str()).collect();
         let drives = drives.join(", ");
         println!("\nOn the same disk as Windows: {drives}. Delete only the partition with Windows to keep them.");
+    }
+    if let Some(Comparison { created_at, folder, saved, changed, .. }) = &report.comparison {
+        println!(
+            "\nThe copy of {created_at} in {folder}: {} items are saved, {} have changed.",
+            saved.len(),
+            changed.len()
+        );
     }
     println!("\nDone in {:.1} s", report.duration_ms as f64 / 1000.0);
 }

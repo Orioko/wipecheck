@@ -61,6 +61,7 @@ pub enum Message {
     CheckLooseFiles,
     CheckHiddenFolders,
     CheckUnknownApps,
+    CheckLastCopy,
 
     // Secrets.
     SshKeys {
@@ -362,6 +363,7 @@ pub enum Message {
     NameTooLong,
     DriveReadOnly,
     DriveDisconnected,
+    CopyNotConnected,
     DriveDamaged,
     CopyDiffers,
     DamagedInCopy,

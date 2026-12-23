@@ -15,6 +15,12 @@ impl Checksums {
         Self(copies.iter().filter_map(read).collect())
     }
 
+    /// Nothing if the copy has no list.
+    pub fn list_of(&self, copy: &Path) -> Option<&ChecksumList> {
+        let copy = to_verbatim(copy);
+        self.0.iter().find(|(known, _)| *known == copy).map(|(_, list)| list)
+    }
+
     /// Nothing for files that somebody has added to the copy later.
     pub fn of(&self, file: &Path) -> Option<Checksum> {
         let file = to_verbatim(file);

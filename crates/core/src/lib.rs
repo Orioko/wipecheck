@@ -1,6 +1,7 @@
 pub mod actions;
 pub mod backup;
 mod browsers;
+pub mod compare;
 mod context;
 mod detectors;
 mod files;

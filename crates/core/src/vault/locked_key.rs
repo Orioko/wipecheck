@@ -14,7 +14,7 @@ use crate::files::monitor::CopyMonitor;
 use crate::message::Message;
 
 /// One damaged file must not cost the whole copy, so there are two of them.
-const KEY_FILES: [&str; 2] = ["wipecheck-key.age", "wipecheck-key-2.age"];
+pub const KEY_FILES: [&str; 2] = ["wipecheck-key.age", "wipecheck-key-2.age"];
 /// About a second and 256 MB for every guess, as in the program `age` itself.
 const WORK: u8 = 18;
 /// A copy could come from anywhere and ask for hours.

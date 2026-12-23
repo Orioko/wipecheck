@@ -23,11 +23,16 @@ mod space;
 mod startup;
 mod unit;
 
+pub(crate) use checksums::Checksums;
 pub use choices::Choices;
 pub use model::{
     DifferentFiles, FailedItem, FoundCopy, MovedDrive, PasswordNeed, RestoreItem, RestoreReport, RestoreSummary,
 };
 pub use place::MovedDrives;
+pub(crate) use place::root_of;
 pub use plan::RestorePlan;
 pub use run::restore;
+pub(crate) use same::has_same_content;
+pub(crate) use saved::{Identity, SavedItem, choose_newest, identity_of};
+pub(crate) use source::{SavedCopy, USUAL_FOLDER, show_time, sources_of};
 pub use source::{Source, find_sources, locate_sources};

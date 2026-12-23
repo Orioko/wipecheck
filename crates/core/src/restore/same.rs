@@ -16,7 +16,7 @@ fn has_same_time(left: &Metadata, right: &Metadata) -> bool {
     left.modified().is_ok_and(|left| right.modified().is_ok_and(|right| left == right))
 }
 
-fn has_same_content(saved: &Path, there: &Path, keys: &Keys, monitor: &CopyMonitor) -> io::Result<bool> {
+pub fn has_same_content(saved: &Path, there: &Path, keys: &Keys, monitor: &CopyMonitor) -> io::Result<bool> {
     let (mut saved, mut there) = (keys.open(saved)?, File::open(there)?);
     let (mut saved_part, mut there_part) = (Vec::new(), Vec::new());
     while !monitor.is_cancelled() {

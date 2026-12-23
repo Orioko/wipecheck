@@ -75,6 +75,8 @@ pub struct SystemInfo {
     pub winget: Option<PathBuf>,
     /// `C:\Program Files` and the one for older programs.
     pub program_folders: Vec<PathBuf>,
+    /// Where to look for earlier copies. None of these is on the drive with Windows.
+    pub copy_places: Vec<PathBuf>,
     pub settings: SettingsSource,
 }
 

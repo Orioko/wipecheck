@@ -12,7 +12,7 @@ pub struct Choices {
     pub moved: MovedDrives,
     /// Folders for single items by their id. Other files do not mix with those of the item there.
     pub folders: BTreeMap<String, PathBuf>,
-    pub(super) keys: Keys,
+    pub(crate) keys: Keys,
 }
 
 impl Choices {
@@ -22,11 +22,11 @@ impl Choices {
         self.keys.unlock(&locked, password)
     }
 
-    pub(super) fn is_open(&self, copy: &SavedCopy) -> bool {
+    pub(crate) fn is_open(&self, copy: &SavedCopy) -> bool {
         !copy.is_encrypted || self.keys.of_copy(&copy.folder).is_some()
     }
 
-    pub(super) fn locked<'a>(&'a self, source: &'a Source) -> impl Iterator<Item = &'a SavedCopy> {
+    pub(crate) fn locked<'a>(&'a self, source: &'a Source) -> impl Iterator<Item = &'a SavedCopy> {
         source.copies.iter().filter(|copy| !self.is_open(copy))
     }
 

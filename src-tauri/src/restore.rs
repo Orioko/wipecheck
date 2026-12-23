@@ -20,7 +20,7 @@ fn ask_for_folder(window: &WebviewWindow) -> Option<PathBuf> {
 
 #[tauri::command]
 pub async fn find_copies(app: AppHandle) -> Result<Vec<FoundCopy>, Message> {
-    run(move || Ok(app.state::<AppState>().restoring.remember(find_sources(&list_copy_drives())))).await
+    run(move || Ok(app.state::<AppState>().restoring.remember(find_sources(&list_copy_drives(), &[])))).await
 }
 
 /// Returns nothing if the user has closed the dialog.

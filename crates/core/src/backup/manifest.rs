@@ -20,7 +20,8 @@ use crate::vault::LockedKey;
 const MANIFEST: &str = "manifest.json";
 /// Version 0.4 would put encrypted files back as they are and call them returned, so it must not find their list.
 const MANIFEST_OF_ENCRYPTED: &str = "manifest-encrypted.json";
-const PC: &str = "pc.json";
+/// Written before the first file of the user.
+pub const PC: &str = "pc.json";
 /// Some editors put it before the text.
 const BYTE_ORDER_MARK: &[u8] = b"\xef\xbb\xbf";
 
