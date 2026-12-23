@@ -15,7 +15,9 @@ export function useSmoothNumber(target: number): number {
     let frame = 0;
 
     function show(now: number): void {
-      const share = wantsStillness() ? 1 : Math.min((now - startedAt) / DURATION_MS, 1);
+      /* The first frame can be older than its request. */
+      const passed = Math.max(now - startedAt, 0);
+      const share = wantsStillness() ? 1 : Math.min(passed / DURATION_MS, 1);
       latest.current = from + (target - from) * easeOut(share);
       setShown(latest.current);
       if (share < 1) frame = requestAnimationFrame(show);
