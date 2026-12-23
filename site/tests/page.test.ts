@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { runnerImport } from 'vite';
 import { LANGUAGES } from '../../web/src/i18n/locales.ts';
 import { fillPage } from '../pagesPlugin.ts';
+import { INSTALLER, PORTABLE } from '../src/lib/downloads.ts';
 
 type Renderer = typeof import('../src/render.tsx');
 
@@ -28,6 +29,11 @@ for (const { language, head, body } of pages) {
     const targets = valuesOf(body, 'href').filter((href) => href.startsWith('#'));
     assert.ok(targets.length > 3);
     for (const target of targets) assert.ok(ids.includes(target.slice(1)), target);
+  });
+
+  test(`both files can be downloaded from the top and the end of the ${language} page`, () => {
+    const links = valuesOf(body, 'href');
+    for (const file of [INSTALLER, PORTABLE]) assert.equal(links.filter((link) => link === file).length, 2);
   });
 
   test(`the demo opens in ${language}`, () => {

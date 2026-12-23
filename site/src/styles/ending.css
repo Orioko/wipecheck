@@ -23,11 +23,8 @@
   letter-spacing: -0.03em;
 }
 
-.ending__text {
-  max-width: 46ch;
-  margin-block: 1.1rem 1.75rem;
-  color: var(--muted);
-  font-size: 1.15rem;
+.ending .downloads {
+  margin-top: 1.75rem;
 }
 
 .ending__links {

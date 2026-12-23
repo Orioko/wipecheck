@@ -1,0 +1,40 @@
+.downloads {
+  display: grid;
+  gap: 1rem;
+}
+
+.downloads .button {
+  gap: 0.8rem;
+  padding-block: 0.7rem;
+  line-height: 1.3;
+}
+
+.downloads small {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+
+.downloads .button:not(.button--main) small {
+  color: var(--muted);
+}
+
+.downloads__systems {
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 0.97rem;
+}
+
+.downloads__systems a {
+  color: inherit;
+}
+
+.downloads__systems a:hover {
+  color: var(--ink);
+}
+
+@media (width < 54rem) {
+  .downloads .buttons > * {
+    flex: 1 1 auto;
+  }
+}

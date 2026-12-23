@@ -35,10 +35,26 @@
   rotate: 180deg;
 }
 
-.questions details p {
+.questions__answer {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
   max-width: 62ch;
   padding-bottom: 1.4rem;
+  /* Leaves room for the question above it. */
+  scroll-margin-top: 5rem;
+}
+
+.questions__answer p {
   color: var(--muted);
+}
+
+.questions__steps {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.4rem;
+  font-weight: 600;
+  list-style: decimal;
 }
 
 .questions details::details-content {
@@ -54,8 +70,17 @@
   height: auto;
 }
 
+/* The browser cannot scroll to an answer that is still unfolding. */
+.questions details:has(:target)::details-content {
+  transition: none;
+}
+
 @media (width < 54rem) {
   .questions {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .questions__answer {
+    scroll-margin-top: 8.5rem;
   }
 }

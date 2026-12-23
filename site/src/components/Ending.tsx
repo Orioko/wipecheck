@@ -1,6 +1,6 @@
-import { Download } from 'lucide-react';
-import { DOWNLOAD, LICENCE, PROBLEMS, SOURCE } from '../lib/addresses.ts';
+import { LICENCE, PROBLEMS, SOURCE } from '../lib/addresses.ts';
 import { usePage } from '../PageContext.tsx';
+import { Downloads } from './Downloads.tsx';
 import { SavedDrive } from './SavedDrive.tsx';
 
 export function Ending() {
@@ -11,11 +11,7 @@ export function Ending() {
         <div className="ending__row">
           <div>
             <h2>{text('end.title')}</h2>
-            <p className="ending__text">{text('end.text')}</p>
-            <a className="button button--main" href={DOWNLOAD}>
-              <Download aria-hidden="true" />
-              {text('hero.download')}
-            </a>
+            <Downloads />
           </div>
           <SavedDrive />
         </div>

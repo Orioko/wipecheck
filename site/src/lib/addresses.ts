@@ -2,7 +2,7 @@ import type { Act } from '../../demo/src/answers.ts';
 import type { Language } from '../../../web/src/i18n/locales.ts';
 
 export const SOURCE = 'https://github.com/Orioko/wipecheck';
-export const DOWNLOAD = `${SOURCE}/releases/latest`;
+export const RELEASE = `${SOURCE}/releases/latest`;
 export const PROBLEMS = `${SOURCE}/issues`;
 export const LICENCE = `${SOURCE}/blob/main/LICENSE`;
 

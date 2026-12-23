@@ -6,7 +6,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   gap: clamp(2.25rem, 1.5rem + 2.5vw, 3.25rem) clamp(1.5rem, 3vw, 3rem);
-  align-items: end;
+  align-items: center;
 }
 
 .hero h1 {
@@ -40,9 +40,13 @@
   padding-inline: 1.15rem;
 }
 
-.hero__facts {
-  color: var(--muted);
-  font-size: 0.97rem;
+.hero__try {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-self: start;
+  padding-block: 0.35rem;
+  font-weight: 600;
 }
 
 .hero .map {
@@ -56,11 +60,5 @@
 
   .hero__side {
     max-width: 40rem;
-  }
-}
-
-@media (width < 54rem) {
-  .hero .buttons > * {
-    flex: 1 1 auto;
   }
 }
