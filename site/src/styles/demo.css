@@ -61,19 +61,6 @@
   box-shadow: 0 1px 4px rgb(19 34 47 / 22%);
 }
 
-.demo__open {
-  display: inline-flex;
-  gap: 0.5rem;
-  align-items: center;
-  min-height: 2.75rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.demo__open:hover {
-  text-decoration: underline;
-}
-
 .window {
   position: relative;
   flex: 1 1 100%;
@@ -99,15 +86,25 @@
   height: 1rem;
 }
 
-.window__buttons {
-  display: flex;
+.window__open {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.25rem;
   margin-inline-start: auto;
-  color: var(--muted);
+  padding: 0.25rem 0.75rem;
+  border-radius: 7px;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.window__buttons svg {
-  width: 2.75rem;
-  height: 0.85rem;
+.window__open svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.window__open:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .window iframe {
@@ -123,7 +120,7 @@
 }
 
 @media (width < 54rem) {
-  .demo__open {
+  .window__open {
     display: none;
   }
 

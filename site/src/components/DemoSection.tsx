@@ -1,4 +1,4 @@
-import { Expand, Minus, Square, X } from 'lucide-react';
+import { Expand } from 'lucide-react';
 import type { Act } from '../../demo/src/answers.ts';
 import type { TextKey } from '../i18n/texts.ts';
 import { usePage } from '../PageContext.tsx';
@@ -37,19 +37,14 @@ export function DemoSection() {
               </a>
             ))}
           </nav>
-          <a className="demo__open" href={addresses.demo(language, 'before')} data-demo-open>
-            <Expand aria-hidden="true" />
-            {text('demo.open')}
-          </a>
           <div className="window">
-            <div className="window__bar" aria-hidden="true">
+            <div className="window__bar">
               <Logo />
               Wipecheck
-              <span className="window__buttons">
-                <Minus />
-                <Square />
-                <X />
-              </span>
+              <a className="window__open" href={addresses.demo(language, 'before')} data-demo-open>
+                <Expand aria-hidden="true" />
+                {text('demo.open')}
+              </a>
             </div>
             <iframe name={FRAME} title={text('demo.window')} data-src={addresses.demo(language, 'before')} />
             <a className="window__cover" href={addresses.demo(language, 'before')} data-demo-open>
