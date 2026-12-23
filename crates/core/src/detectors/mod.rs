@@ -27,11 +27,12 @@ mod steam_data;
 mod unknown_apps;
 mod unreal_leftovers;
 mod virtual_disks;
+mod windows_settings;
 
 use crate::context::Detector;
 use crate::message::Message;
 
-pub const SPECIFIC_DETECTORS: [Detector; 19] = [
+pub const SPECIFIC_DETECTORS: [Detector; 20] = [
     Detector { label: Message::CheckSshKeys, detect: ssh_keys::detect },
     Detector { label: Message::CheckGpgKeys, detect: gpg_keys::detect },
     Detector { label: Message::CheckEnvFiles, detect: env_files::detect },
@@ -47,6 +48,7 @@ pub const SPECIFIC_DETECTORS: [Detector; 19] = [
     Detector { label: Message::CheckBrowsers, detect: chromium_browsers::detect },
     Detector { label: Message::CheckMozilla, detect: mozilla_profiles::detect },
     Detector { label: Message::CheckAppSettings, detect: app_settings::detect },
+    Detector { label: Message::CheckWindowsSettings, detect: windows_settings::detect },
     Detector { label: Message::CheckVirtualDisks, detect: virtual_disks::detect },
     Detector { label: Message::CheckModels, detect: ai_models::detect },
     Detector { label: Message::CheckEarlierCopies, detect: earlier_copies::detect },

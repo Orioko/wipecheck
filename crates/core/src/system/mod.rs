@@ -11,13 +11,14 @@ pub mod this_pc;
 use std::path::{Path, PathBuf};
 
 pub use drives::Drive;
-pub use pc::Pc;
+pub use pc::{HOME, Pc};
 pub use read::read_system_info;
 pub use registry::windows_installed_at;
 
 use serde::{Deserialize, Serialize};
 
 use crate::files::paths::path_key;
+use crate::settings::SettingsSource;
 pub use crate::steam::Steam;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -74,6 +75,7 @@ pub struct SystemInfo {
     pub winget: Option<PathBuf>,
     /// `C:\Program Files` and the one for older programs.
     pub program_folders: Vec<PathBuf>,
+    pub settings: SettingsSource,
 }
 
 impl SystemInfo {

@@ -7,6 +7,8 @@ use super::{NamedPath, SystemInfo};
 use crate::files::paths::is_same_or_inside;
 use crate::steam::STEAM;
 
+/// The folder of the user.
+pub const HOME: &str = "Home";
 /// Folders with a fixed place inside the folder of a user, unless that user has moved them.
 const USUAL_FOLDERS: [(&str, &str); 8] = [
     ("Roaming", r"AppData\Roaming"),
@@ -34,7 +36,7 @@ impl Pc {
     /// Nothing is known but the folder of the user, so the others are where Windows puts them.
     pub fn with_home(home: &Path) -> Self {
         let usual = USUAL_FOLDERS.iter().map(|(name, folder)| NamedPath::new(*name, home.join(folder)));
-        Self { folders: usual.chain([NamedPath::new("Home", home)]).collect(), ..Self::default() }
+        Self { folders: usual.chain([NamedPath::new(HOME, home)]).collect(), ..Self::default() }
     }
 
     pub fn folder(&self, name: &str) -> Option<&Path> {
@@ -50,7 +52,7 @@ impl Pc {
 
 impl SystemInfo {
     pub fn pc(&self) -> Pc {
-        let own = [("Home", &self.home), ("Roaming", &self.roaming), ("Local", &self.local)];
+        let own = [(HOME, &self.home), ("Roaming", &self.roaming), ("Local", &self.local)];
         let own = own.into_iter().chain(self.steam.iter().map(|steam| (STEAM, &steam.folder)));
         let own = own.map(|(name, path)| NamedPath::new(name, path));
         let name = env::var("COMPUTERNAME").unwrap_or_default();

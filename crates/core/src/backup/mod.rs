@@ -7,6 +7,7 @@ mod folder;
 mod guide;
 mod manifest;
 mod programs;
+mod settings;
 
 pub(crate) use checksums::{ChecksumList, name_in_list, read_checksums};
 pub use create::create_backup;

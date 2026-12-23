@@ -6,6 +6,7 @@ use chrono::{DateTime, Local};
 
 use crate::message::Message;
 use crate::model::{Category, Fate, ReportItem};
+use crate::settings::{Part, SettingsSource};
 
 #[derive(Clone, Debug)]
 pub struct ProgramList {
@@ -19,6 +20,7 @@ pub struct ProgramList {
 pub enum CopyPlan {
     Paths { root: PathBuf, paths: Vec<PathBuf>, exclude: Vec<PathBuf> },
     Programs(ProgramList),
+    Settings { source: SettingsSource, part: Part },
 }
 
 #[derive(Clone, Debug)]
@@ -55,7 +57,7 @@ impl Finding {
     pub fn listed_paths(&self) -> Vec<PathBuf> {
         match &self.copy {
             Some(CopyPlan::Paths { paths, .. }) => paths.clone(),
-            Some(CopyPlan::Programs(_)) => Vec::new(),
+            Some(CopyPlan::Programs(_) | CopyPlan::Settings { .. }) => Vec::new(),
             None if self.item.path.is_empty() => Vec::new(),
             None => vec![PathBuf::from(&self.item.path)],
         }
@@ -112,6 +114,10 @@ impl Finding {
 
     pub fn copy_paths(self, root: &Path, paths: Vec<PathBuf>, exclude: Vec<PathBuf>) -> Self {
         self.copy(CopyPlan::Paths { root: root.to_owned(), paths, exclude })
+    }
+
+    pub fn copy_settings(self, source: &SettingsSource, part: Part) -> Self {
+        self.copy(CopyPlan::Settings { source: source.clone(), part })
     }
 
     pub fn copy_programs(self, programs: ProgramList) -> Self {

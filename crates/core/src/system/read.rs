@@ -8,6 +8,7 @@ use super::{NamedPath, Neighbour, SystemInfo};
 use crate::files::paths::{drive_of, is_same_path};
 use crate::files::probe::read_json;
 use crate::message::Message;
+use crate::settings::{Networks, Registry, SettingsSource, Tasks};
 
 const GOOGLE_DRIVE_LABEL: &str = "Google Drive";
 
@@ -37,6 +38,16 @@ fn find_winget(local: &Path) -> Option<PathBuf> {
 
 fn program_folders() -> Vec<PathBuf> {
     ["ProgramFiles", "ProgramFiles(x86)"].iter().filter_map(env::var_os).map(PathBuf::from).collect()
+}
+
+fn settings() -> SettingsSource {
+    let windows = env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+    SettingsSource {
+        registry: Registry::User,
+        networks: Networks::Windows,
+        tasks: Tasks::Windows,
+        hosts: windows.join(r"System32\drivers\etc\hosts"),
+    }
 }
 
 pub fn read_system_info() -> Result<SystemInfo, Message> {
@@ -87,5 +98,6 @@ pub fn read_system_info() -> Result<SystemInfo, Message> {
         wsl_distros: wsl_distros(),
         steam: read_steam(),
         program_folders: program_folders(),
+        settings: settings(),
     })
 }

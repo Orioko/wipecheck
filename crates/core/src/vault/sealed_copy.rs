@@ -1,13 +1,13 @@
 //! Encrypted copies count only after the drive has given back the same content, as all others.
 
 use std::fs::File;
-use std::io::{self, BufReader, BufWriter, IntoInnerError};
+use std::io::{self, BufReader, BufWriter, IntoInnerError, Write};
 use std::path::Path;
 
 use super::key::{Key, damage, is_damage};
 use crate::files::block_reader::open_on_drive;
 use crate::files::checked_copy::{ATTEMPTS, delete_file};
-use crate::files::checksum::{Checksum, checksum, checksum_on_drive};
+use crate::files::checksum::{Checksum, checksum, checksum_of, checksum_on_drive};
 use crate::files::hashing::Hashing;
 use crate::files::monitor::CopyMonitor;
 use crate::files::properties::copy_properties;
@@ -112,6 +112,18 @@ pub fn seal_checked(source: &Path, target: &Path, key: &Key, monitor: &CopyMonit
     repeat(target, || try_seal(source, target, key, monitor))
 }
 
+/// Encrypts a content that is in no file.
+pub fn seal_content(content: &[u8], target: &Path, key: &Key, monitor: &CopyMonitor) -> io::Result<Checksum> {
+    let expected = checksum_of(content);
+    repeat(target, || {
+        let mut sealed = key.seal(File::create(to_verbatim(target))?)?;
+        sealed.write_all(content)?;
+        sealed.finish()?;
+        let copy = read_sealed(target, key, monitor)?;
+        Ok(copy.filter(|copy| copy.plain == expected).map(|copy| copy.sealed))
+    })
+}
+
 /// Decrypts a file of a copy.
 pub fn open_checked(
     source: &Path,
@@ -129,7 +141,6 @@ mod tests {
     use std::sync::atomic::AtomicBool;
 
     use super::*;
-    use crate::files::checksum::checksum_of;
 
     #[test]
     fn a_file_comes_back_as_it_was() {

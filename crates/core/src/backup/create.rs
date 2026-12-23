@@ -7,6 +7,7 @@ use super::folder::COPY;
 use super::folder::create_folder;
 use super::manifest::Manifest;
 use super::programs::save_programs;
+use super::settings::save_settings;
 use crate::files::copy::{CopyOutcome, copy_paths};
 use crate::files::monitor::CopyMonitor;
 use crate::finding::{CopyPlan, Finding};
@@ -22,6 +23,7 @@ fn run_plan(plan: &CopyPlan, target: &Path, key: Option<&Key>, monitor: &CopyMon
     match plan {
         CopyPlan::Paths { root, paths, exclude } => copy_paths(root, paths, exclude, target, key, monitor),
         CopyPlan::Programs(list) => save_programs(list, target, monitor),
+        CopyPlan::Settings { source, part } => save_settings(source, *part, target, key, monitor),
     }
 }
 

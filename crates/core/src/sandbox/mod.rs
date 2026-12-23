@@ -2,6 +2,7 @@
 
 mod fresh_pc;
 pub mod repos;
+mod settings;
 mod winget;
 
 use std::fs;
@@ -13,6 +14,7 @@ use serde_json::json;
 use crate::system::{NamedPath, Steam, SystemInfo};
 pub use fresh_pc::create_fresh_pc;
 use repos::create_repos;
+use settings::create_old_settings;
 use winget::{create_winget, list_apps};
 
 const DUMMY_KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY-----\nnot-a-real-key\n-----END OPENSSH PRIVATE KEY-----\n";
@@ -85,6 +87,7 @@ pub fn create_sandbox(root: &Path) -> io::Result<SystemInfo> {
         steam: Some(Steam { folder: steam, games: [("632470".to_owned(), "Disco Elysium".to_owned())].into() }),
         winget: Some(create_winget(root)?),
         program_folders: vec![root.join("Program Files")],
+        settings: create_old_settings(root)?,
         home,
         roaming,
         local,

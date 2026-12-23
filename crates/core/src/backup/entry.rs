@@ -47,6 +47,9 @@ pub struct Entry {
     /// How many files have a line in the list of checksums. A shorter list has lost something.
     #[serde(default)]
     pub checked_files: Option<usize>,
+    /// The part of the settings of Windows that the files hold.
+    #[serde(default)]
+    pub setting: Option<String>,
     /// The files open only with the password of the copy.
     #[serde(default)]
     pub is_encrypted: bool,
@@ -71,6 +74,10 @@ impl Entry {
             Some(CopyPlan::Paths { root, .. }) => Some(root.to_string_lossy().into_owned()),
             _ => None,
         };
+        let setting = match &finding.copy {
+            Some(CopyPlan::Settings { part, .. }) => Some(part.id().to_owned()),
+            _ => None,
+        };
         Self {
             title: item.title.to_string(),
             original_path: item.path.clone(),
@@ -82,8 +89,9 @@ impl Entry {
             title_is_private: item.title_is_private,
             sensitive: item.sensitive,
             size_bytes: None,
-            is_encrypted: has_password && root.is_some(),
+            is_encrypted: has_password && (root.is_some() || setting.is_some()),
             root,
+            setting,
             checked_files: None,
         }
     }

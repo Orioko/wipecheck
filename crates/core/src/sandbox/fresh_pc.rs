@@ -3,6 +3,7 @@ use std::io;
 use std::path::Path;
 
 use super::put;
+use super::settings::create_new_settings;
 use super::winget::create_winget;
 use crate::system::{NamedPath, Steam, SystemInfo};
 
@@ -41,6 +42,7 @@ pub fn create_fresh_pc(root: &Path) -> io::Result<SystemInfo> {
         steam: Some(root.join("New Steam")).filter(|folder| folder.is_dir()).map(Steam::at),
         winget: Some(create_winget(root)?),
         program_folders: Vec::new(),
+        settings: create_new_settings(root)?,
         home,
         roaming,
         local,
