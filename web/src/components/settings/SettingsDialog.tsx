@@ -1,5 +1,5 @@
 import { useTranslation } from '../../i18n/TranslationProvider.tsx';
-import { DEFAULT_SETTINGS, isDefault } from '../../settings/settings.ts';
+import { isDefault, toDefault } from '../../settings/settings.ts';
 import { useSettings } from '../../settings/SettingsProvider.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
 import { AppearanceSettings } from './AppearanceSettings.tsx';
@@ -21,7 +21,7 @@ export function SettingsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: 
       )}
       <footer className="settings__footer">
         <span>{t('settings.version', { version: APP_VERSION })}</span>
-        <button className="button button--link" type="button" disabled={isDefault(settings)} onClick={() => change(DEFAULT_SETTINGS)}>
+        <button className="button button--link" type="button" disabled={isDefault(settings)} onClick={() => change(toDefault)}>
           {t('settings.reset')}
         </button>
       </footer>
