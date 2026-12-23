@@ -14,7 +14,8 @@ Backup tools copy the folders you point them at. The hard part is remembering wh
 | **Keys and passwords** | SSH and GPG keys, `.env` files, KeePass databases, certificates, recovery keys of drives encrypted with BitLocker | |
 | **Files** | Personal and public folders, other folders and loose files on your drives | Folders inside OneDrive, Dropbox or Google Drive |
 | **Notes and games** | Obsidian vaults, saves in `Saved Games`, `My Games`, `LocalLow` and Unreal folders, saves, screenshots and recordings in Steam, saves next to the game itself | |
-| **Apps** | Browser profiles without sync, Firefox and Thunderbird, editors, OBS, Anki, hidden folders of command-line tools, WSL and Docker disks | Browsers that sync with an account, AI model caches, installed programs |
+| **Windows itself** | Wi-Fi networks with their passwords, environment variables, tasks that you added to Task Scheduler, your own lines in `hosts`, network drives, Remote Desktop addresses | |
+| **Apps** | Browser profiles without sync, Firefox and Thunderbird, editors, OBS, Anki, hidden folders of command-line tools, WSL and Docker disks, settings that PuTTY, WinSCP, HeidiSQL, WinRAR and a few others keep in the registry | Browsers that sync with an account, AI model caches, installed programs |
 
 Programs keep their data in `AppData`, and no list has all of them. Folders there that Wipecheck does not know are shown as **Check these yourself**, with their size and the date of the last change. They are not ticked, so look through them and tick what you want to keep.
 
@@ -34,9 +35,18 @@ A copy goes into a new folder with a `manifest.json`. It records where every ite
 
 Next to it is a page called "How to put the files back". It opens in any browser and says for every item where it was, in case you want to put the files back by hand. The PC does not go to sleep while a scan or a copy runs.
 
+## Is the last copy still good?
+
+Scan again whenever you like. If a copy of this Windows is on a connected drive, Wipecheck compares every item with it and says what is new, what has changed and what is still the same. Only the difference is ticked, so you can see at a glance whether it is safe to wipe the PC today.
+
+- A file counts as unchanged if its size and time are the same and nothing has written to it since the copy. Otherwise Wipecheck reads both files, up to 2 GB in one scan. Beyond that, the same size and time are enough, except for files that look like encrypted containers.
+- An item that has changed is copied again as a whole. The older copy stays where it is.
+- **Check the files of the copy** reads all of them again and compares them with `checksums.sha256`. Items with damaged or missing files no longer count as saved. Wipecheck remembers that until you close it, so copy them again right away.
+- Without its password, an encrypted copy can only be compared by size and time. What Wipecheck cannot be sure about counts as changed until you enter the password.
+
 ## After the reinstall
 
-Install Wipecheck on the new Windows, connect the drive with the copy and press **Put the files back**. Wipecheck finds the copy by itself, or you choose its folder.
+Connect the drive with the copy, open `Wipecheck.exe` next to it and press **Put the files back**. Wipecheck puts itself there after every copy, so there is nothing to install. It finds the copy by itself, or you choose its folder.
 
 - Every item goes to the folder where it was, even if your user name is different now or Windows keeps Documents and the desktop in another place.
 - If the PC no longer has one of the old drives, you choose a folder for its files.
@@ -44,6 +54,8 @@ Install Wipecheck on the new Windows, connect the drive with the copy and press 
 - An item counts as back only when all its files are there. If a file is missing in the copy or got damaged there, Wipecheck names it. A file that was locked during the last copy comes from an earlier one, if it is there.
 - A browser has to make its profile first: install it, open it once and close it. Then Wipecheck puts the saved one back.
 - Programs come back with one button if the [winget](https://learn.microsoft.com/windows/package-manager/winget/) catalogue of Microsoft has them. Untick what you no longer need. For the others there is a list of names, because you have to get them yourself.
+- Wi-Fi networks, environment variables and settings from the registry go back into Windows. Your `Path` only gets the folders that it lacks. If this PC has another setting already, you decide, and the one you replace is saved to a folder first.
+- Tasks and lines in `hosts` do not go back by themselves: a task starts programs, and `hosts` belongs to the administrator. You get the files and a note on what to do with them.
 - If the copy has a password, Wipecheck asks for it. A copy that you made with another password stays locked, and the report says so until you enter that one too.
 
 ## A copy with a password
@@ -64,15 +76,18 @@ The gear in the top right corner opens the settings:
 - **Theme:** light, dark or the same as Windows.
 - **Scan:** drives and folders to skip. The report lists them, so you know what it does not cover.
 - **Names:** hide names and paths in every new report.
-- **Copies:** the folder to copy to by default.
+- **Copies:** the folder to copy to by default. Wipecheck also looks there for the last copy.
 
 Wipecheck keeps them in `%APPDATA%\dev.wipecheck.desktop\settings.json`.
 
 ## Install
 
-Download the installer from [Releases](https://github.com/Orioko/wipecheck/releases). It needs no administrator rights.
+There are two files in [Releases](https://github.com/Orioko/wipecheck/releases), and neither needs administrator rights:
 
-The installer is not signed, so Windows SmartScreen will warn you. You can compare its hash with `SHA256SUMS.txt`, or [build it yourself](#development).
+- the installer, whose name ends in `-setup.exe`,
+- the program itself, whose name ends in `-portable.exe`. It runs from any folder or USB stick. On Windows 10 it may need the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) of Microsoft, which the installer gets by itself.
+
+They are not signed, so Windows SmartScreen will warn you. You can compare their hashes with `SHA256SUMS.txt`, or [build it yourself](#development).
 
 Wipecheck is tested on Windows 11. [Git](https://git-scm.com) is needed to check repositories. Without it, all of them are reported as at risk.
 
@@ -81,14 +96,16 @@ Wipecheck is tested on Windows 11. [Git](https://git-scm.com) is needed to check
 - The scan only reads. It never fetches from Git remotes and never opens your documents.
 - The settings of a repository can tell Git to start programs. Wipecheck switches that off, so scanning a folder from a stranger starts nothing. If it cannot, it does not compare the files and counts the repository as at risk.
 - When it starts, Wipecheck looks for its own copies on the connected drives. It writes nothing to this PC until you press the button that puts the files back.
-- It does read browser preferences (to see whether an account syncs), the number of saved passwords but not the passwords, the Dropbox and Obsidian folder lists, Git data and changed files in repositories, and the first 64 bytes of files in `.ssh`.
+- It does read browser preferences (to see whether an account syncs), the number of saved passwords but not the passwords, the Dropbox and Obsidian folder lists, Git data and changed files in repositories, and the first 64 bytes of files in `.ssh`. To compare the PC with the last copy, it reads files that may have changed since.
+- From Windows it reads the names of your Wi-Fi networks, your scheduled tasks, `hosts` and the registry keys of the programs above. Passwords of Wi-Fi networks are read only to save them or to compare them with a copy.
 - Wipecheck itself sends nothing to the internet. When you copy the list of your programs, it asks winget, a part of Windows, which of them are in the catalogue, and winget may load that catalogue from Microsoft. The button that installs programs lets winget download them from their publishers. Two more buttons open a website in your browser: the one of Git if Git is missing, and your Microsoft account if a BitLocker key may be kept there. The window is drawn by Microsoft Edge WebView2, a part of Windows.
 - Saying that a repository is yours counts until you close Wipecheck. The settings of Git stay as they are.
-- **Copies are not encrypted unless you set a password.** They can hold keys and passwords, so keep the drive safe.
+- **Copies are not encrypted unless you set a password.** They can hold keys and passwords, also those of your Wi-Fi, so keep the drive safe.
 
 ## What it does not do
 
 - Move a copy over the network. You carry it to the new Windows on a drive.
+- Save settings that count for all users of the PC, such as system variables, tasks that only an administrator can see, or what other programs keep in the registry. Variables that start a program at every sign-in are left out on purpose.
 - Export browser passwords or Docker volumes. The report opens the right program and says what to do there. WSL distros can be saved with a button.
 - Check that a cloud has finished syncing, or that a Git remote still exists.
 - Find saves that a game keeps in its own folder under an unusual name, or your mods there. It looks for folders such as `saves` and `SaveGames`.
