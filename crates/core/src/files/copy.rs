@@ -11,6 +11,7 @@ use super::checksum::Checksum;
 use super::excluded::ExcludedFolders;
 use super::links::target_outside;
 use super::monitor::CopyMonitor;
+use super::skipped::is_empty_lock;
 use crate::model::{FailedFile, SkippedLink};
 use crate::vault::{Key, seal_checked, sealed_folder, sealed_path};
 use crate::wide::to_verbatim;
@@ -57,6 +58,7 @@ impl CopyTask<'_> {
         };
         match copied {
             Ok(copied) => self.outcome.lock().unwrap_or_else(PoisonError::into_inner).checksums.push(copied),
+            Err(_) if is_empty_lock(source) => {}
             Err(error) => self.fail(source, &error),
         }
     }

@@ -1,3 +1,7 @@
+use std::path::Path;
+
+use crate::wide::to_verbatim;
+
 const REGENERABLE: [&str; 11] = [
     "node_modules",
     ".venv",
@@ -69,6 +73,13 @@ pub fn is_system_folder(name: &str, is_windows_drive: bool) -> bool {
 /// Windows puts these files into folders by itself, so a folder with nothing else is empty.
 pub fn is_made_by_windows(name: &str) -> bool {
     is_listed(name, &["desktop.ini", "thumbs.db"])
+}
+
+/// Programs hold these files while they run, so nobody can read them. Only an empty one has nothing to lose.
+pub fn is_empty_lock(file: &Path) -> bool {
+    let name = file.file_name().unwrap_or_default().to_string_lossy();
+    is_listed(&name, &["lock", ".lock", "lockfile", "parent.lock"])
+        && to_verbatim(file).metadata().is_ok_and(|info| info.len() == 0)
 }
 
 pub fn is_tool_cache(name: &str) -> bool {

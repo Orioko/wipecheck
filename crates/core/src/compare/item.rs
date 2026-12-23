@@ -10,7 +10,7 @@ use rayon::prelude::*;
 use super::version::{Listing, Version};
 use crate::files::excluded::ExcludedFolders;
 use crate::files::links::target_outside;
-use crate::files::skipped::is_made_by_windows;
+use crate::files::skipped::{is_empty_lock, is_made_by_windows};
 use crate::model::SkippedLink;
 use crate::wide::to_verbatim;
 
@@ -62,7 +62,8 @@ impl Walk<'_> {
         let (path, text) = (folder.join(&name), name.to_string_lossy());
         if kind.is_file() || kind.is_symlink_file() {
             let is_broken_link = kind.is_symlink_file() && !path.exists();
-            if !is_broken_link && !is_made_by_windows(&text) && !self.version.has(&path, listing) {
+            let is_worthless = is_broken_link || is_made_by_windows(&text) || is_empty_lock(&path);
+            if !is_worthless && !self.version.has(&path, listing) {
                 self.note(&path);
             }
             return;

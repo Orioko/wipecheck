@@ -6,6 +6,7 @@ mod scan_all;
 mod two_pcs;
 
 use std::fs::{self, File};
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
@@ -36,6 +37,25 @@ fn docs(pcs: &TwoPcs) -> (Finding, PathBuf) {
     put(&docs.join(r"deep\b.txt"), "second");
     sleep(Duration::from_millis(1_100));
     (folder(Category::Files, &docs), docs)
+}
+
+#[test]
+fn an_empty_lock_of_a_running_program_is_not_missed() {
+    let pcs = TwoPcs::new();
+    let (finding, docs) = docs(&pcs);
+    let hold = |name: &str, content: &str| {
+        put(&docs.join(name), content);
+        File::options().read(true).share_mode(0).open(docs.join(name)).unwrap()
+    };
+    let held = hold("LOCK", "");
+    let summary = pcs.save(&[&finding]);
+    assert!(summary.failed.is_empty(), "{:?}", summary.failed);
+    assert_eq!(compare(&pcs, std::slice::from_ref(&finding)).saved, std::slice::from_ref(&finding.item.id));
+
+    drop(held);
+    let _held = hold("LOCK", "text");
+    assert_eq!(pcs.save(&[&finding]).failed.len(), 1);
+    assert!(compare(&pcs, &[finding]).saved.is_empty());
 }
 
 /// The only file with this name in the copy.
