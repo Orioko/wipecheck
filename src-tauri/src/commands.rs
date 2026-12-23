@@ -8,6 +8,7 @@ use wipecheck_core::model::{BackupProgress, BackupSummary, Progress, ScanReport}
 use wipecheck_core::{Finding, Message, SkippedFolders};
 
 use crate::carrying::carry_program;
+use crate::last_copy::list_safe_places;
 use crate::run::run;
 use crate::state::AppState;
 use crate::system::{load_system, place_copy};
@@ -26,12 +27,16 @@ pub async fn scan(
         state.is_scan_cancelled.store(false, Ordering::Relaxed);
         let taskbar = TaskbarProgress::start(window);
         let skipped = SkippedFolders::new(state.settings().skipped_folders);
-        let result = wipecheck_core::scan(&load_system()?, &skipped, &state.is_scan_cancelled, &|progress| {
+        let mut system = load_system()?;
+        system.copy_places.extend(list_safe_places(&state, &system.system_drive));
+        let result = wipecheck_core::scan(&system, &skipped, &state.is_scan_cancelled, &|progress| {
             taskbar.show(progress.done as u64, progress.total as u64);
             let _ = on_progress.send(progress);
         });
         // The old report stays on the screen, so its findings have to stay too.
-        let Some(result) = result.filter(|_| !state.is_scan_cancelled.load(Ordering::Relaxed)) else { return Ok(None) };
+        let result = result.filter(|_| !state.is_scan_cancelled.load(Ordering::Relaxed));
+        let Some(mut result) = result else { return Ok(None) };
+        result.note_damage(&state.damage());
         state.set_scan(&result);
         Ok(Some(result.report))
     })

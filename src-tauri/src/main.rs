@@ -8,6 +8,7 @@ mod commands;
 mod drives;
 mod folders;
 mod guides;
+mod last_copy;
 mod password;
 mod programs;
 mod restore;
@@ -39,6 +40,8 @@ fn main() {
             commands::stop_scan,
             commands::backup,
             commands::stop_copying,
+            last_copy::unlock_last_copy,
+            last_copy::check_last_copy,
             password::set_password,
             password::has_password,
             closing::watch_closing,

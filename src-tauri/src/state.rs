@@ -5,11 +5,13 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use tauri::ipc::Channel;
+use wipecheck_core::compare::Damage;
 use wipecheck_core::model::{BackupSummary, SkippedLink};
 use wipecheck_core::system::Pc;
 use wipecheck_core::{Finding, LockedKey, Message, ScanResult};
 
 use crate::awake::Awake;
+use crate::last_copy::LastCopy;
 use crate::restoring::Restoring;
 use crate::settings::Settings;
 
@@ -51,6 +53,9 @@ pub struct AppState {
     settings: Mutex<Settings>,
     pc: Mutex<Pc>,
     lock: Mutex<Option<LockedKey>>,
+    last_copy: Mutex<Option<LastCopy>>,
+    /// Outlives the scans, because none of them reads the copies.
+    damage: Mutex<Damage>,
     pub restoring: Restoring,
 }
 
@@ -110,6 +115,33 @@ impl AppState {
         *lock(&self.findings) = Arc::new(scan.findings.clone());
         lock(&self.system_drive).clone_from(&scan.report.system_drive);
         lock(&self.pc).clone_from(&scan.pc);
+        let last_copy = scan.copies.clone().zip(scan.compared.clone());
+        self.set_last_copy(last_copy.map(|(copies, compared)| LastCopy { copies, compared }));
+    }
+
+    pub fn last_copy(&self) -> Result<LastCopy, Message> {
+        lock(&self.last_copy).clone().ok_or(Message::NoCopyYet)
+    }
+
+    pub fn damage(&self) -> Damage {
+        lock(&self.damage).clone()
+    }
+
+    pub fn set_damage(&self, damage: Damage) {
+        *lock(&self.damage) = damage;
+    }
+
+    /// Its folders can be opened from now on.
+    pub fn set_last_copy(&self, last_copy: Option<LastCopy>) {
+        if let Some(LastCopy { copies, compared }) = &last_copy {
+            let folders = compared.report.folders.iter().map(|folder| PathBuf::from(&folder.path));
+            for folder in folders {
+                lock(&self.guides).extend(copies.guide_of(&folder));
+                lock(&self.backups).push(folder);
+            }
+            lock(&self.links).extend_from_slice(&compared.report.links);
+        }
+        *lock(&self.last_copy) = last_copy;
     }
 
     /// Finds a copy that this run of the program has made, so no other folder can be opened.

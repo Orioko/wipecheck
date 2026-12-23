@@ -12,6 +12,7 @@ export const CHECKS: Record<Category, MessageKey[]> = {
     'checkEarlierCopies',
     'checkLooseFiles',
     'checkHiddenFolders',
+    'checkLastCopy',
   ],
   browsers: ['checkBrowsers', 'checkMozilla'],
   games: ['checkGameSaves', 'checkUnitySaves'],

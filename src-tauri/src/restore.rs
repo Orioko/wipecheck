@@ -9,9 +9,10 @@ use wipecheck_core::model::BackupProgress;
 use wipecheck_core::restore::{FoundCopy, RestoreReport, RestoreSummary, find_sources, locate_sources};
 use wipecheck_core::{Message, actions};
 
+use crate::last_copy::list_chosen_places;
 use crate::run::run;
 use crate::state::AppState;
-use crate::system::list_copy_drives;
+use crate::system::{list_copy_drives, place_copy};
 use crate::taskbar::TaskbarProgress;
 
 fn ask_for_folder(window: &WebviewWindow) -> Option<PathBuf> {
@@ -20,7 +21,12 @@ fn ask_for_folder(window: &WebviewWindow) -> Option<PathBuf> {
 
 #[tauri::command]
 pub async fn find_copies(app: AppHandle) -> Result<Vec<FoundCopy>, Message> {
-    run(move || Ok(app.state::<AppState>().restoring.remember(find_sources(&list_copy_drives(), &[])))).await
+    run(move || {
+        let state = app.state::<AppState>();
+        let chosen: Vec<_> = list_chosen_places(&state).into_iter().map(|folder| place_copy(folder).into()).collect();
+        Ok(state.restoring.remember(find_sources(&list_copy_drives(), &chosen)))
+    })
+    .await
 }
 
 /// Returns nothing if the user has closed the dialog.

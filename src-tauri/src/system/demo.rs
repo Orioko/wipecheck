@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use tauri::AppHandle;
 use wipecheck_core::Message;
@@ -8,6 +9,7 @@ use wipecheck_core::system::drives::DriveKind;
 use wipecheck_core::system::{Drive, Neighbour, SystemInfo};
 
 use crate::drives::DriveChoice;
+use crate::state::lock;
 
 const GB: u64 = 1 << 30;
 /// The made-up drives are folders of the sandbox.
@@ -38,7 +40,19 @@ fn list_made_up_drives(system_drive: &str) -> [Drive; 4] {
     ]
 }
 
+/// Another scan finds the same PC, so it can be compared with the last copy.
 pub fn load_system() -> Result<SystemInfo, Message> {
+    static SYSTEM: Mutex<Option<SystemInfo>> = Mutex::new(None);
+    let mut known = lock(&SYSTEM);
+    if let Some(system) = &*known {
+        return Ok(system.clone());
+    }
+    let system = create_old_pc()?;
+    *known = Some(system.clone());
+    Ok(system)
+}
+
+fn create_old_pc() -> Result<SystemInfo, Message> {
     let root = sandbox();
     for folder in ["home", "remotes"].map(|name| root.join(name)) {
         if folder.exists() {
@@ -47,7 +61,8 @@ pub fn load_system() -> Result<SystemInfo, Message> {
     }
     let system = create_sandbox(&root)?;
     let beside = Neighbour { drive: "Z:".to_owned(), total_bytes: Some(BESIDE_BYTES) };
-    Ok(SystemInfo { beside_windows: vec![beside], windows_bytes: Some(WINDOWS_BYTES), ..system })
+    let copy_places = list_copy_drives().iter().map(|drive| drive.join("wipecheck-backup")).collect();
+    Ok(SystemInfo { beside_windows: vec![beside], windows_bytes: Some(WINDOWS_BYTES), copy_places, ..system })
 }
 
 pub fn load_new_system() -> Result<SystemInfo, Message> {
