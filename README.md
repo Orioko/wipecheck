@@ -4,6 +4,8 @@
 
 Backup tools copy the folders you point them at. The hard part is remembering what to point at: the branch you never pushed, the `.env` file Git ignores, the SSH key, the saves of a game you finished last winter. Wipecheck looks for these things on all your drives and copies what you pick to another one.
 
+[Try it in the browser](https://orioko.github.io/wipecheck/) with a made-up PC before you download anything.
+
 ![Report of a demo profile](docs/report.png)
 
 ## What it finds
